@@ -768,3 +768,12 @@ func Render(in Input) (body, contentType string) {
 	}
 	return Yealink(in), "text/plain; charset=utf-8"
 }
+
+// WebUser is the user name of a phone's own web interface for the admin password. Poly calls its
+// administrator account "Polycom"; the other brands use "admin".
+func WebUser(vendor string) string {
+	if vendor == "poly" {
+		return "Polycom"
+	}
+	return "admin"
+}

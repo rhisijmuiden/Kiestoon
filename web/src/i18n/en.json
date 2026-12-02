@@ -188,6 +188,9 @@
     "too_many_files": "Upload at most 50 files at once, or put them in a zip.",
     "not_read": "Read the backup first.",
     "encrypted_backup": "This backup is encrypted. Make a backup without a password and upload that one.",
+    "phoneweb_off": "One-click sign-in to phones is switched off on this server (KIESTOON_PHONEWEB_LISTEN=off).",
+    "phone_never_seen": "Kiestoon does not know this phone's address yet. It learns it when the phone fetches its configuration.",
+    "phone_unreachable": "The phone's web interface does not answer. Check that the phone is on and connected to the network.",
     "mcp_disabled": "The MCP server is switched off.",
     "mcp_users_not_allowed": "Users may not connect AI assistants on this phone system.",
     "oauth_invalid_client": "Unknown client: add the connector again.",
@@ -3909,12 +3912,12 @@
     "pending": "Not on the phone yet",
     "user": "User name",
     "password": "Password",
-    "openWeb": "Open web interface ({{ip}})",
     "pendingText": "The phone gets this password on its next check: after a reboot, a Resync or at night.",
     "sharedNote": "Change it under Provisioning settings.",
     "uniqueNote": "New password: the phone gets it on its next check.",
     "audit": "Viewing a password is written to the audit log.",
-    "confirmNew": "Make a new password for this phone? It gets the new one on its next check."
+    "confirmNew": "Make a new password for this phone? It gets the new one on its next check.",
+    "openWeb": "Open web interface ({{ip}})"
   },
   "crm": {
     "general": "For all CRMs",
@@ -5034,6 +5037,11 @@
       "not_read": "Read the backup first.",
       "encrypted_backup": "This backup is encrypted. Make a backup without a password and upload that one."
     }
+  },
+  "phoneWeb": {
+    "open": "Open web interface, signed in ({{ip}})",
+    "neverSeen": "Kiestoon has not seen this phone on the network yet",
+    "opening": "Opening the phone's web interface…"
   },
   "mcp": {
     "title": "MCP server",

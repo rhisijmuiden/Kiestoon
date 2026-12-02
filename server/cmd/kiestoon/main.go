@@ -21,6 +21,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/config"
 	"github.com/rhisijmuiden/kiestoon/server/internal/helper"
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
+	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 	"github.com/rhisijmuiden/kiestoon/server/internal/version"
 	"github.com/rhisijmuiden/kiestoon/server/internal/web"
@@ -125,7 +126,24 @@ func serve(log *slog.Logger) error {
 	}
 	mux.Handle("/", web.Handler())
 
+	if srv.PhoneWeb != nil {
+		go servePhoneWeb(ctx, cfg, log, srv.PhoneWeb)
+	}
 	return listen(ctx, cfg, log, mux)
+}
+
+// servePhoneWeb runs the gateway to the phones' own web interfaces, on HTTP and HTTPS (with the
+// portal's certificate) on one port.
+func servePhoneWeb(ctx context.Context, cfg config.Config, log *slog.Logger, g *phoneweb.Gateway) {
+	var tc *tls.Config
+	loader := &certs.Loader{Dir: cfg.PBXDir()}
+	if _, err := loader.GetCertificate(nil); err == nil {
+		tc = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: loader.GetCertificate}
+	}
+	log.Info("phone web gateway listening", "addr", cfg.PhoneWebListen, "https", tc != nil)
+	if err := g.Serve(ctx, cfg.PhoneWebListen, tc); err != nil {
+		log.Warn("phone web gateway stopped", "err", err)
+	}
 }
 
 // listen serves the portal on HTTP and HTTPS until ctx ends.

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Eye, KeyRound, Link2, LogOut, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
+import { Eye, KeyRound, Link2, LogIn, LogOut, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, Select, SectionTitle, Table, Tabs, Toggle, formatDate, td, useApi } from '../components/kit'
 import { AssignForm, LinkNoticeAlert, ResyncButton, WaitingPhones, formatMac, type LinkNotice } from '../components/PhoneLink'
 import { KeyLayout, fillKeys } from '../components/KeyLayout'
+import { PhoneWebButton, usePhoneWeb } from '../components/PhoneWeb'
 import { KeyTemplatesPanel } from './KeyTemplates'
 import { FirmwarePanel, ZtpBadge, ZtpPanel, vendorName } from './PhoneExtras'
 import { Alert, Button, Card, ErrorMessage, Input, PageHeader } from '../components/ui'
@@ -31,6 +32,7 @@ export function Phones() {
   const [tab, setTab] = useState<'phones' | 'templates' | 'firmware' | 'ztp'>('phones')
   const ztp = useApi<{ settings: { yealink: { enabled: boolean } } }>('/provisioning/ztp')
   const rps = !!ztp.data?.settings.yealink.enabled
+  const web = usePhoneWeb()
   async function hotdeskLogout(p: Phone) {
     try {
       await api('PUT', `/phones/${p.id}/hotdesk`, { extensionId: null })
@@ -71,6 +73,7 @@ export function Phones() {
       <ProvisioningCard />
       <Card>
         <ErrorMessage error={list.error} />
+        <ErrorMessage error={web.error} />
         <Table head={[t('phones.label'), t('phones.mac'), t('phones.model'), t('phones.extension'), t('phones.lastSeen'), t('phones.ztp'), '']}
           empty={list.data?.length === 0 && <Empty icon={<Smartphone className="size-7" />} title={t('phones.emptyTitle')} text={t('phones.emptyText')} />}>
           {list.data?.map((p) => (
@@ -96,6 +99,7 @@ export function Phones() {
               <td className={td}>{p.lastSeenAt ? <><Badge tone="ok" dot>{formatDate(p.lastSeenAt, i18n.language)}</Badge> <span className="font-mono text-xs text-subtle">{p.lastIp}</span></> : <Badge>{t('phones.never')}</Badge>}</td>
               <td className={td}>{p.vendor === 'yealink' && rps ? <ZtpBadge phoneId={p.id} state={p.ztpState} error={p.ztpError} onDone={list.reload} /> : <span className="text-xs text-subtle">–</span>}</td>
               <td className={`${td} whitespace-nowrap text-right`}>
+                <PhoneWebButton phone={p} busy={web.busy === p.id} onOpen={web.open} />
                 <button type="button" onClick={() => setAssign(p)} aria-label={t('phoneLink.assignTitle')} title={t('phoneLink.assignTitle')} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-tint/5 hover:text-accent"><Link2 className="size-4" /></button>
                 <ResyncButton phone={p} onDone={setNotice} />
                 <button type="button" onClick={() => setAdminPw(p)} aria-label={t('adminPw.title')} title={t('adminPw.title')} className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-tint/5 hover:text-accent"><KeyRound className="size-4" /></button>
@@ -111,7 +115,7 @@ export function Phones() {
       {assign && <AssignForm phone={assign} exts={exts.data ?? []} onClose={() => setAssign(null)} onDone={(n) => { setAssign(null); changed(n) }} />}
       {edit && models.data && <PhoneForm value={edit} models={models.data} moduleTypes={moduleTypes.data ?? []} exts={exts.data ?? []} onClose={() => setEdit(null)}
         onSaved={(resync) => { const wasNew = !edit.id; setEdit(null); changed(wasNew || !resync ? undefined : { kind: 'resync', resync }) }} />}
-      {adminPw && <AdminPasswordModal phone={adminPw} onClose={() => setAdminPw(null)} />}
+      {adminPw && <AdminPasswordModal phone={adminPw} onClose={() => setAdminPw(null)} onOpenWeb={(p) => { setAdminPw(null); web.open(p) }} />}
       {preview && (
         <Modal wide title={t('phones.preview')} subtitle={preview.phone.mac} onClose={() => setPreview(null)}>
           <pre className="max-h-[60vh] overflow-auto rounded-xl border border-line bg-field p-4 font-mono text-xs text-ink-2">{preview.body}</pre>
@@ -212,7 +216,7 @@ function AdminPasswordSettings({ value, onChange }: { value: ProvSettings; onCha
 type AdminPasswordView = { user: string; password: string; mode: 'perPhone' | 'shared'; applied: boolean; appliedAt: string; lastIp: string }
 
 /** The admin password of one phone, for its own web interface. Opening it is written to the audit log. */
-function AdminPasswordModal({ phone, onClose }: { phone: Phone; onClose: () => void }) {
+function AdminPasswordModal({ phone, onClose, onOpenWeb }: { phone: Phone; onClose: () => void; onOpenWeb: (p: Phone) => void }) {
   const { t, i18n } = useTranslation()
   const [v, setV] = useState<AdminPasswordView | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -247,9 +251,9 @@ function AdminPasswordModal({ phone, onClose }: { phone: Phone; onClose: () => v
           <CopyField label={t('adminPw.password')} value={v.password} secret />
         </div>
         {v.lastIp && (
-          <a href={`http://${v.lastIp}`} target="_blank" rel="noreferrer" className="inline-flex w-max items-center gap-2 text-sm text-accent hover:underline">
-            <ExternalLink className="size-4" aria-hidden />{t('adminPw.openWeb', { ip: v.lastIp })}
-          </a>
+          <button type="button" onClick={() => onOpenWeb(phone)} className="inline-flex w-max items-center gap-2 text-sm text-accent hover:underline">
+            <LogIn className="size-4" aria-hidden />{t('phoneWeb.open', { ip: v.lastIp })}
+          </button>
         )}
         {!v.applied && <Alert tone="warn">{t('adminPw.pendingText')}</Alert>}
         <p className="text-xs text-subtle">{shared ? t('adminPw.sharedNote') : t('adminPw.uniqueNote')} {t('adminPw.audit')}</p>

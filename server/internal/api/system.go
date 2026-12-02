@@ -66,6 +66,7 @@ func (s *Server) systemRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) h
 	s.phoneAssignRoutes(mux, admin)
 	s.hotdeskRoutes(mux, admin)
 	s.adminPasswordRoutes(mux, admin)
+	mux.Handle("POST /api/phones/{id}/web-session", admin(s.phoneWebSession))
 	s.keyTemplateRoutes(mux, admin)
 	s.extGroupRoutes(mux, admin)
 
@@ -178,7 +179,7 @@ func (s *Server) firewallPorts(ctx context.Context) firewall.Ports {
 	st, _ := pbx.LoadSettings(ctx, s.DB)
 	p := firewall.Ports{SIP: st.SIPPort, SIPTLS: st.TLSPort, RTPStart: st.RTPStart, RTPEnd: st.RTPEnd}
 	inet := s.internetSettings(ctx)
-	web := []int{listenPort(s.Cfg.Listen, 8080), listenPort(s.Cfg.TLSListen, 8443)}
+	web := []int{listenPort(s.Cfg.Listen, 8080), listenPort(s.Cfg.TLSListen, 8443), listenPort(s.Cfg.PhoneWebListen, 8444)}
 	if inet.Enabled {
 		// Caddy serves the portal to the whole internet on 80 and 443.
 		p.Public = []int{80, 443}

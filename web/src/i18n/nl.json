@@ -2924,6 +2924,22 @@
       "catalogHint": "Laat leeg voor de Kiestoon-catalogus. Grandstream wordt altijd van grandstream.com gelezen."
     }
   },
+  "langpack": {
+    "title": "Taalpakketten voor toestellen",
+    "intro": "Sommige toestellen hebben geen Nederlands aan boord ({{models}}). Upload één keer een Nederlands taalpakket: toestellen van de modellen waaraan het gekoppeld is laden het en tonen Nederlands als de toestellen de Nederlandse taal volgen.",
+    "upload": "Taalpakket uploaden",
+    "hint": "Een Yealink-schermpakket (.lang, of een .txt die begint met [ lang ]), een pakket voor de webinterface (.js) of een zip met die bestanden. Opstartlogo's en voorbeeldconfiguraties in een zip worden overgeslagen. Een nieuw pakket wordt meteen gekoppeld aan de modellen zonder Nederlands.",
+    "missing": "Nog geen Nederlands taalpakket voor {{models}}: toestellen van deze modellen tonen Engels in plaats van Nederlands tot je er een uploadt.",
+    "files": "Bestanden",
+    "language": "Taal",
+    "screen": "toestelscherm",
+    "web": "webinterface",
+    "lang_nl": "Nederlands",
+    "lang_en": "Engels",
+    "edit": "Modellen van het taalpakket",
+    "modelsHint": "Toestellen van deze modellen laden het pakket bij hun volgende provisioning. Het nieuwste pakket voor een model telt.",
+    "noDutch": "geen Nederlands"
+  },
   "ztp": {
     "settings": "Zero-touch-instellingen",
     "title": "Zero-touch provisioning",

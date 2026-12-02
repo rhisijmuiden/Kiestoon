@@ -9,7 +9,7 @@ only needs to know where Kiestoon is. You then link it to an extension in the po
 
 | Brand | Models | Status |
 | --- | --- | --- |
-| **Yealink** | T3x, T4xU, T5xW, with EXP40, EXP43 and EXP50 modules | Tested |
+| **Yealink** | T3x, T41/T42, T46S/T48S, T4xU, T5xW, with EXP40, EXP43 and EXP50 modules | Tested |
 | **Snom** | D7xx, D8xx, with D7 module | Tested |
 | **Grandstream** | GRP26xx, GXP2170, with GBX20 module | Built after the vendor documentation |
 | **Fanvil** | X3U, X4U, X5U and more | Built after the vendor documentation |
@@ -125,6 +125,22 @@ A checksum in the catalog must match the download. Under **Automatic updates** c
 | **Roll out automatically** | Kiestoon downloads new firmware and rolls it out by itself, and mails what it did |
 
 You can point Kiestoon to your own catalog (same format) with **Catalog address**.
+
+## Dutch on phones without Dutch on board
+
+Phones show the language you set under **Provisioning settings**. Some Yealink models have no Dutch in their firmware:
+the T41P, T41S, T42G, T42S, T46S and T48S. Yealink lets these phones load a custom language pack instead.
+
+1. Get a Dutch language pack for the model: a screen pack named like `014.GUI.Dutch.lang` (a `.txt` that starts with
+   `[ lang ]` works too), optionally a web interface pack (`.js`). A zip holding them is fine; boot logos and sample
+   configurations in it are skipped.
+2. On the **Firmware** tab, under **Phone language packs**, click **Upload language pack**. The pack is assigned to the
+   models without Dutch at once; click the pencil to change the models.
+3. On their next provisioning, the phones download the pack from Kiestoon (`gui_lang.url`) and switch to it
+   (`lang.gui`). Phones of other models are not affected, and phones set to English load no pack.
+
+The newest pack assigned to a model counts. Kiestoon does not ship a Dutch pack itself: the packs that are shared
+online come without a license to pass them on.
 
 ## Zero-touch provisioning
 

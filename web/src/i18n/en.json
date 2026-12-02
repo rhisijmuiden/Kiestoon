@@ -2924,6 +2924,22 @@
       "catalogHint": "Leave empty for the Kiestoon catalog. Grandstream is always read from grandstream.com."
     }
   },
+  "langpack": {
+    "title": "Phone language packs",
+    "intro": "Some phones have no Dutch on board ({{models}}). Upload a Dutch language pack once: phones of the models it is assigned to load it and show Dutch when the phones follow the Dutch language.",
+    "upload": "Upload language pack",
+    "hint": "A Yealink screen pack (.lang, or a .txt starting with [ lang ]), a web interface pack (.js) or a zip holding them. Boot logos and sample configurations in a zip are skipped. A new pack is assigned to the models without Dutch at once.",
+    "missing": "No Dutch language pack for {{models}} yet: phones of these models show English instead of Dutch until you upload one.",
+    "files": "Files",
+    "language": "Language",
+    "screen": "phone screen",
+    "web": "web interface",
+    "lang_nl": "Dutch",
+    "lang_en": "English",
+    "edit": "Language pack models",
+    "modelsHint": "Phones of these models load the pack on their next provisioning. The newest pack for a model counts.",
+    "noDutch": "no Dutch"
+  },
   "ztp": {
     "settings": "Zero-touch settings",
     "title": "Zero-touch provisioning",

@@ -939,6 +939,7 @@ func (s *Server) provInput(ctx context.Context, p *pbx.Phone, host, scheme strin
 		in.FirmwareDir = s.firmwareBase(scheme, host) + fw.Token + "/"
 		in.Firmware = in.FirmwareDir + fw.Filename
 	}
+	s.provLangPack(ctx, &in, scheme, host)
 	if pb := s.ldapSettings(ctx); pb.XMLEnabled {
 		switch p.Vendor {
 		case "yealink", "snom", "fanvil", "cisco":
@@ -991,6 +992,10 @@ func (s *Server) ProvisioningHandler() http.Handler {
 		}
 		if strings.HasPrefix(r.URL.Path, "/prov/fw/") {
 			s.serveFirmware(w, r, ip)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/prov/lang/") {
+			s.serveLangPack(w, r, ip)
 			return
 		}
 		set, err := provision.Load(r.Context(), s.DB)

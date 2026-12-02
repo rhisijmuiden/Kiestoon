@@ -138,6 +138,9 @@ func TestGuessModel(t *testing.T) {
 		{"001565abcdef.cfg", "001565abcdef", "Yealink SIP-T41P 36.83.0.35 00:15:65:ab:cd:ef", "yealink", "T41P"},
 		{"805ec0abcdef.cfg", "805ec0abcdef", "Yealink SIP-T41S 66.86.0.15 80:5e:c0:ab:cd:ef", "yealink", "T41S"},
 		{"805ec0abcdef.cfg", "805ec0abcdef", "Yealink SIP-T41U 108.86.0.60 80:5e:c0:ab:cd:ef", "yealink", "T41U"},
+		{"805ec0abcdef.cfg", "805ec0abcdef", "Yealink SIP-T46S 66.86.0.15 80:5e:c0:ab:cd:ef", "yealink", "T46S"},
+		{"805ec0abcdef.cfg", "805ec0abcdef", "Yealink SIP-T48S 66.86.0.15 80:5e:c0:ab:cd:ef", "yealink", "T48S"},
+		{"805ec0abcdef.cfg", "805ec0abcdef", "Yealink SIP-T46U 108.86.0.60 80:5e:c0:ab:cd:ef", "yealink", "T46U"},
 		{"snom/000413abcdef.xml", "000413abcdef", "Mozilla/4.0 (compatible; snomD785-SIP 10.1.73.16)", "snom", "D785"},
 		{"cfg000b82abcdef.xml", "000b82abcdef", "Grandstream Model HW GRP2614 SW 1.0.5.33 DevId 000b82abcdef", "grandstream", "GRP2614"},
 		{"cfg000b82abcdef.xml", "000b82abcdef", "", "", ""},
@@ -216,6 +219,44 @@ func TestKeysLinesAndModules(t *testing.T) {
 			t.Errorf("limits %s: %+v", model, lim)
 		}
 	}
+	for model, keys := range map[string]int{"T46S": 27, "T48S": 29} {
+		lim, ok := Limits("yealink", model)
+		if !ok || lim.Keys != keys || lim.Lines != 16 || lim.Modules["EXP40"] != (pbx.ModuleLimit{Keys: 40, Max: 6}) || len(lim.Modules) != 1 {
+			t.Errorf("limits %s: %+v", model, lim)
+		}
+	}
+	for _, model := range []string{"T46U", "T48U"} {
+		if lim, _ := Limits("yealink", model); lim.Modules["EXP40"].Keys != 0 || lim.Modules["EXP43"].Max != 3 {
+			t.Errorf("limits %s: %+v", model, lim)
+		}
+	}
+	// A T46S with 27 line keys and two EXP40 modules: the last line key and the last key of the
+	// second module (page 2 of 20) end up in the configuration.
+	in.Phone.Model = "T46S"
+	in.Phone.Keys = append(make([]pbx.Key, 26), pbx.Key{Type: "blf", Value: "227", Label: "Page3"})
+	in.Phone.Modules = []pbx.Module{{Type: "EXP40", Keys: []pbx.Key{{Type: "blf", Value: "210", Label: "Kees"}}},
+		{Type: "EXP40", Keys: append(make([]pbx.Key, 39), pbx.Key{Type: "speed", Value: "0612345678", Label: "Mob"})}}
+	y46 := Yealink(in)
+	for _, want := range []string{"linekey.27.type = 16", "linekey.27.value = 227", "expansion_module.1.key.1.value = 210",
+		"expansion_module.2.key.40.type = 13", "expansion_module.2.key.40.value = 0612345678", "expansion_module.2.key.40.label = Mob"} {
+		if !strings.Contains(y46, want) {
+			t.Errorf("yealink T46S: missing %q", want)
+		}
+	}
+	lim46, _ := Limits("yealink", "T46S")
+	six := make([]pbx.Module, 6)
+	for i := range six {
+		six[i].Type = "EXP40"
+	}
+	if _, err := pbx.CleanModules(six, lim46); err != nil {
+		t.Errorf("T46S with 6 EXP40: %v", err)
+	}
+	if _, err := pbx.CleanModules(append(six, pbx.Module{Type: "EXP40"}), lim46); err == nil {
+		t.Error("T46S with 7 EXP40 accepted")
+	}
+	if _, err := pbx.CleanModules([]pbx.Module{{Type: "EXP43"}}, lim46); err == nil {
+		t.Error("T46S with EXP43 accepted")
+	}
 	in.Phone.Model, in.Phone.Modules = "T42U", nil
 	in.Phone.Keys = append(make([]pbx.Key, 14), pbx.Key{Type: "blf", Value: "215", Label: "Last"})
 	if y := Yealink(in); !strings.Contains(y, "linekey.15.type = 16") || !strings.Contains(y, "linekey.15.value = 215") {
@@ -281,5 +322,25 @@ func TestForwardKeyYealink(t *testing.T) {
 	in.Ext = nil
 	if y, _ = Render(in); strings.Contains(y, "*74") {
 		t.Error("forward key without an extension")
+	}
+}
+
+func TestYealinkRingtones(t *testing.T) {
+	ext := &pbx.Extension{Number: "201", Name: "Anna", SIPSecret: "s"}
+	in := Input{Settings: Settings{AdminPassword: "adminpw12"}, PBX: pbx.Settings{SIPPort: 5060}, Ext: ext, Server: "pbx.local",
+		Phone:       pbx.Phone{Vendor: "yealink", Model: "T54W"},
+		Ringtones:   []Ringtone{{Tag: "kt-ring4", Builtin: 4}, {Tag: "kt-ring101", File: "kt101-Service.wav"}},
+		RingtoneURL: "http://pbx.local/prov/rt/abc/kt101-Service.wav"}
+	y, _ := Render(in)
+	for _, want := range []string{
+		"distinctive_ring_tones.alert_info.1.text = kt-ring4\ndistinctive_ring_tones.alert_info.1.ringer = Resource:Ring4.wav",
+		"distinctive_ring_tones.alert_info.2.text = kt-ring101\ndistinctive_ring_tones.alert_info.2.ringer = Resource:kt101-Service.wav",
+		"distinctive_ring_tones.alert_info.10.text = \ndistinctive_ring_tones.alert_info.10.ringer = \n",
+		"ringtone.url = http://pbx.local/prov/rt/abc/kt101-Service.wav",
+		"account.1.alert_info_url_enable = 0",
+	} {
+		if !strings.Contains(y, want) {
+			t.Errorf("missing %q", want)
+		}
 	}
 }

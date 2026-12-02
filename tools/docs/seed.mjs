@@ -336,4 +336,9 @@ await c.put('/api/pbx/features', {
 await c.put('/api/mcp/settings', { enabled: true, defaultReadOnly: true, confirmWrites: true, maskNumbers: false, shareMedia: false, anthropicOnly: true, allowUsers: true, disabledTools: [] })
 await c.post('/api/mcp/connections', { name: 'Claude Code – IT laptop', role: 'admin', scopes: ['pbx:read', 'calls:read', 'phones:read', 'pbx:write'], expiresDays: 90, allowedIps: ['192.168.10.0/24'] })
 await c.post('/api/mcp/connections', { name: 'n8n weekly report', role: 'reception', scopes: ['calls:read'], expiresDays: 30, allowedIps: [] })
+// ---- ringtones: one for internal calls, one for outside, and per number (with an own ringtone) ----
+const tone = await c.post('/api/ringtones/custom', { name: 'Service line', audio: wav(6, 41) })
+const own = tone.data.settings.custom[0].id
+const block = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`05070012${String(i).padStart(2, '0')}`, 3]))
+await c.put('/api/ringtones', { internal: 4, external: 2, numbers: { ...block, '0507001210': own, '0507001299': 5 } })
 console.log('seeded')

@@ -933,12 +933,14 @@ func (s *Server) provInput(ctx context.Context, p *pbx.Phone, host, scheme strin
 			in.Lines = append(in.Lines, e)
 		}
 	}
+	s.provRingtones(ctx, &in, scheme, host)
 	in.Org, _ = store.GetSetting(ctx, s.DB, "organization", "Kiestoon")
 	in.Base = s.provBase(scheme, set, host)
 	if fw := s.Firmware.ForModel(ctx, p.Vendor, p.Model); fw != nil {
 		in.FirmwareDir = s.firmwareBase(scheme, host) + fw.Token + "/"
 		in.Firmware = in.FirmwareDir + fw.Filename
 	}
+	s.provLangPack(ctx, &in, scheme, host)
 	if pb := s.ldapSettings(ctx); pb.XMLEnabled {
 		switch p.Vendor {
 		case "yealink", "snom", "fanvil", "cisco":
@@ -989,8 +991,16 @@ func (s *Server) ProvisioningHandler() http.Handler {
 			http.Error(w, "too many attempts", http.StatusTooManyRequests)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/prov/rt/") {
+			s.serveRingtone(w, r, ip)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/prov/fw/") {
 			s.serveFirmware(w, r, ip)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/prov/lang/") {
+			s.serveLangPack(w, r, ip)
 			return
 		}
 		set, err := provision.Load(r.Context(), s.DB)
@@ -1079,6 +1089,9 @@ func (s *Server) ProvisioningHandler() http.Handler {
 		}
 		body, ct := provision.Render(in)
 		s.PBX.TouchPhone(r.Context(), phone.ID, ip, r.UserAgent())
+		if in.RingtoneURL != "" {
+			ringtoneFetched(phone.ID)
+		}
 		s.PBX.AdminPasswordSent(r.Context(), phone.ID, in.Settings.AdminPassword)
 		s.provLimit.Reset(ip)
 		w.Header().Set("Content-Type", ct)

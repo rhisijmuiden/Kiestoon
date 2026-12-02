@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloudDownload, Download, ExternalLink, HardDriveDownload, Pencil, Radar, RefreshCw, Settings2, Sparkles, Trash2, Upload } from 'lucide-react'
+import { CloudDownload, Download, ExternalLink, HardDriveDownload, Languages, Pencil, Radar, RefreshCw, Settings2, Sparkles, Trash2, Upload } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, SectionTitle, Select, Table, Toggle, formatBytes, formatDate, td, useApi } from '../components/kit'
 import { IconButton } from '../components/pbx'
 import { Alert, Button, Card, ErrorMessage, Input } from '../components/ui'
 import { ApiError, api } from '../lib/api'
-import type { Firmware, FirmwareLatest, FirmwareModelState, PhoneModel, ZtpData, ZtpSettings } from '../lib/types'
+import type { Firmware, FirmwareLatest, FirmwareModelState, LanguagePack, PhoneModel, ZtpData, ZtpSettings } from '../lib/types'
 
 export const vendorName = (v: string) => ({ poly: 'Poly', htek: 'Htek', akuvox: 'Akuvox', cisco: 'Cisco' } as Record<string, string>)[v] ?? v[0].toUpperCase() + v.slice(1)
 
@@ -14,7 +14,7 @@ export const vendorName = (v: string) => ({ poly: 'Poly', htek: 'Htek', akuvox: 
  * wrong: Kiestoon answers with a JSON error; anything else came from a proxy in front of it, and a
  * broken connection has no answer at all.
  */
-function uploadFirmware(url: string, file: File, onProgress: (pct: number) => void): Promise<Firmware> {
+function uploadFirmware<T = Firmware>(url: string, file: File, onProgress: (pct: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
@@ -29,14 +29,14 @@ function uploadFirmware(url: string, file: File, onProgress: (pct: number) => vo
       }
     }
     xhr.onload = () => {
-      let data: { error?: string; field?: string; message?: string } & Partial<Firmware> = {}
+      let data: { error?: string; field?: string; message?: string } = {}
       let isJSON = true
       try {
         data = JSON.parse(xhr.responseText)
       } catch {
         isJSON = false
       }
-      if (xhr.status >= 200 && xhr.status < 300 && isJSON) return resolve(data as Firmware)
+      if (xhr.status >= 200 && xhr.status < 300 && isJSON) return resolve(data as T)
       if (isJSON && data.error) return reject(new ApiError(xhr.status, data.error, data.field, data.message))
       // Not from Kiestoon: a reverse proxy refused or cut off the upload.
       const code = xhr.status === 413 ? 'proxy_too_large' : xhr.status === 502 || xhr.status === 504 ? 'proxy_timeout' : 'internal'
@@ -142,6 +142,7 @@ export function FirmwarePanel({ models }: { models: PhoneModel[] }) {
           ))}
         </Table>
       </Card>
+      <LanguagePackCard models={models} />
       {edit && <FirmwareForm value={edit} models={models.filter((m) => m.vendor === edit.vendor)} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); list.reload() }} />}
     </>
   )
@@ -306,6 +307,122 @@ function FirmwareForm({ value, models, onClose, onSaved }: { value: Firmware; mo
       </div>
       <Toggle name="active" label={t('firmware.activate')} hint={t('firmware.activateHint')} checked={f.active} onChange={(v) => setF({ ...f, active: v })} />
       <p className="break-all font-mono text-[11px] text-subtle">SHA-256 {f.sha256}</p>
+    </Modal>
+  )
+}
+
+/**
+ * Custom phone language packs. Some phones have no Dutch on board (the Yealink T4xS series): with a
+ * pack assigned to their model, they load it and show Dutch when the phones follow the Dutch language.
+ */
+function LanguagePackCard({ models }: { models: PhoneModel[] }) {
+  const { t, i18n } = useTranslation()
+  const list = useApi<{ packs: LanguagePack[]; vendors: string[]; needsPack: Record<string, string[]> }>('/language-packs')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const [edit, setEdit] = useState<LanguagePack | null>(null)
+  const vendor = 'yealink'
+  const modelName = (id: string) => models.find((m) => m.vendor === vendor && m.id === id)?.name ?? id
+  const needs = list.data?.needsPack[vendor] ?? []
+  const covered = new Set((list.data?.packs ?? []).filter((p) => p.gui).flatMap((p) => p.models))
+  const missing = needs.filter((m) => !covered.has(m))
+
+  async function upload(file: File) {
+    setBusy(true)
+    setError(null)
+    try {
+      await uploadFirmware<LanguagePack>(`/api/language-packs/upload?vendor=${vendor}&language=nl&name=${encodeURIComponent(file.name)}`, file, () => {})
+      list.reload()
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function remove(p: LanguagePack) {
+    if (!window.confirm(t('common.confirmDelete', { name: p.gui || p.web }))) return
+    await api('DELETE', `/language-packs/${p.id}`)
+    list.reload()
+  }
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <SectionTitle><span className="inline-flex items-center gap-2"><Languages className="size-5 text-accent" aria-hidden />{t('langpack.title')}</span></SectionTitle>
+          <p className="max-w-3xl text-sm text-muted">{t('langpack.intro', { models: needs.map(modelName).join(', ') })}</p>
+        </div>
+        <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-gradient-to-br from-accent to-accent-2 px-4 text-sm font-semibold text-on-accent shadow-[0_8px_30px_-10px_rgb(34_211_238_/_0.6)] hover:brightness-110 focus-within:ring-2 focus-within:ring-accent/40 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          <Upload className="size-4" aria-hidden />{busy ? t('firmware.uploading') : t('langpack.upload')}
+          <input type="file" className="sr-only" accept=".lang,.txt,.js,.xml,.zip" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f) }} />
+        </label>
+      </div>
+      <p className="mt-2 text-xs text-subtle">{t('langpack.hint')}</p>
+      {list.data && missing.length > 0 && <div className="mt-3"><Alert tone="warn">{t('langpack.missing', { models: missing.map(modelName).join(', ') })}</Alert></div>}
+      <div className="mt-3"><ErrorMessage error={error || list.error} /></div>
+      {(list.data?.packs.length ?? 0) > 0 && (
+        <div className="mt-4">
+          <Table head={[t('langpack.files'), t('langpack.language'), t('firmware.models'), t('firmware.added'), '']}>
+            {list.data?.packs.map((p) => (
+              <tr key={p.id}>
+                <td className={`${td} text-ink`}>
+                  {p.gui && <span className="block font-mono text-xs">{p.gui} <span className="font-sans text-subtle">· {t('langpack.screen')}</span></span>}
+                  {p.web && <span className="block font-mono text-xs">{p.web} <span className="font-sans text-subtle">· {t('langpack.web')}</span></span>}
+                  <span className="block text-xs text-subtle">{p.source} · {formatBytes(p.size)}</span>
+                </td>
+                <td className={`${td} text-xs`}>{t(`langpack.lang_${p.language}`)} <span className="font-mono text-subtle">({p.guiName || p.webName})</span></td>
+                <td className={`${td} text-xs`}>{p.models.length ? p.models.map(modelName).join(', ') : <span className="text-subtle">{t('firmware.noModels')}</span>}</td>
+                <td className={`${td} text-xs`}>{formatDate(p.createdAt, i18n.language)}</td>
+                <td className={`${td} whitespace-nowrap text-right`}>
+                  <IconButton label={t('common.edit')} onClick={() => setEdit(p)}><Pencil className="size-4" aria-hidden /></IconButton>
+                  <IconButton label={t('common.delete')} danger onClick={() => remove(p)}><Trash2 className="size-4" aria-hidden /></IconButton>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+      )}
+      {edit && <LanguagePackForm value={edit} models={models.filter((m) => m.vendor === edit.vendor)} needs={needs} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); list.reload() }} />}
+    </Card>
+  )
+}
+
+function LanguagePackForm({ value, models, needs, onClose, onSaved }: { value: LanguagePack; models: PhoneModel[]; needs: string[]; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation()
+  const [sel, setSel] = useState(value.models)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const toggle = (id: string) => setSel((o) => (o.includes(id) ? o.filter((m) => m !== id) : [...o, id]))
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api('PUT', `/language-packs/${value.id}`, { models: sel })
+      onSaved()
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  // Models without the language on board first: those are what a pack is for.
+  const sorted = [...models].sort((a, b) => Number(needs.includes(b.id)) - Number(needs.includes(a.id)))
+  return (
+    <Modal title={t('langpack.edit')} subtitle={`${vendorName(value.vendor)} · ${value.gui || value.web}`} onClose={onClose}
+      footer={<><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button busy={busy} onClick={save}>{t('common.save')}</Button></>}>
+      <ErrorMessage error={error} />
+      <div>
+        <h3 className="mb-1 text-sm font-medium text-ink-2">{t('firmware.models')}</h3>
+        <p className="mb-3 text-xs text-subtle">{t('langpack.modelsHint')}</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {sorted.map((m) => (
+            <label key={m.id} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${sel.includes(m.id) ? 'border-accent/50 bg-accent/10 text-ink' : 'border-line text-muted'}`}>
+              <input type="checkbox" checked={sel.includes(m.id)} onChange={() => toggle(m.id)} className="accent-[var(--color-accent)]" />
+              {m.name}
+              {needs.includes(m.id) && <Badge tone="warn">{t('langpack.noDutch')}</Badge>}
+            </label>
+          ))}
+        </div>
+      </div>
     </Modal>
   )
 }

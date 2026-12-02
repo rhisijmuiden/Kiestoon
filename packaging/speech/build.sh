@@ -49,11 +49,13 @@ ln -s ../lib/whisper-cli "$PREFIX/bin/whisper-cli"
 
 # llama.cpp's llama-server for local AI summaries. It has its own ggml libraries in llama/lib, so
 # whisper.cpp and llama.cpp can each use the ggml version they were released with.
+# Kiestoon only uses its API, so it is built without the web UI: the prebuilt UI is downloaded from a
+# Hugging Face bucket that changes upstream and broke the build (missing required assets).
 git clone -q --depth 1 --branch "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp "$WORK/llama"
 [ "$(git -C "$WORK/llama" rev-parse HEAD)" = "$LLAMA_COMMIT" ] || { echo "llama.cpp tag moved"; exit 1; }
 cmake -S "$WORK/llama" -B "$WORK/llama/build" -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
-  -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON >/dev/null
+  -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON >/dev/null
 cmake --build "$WORK/llama/build" -j"$(nproc)" --target llama-server >/dev/null
 install -d "$PREFIX/llama/bin" "$PREFIX/llama/lib"
 install -m 0755 "$WORK/llama/build/bin/llama-server" "$PREFIX/llama/lib/llama-server"

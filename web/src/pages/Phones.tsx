@@ -6,6 +6,7 @@ import { AssignForm, LinkNoticeAlert, ResyncButton, WaitingPhones, formatMac, ty
 import { KeyLayout, fillKeys } from '../components/KeyLayout'
 import { PhoneWebButton, usePhoneWeb } from '../components/PhoneWeb'
 import { KeyTemplatesPanel } from './KeyTemplates'
+import { RingtonesPanel } from './Ringtones'
 import { FirmwarePanel, ZtpBadge, ZtpPanel, vendorName } from './PhoneExtras'
 import { Alert, Button, Card, ErrorMessage, Input, PageHeader } from '../components/ui'
 import { Segmented, useDestinations } from '../components/pbx'
@@ -29,7 +30,7 @@ export function Phones() {
   const [edit, setEdit] = useState<Phone | null>(null)
   const [adminPw, setAdminPw] = useState<Phone | null>(null)
   const [preview, setPreview] = useState<{ phone: Phone; body: string } | null>(null)
-  const [tab, setTab] = useState<'phones' | 'templates' | 'firmware' | 'ztp'>('phones')
+  const [tab, setTab] = useState<'phones' | 'templates' | 'firmware' | 'ztp' | 'ringtones'>('phones')
   const ztp = useApi<{ settings: { yealink: { enabled: boolean } } }>('/provisioning/ztp')
   const rps = !!ztp.data?.settings.yealink.enabled
   const web = usePhoneWeb()
@@ -60,7 +61,8 @@ export function Phones() {
           <Plus className="size-4" aria-hidden /> {t('phones.add')}
         </Button>
       </PageHeader>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'phones', label: t('phones.tabPhones') }, { key: 'templates', label: t('keys.tabTemplates') }, { key: 'firmware', label: t('phones.tabFirmware') }, { key: 'ztp', label: t('phones.tabZtp') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'phones', label: t('phones.tabPhones') }, { key: 'templates', label: t('keys.tabTemplates') }, { key: 'firmware', label: t('phones.tabFirmware') }, { key: 'ztp', label: t('phones.tabZtp') }, { key: 'ringtones', label: t('ringtones.tab') }]} />
+      {tab === 'ringtones' && <RingtonesPanel />}
       {tab === 'firmware' && models.data && <FirmwarePanel models={models.data} />}
       {tab === 'ztp' && <ZtpPanel />}
       {tab === 'templates' && models.data && moduleTypes.data && <KeyTemplatesPanel models={models.data} moduleTypes={moduleTypes.data} exts={exts.data ?? []} phones={list.data ?? []} onApplied={(n) => { setNotice(n); list.reload() }} />}

@@ -601,10 +601,12 @@ func genDialplan(s *pbx.Snapshot, o Options) string {
 			// The CRM name for the desk phone display; the server answers within 1.5 s.
 			x.f(" same => n,AGI(agi://%s/crmname)", o.AGIAddr)
 		}
+		ringtoneFromTrunk(&x, s)
 		x.f(" same => n,Goto(kiestoon-did,${KT_DID},1)")
 	}
 	x.nl()
 	genCallerIDNames(&x, s)
+	genRingtones(&x, s)
 	genFax(&x, s, o)
 	genFaxSend(&x, s)
 
@@ -708,6 +710,7 @@ func extVars(x *w, s *pbx.Snapshot, e pbx.Extension) {
 	}
 	x.f("set_var=KT_CLASS=%s", e.OutboundClass)
 	x.f("set_var=KT_PREMIUM=%d", b2i(e.AllowPremium))
+	ringtoneEndpointVar(x, s)
 	switch e.RecordMode {
 	case "always":
 		x.f("set_var=KT_RECALWAYS=1")

@@ -9,7 +9,7 @@ telefoon hoeft alleen te weten waar Kiestoon is. Daarna koppel je hem in het por
 
 | Merk | Modellen | Status |
 | --- | --- | --- |
-| **Yealink** | T3x, T4xU, T5xW, met EXP40-, EXP43- en EXP50-modules | Getest |
+| **Yealink** | T3x, T41/T42, T46S/T48S, T4xU, T5xW, met EXP40-, EXP43- en EXP50-modules | Getest |
 | **Snom** | D7xx, D8xx, met D7-module | Getest |
 | **Grandstream** | GRP26xx, GXP2170, met GBX20-module | Gebouwd volgens de documentatie van de fabrikant |
 | **Fanvil** | X3U, X4U, X5U en meer | Gebouwd volgens de documentatie van de fabrikant |
@@ -129,6 +129,23 @@ bijwerken**:
 
 Met **Adres van de catalogus** kun je Kiestoon naar een eigen catalogus (zelfde opmaak) laten kijken.
 
+## Nederlands op toestellen zonder Nederlands aan boord
+
+Toestellen tonen de taal die je instelt onder **Provisioning-instellingen**. Sommige Yealink-modellen hebben geen
+Nederlands in hun firmware: de T41P, T41S, T42G, T42S, T46S en T48S. Yealink laat deze toestellen in plaats daarvan
+een eigen taalpakket laden.
+
+1. Zorg voor een Nederlands taalpakket voor het model: een schermpakket met een naam als `014.GUI.Dutch.lang` (een
+   `.txt` die begint met `[ lang ]` werkt ook), eventueel met een pakket voor de webinterface (`.js`). Een zip met die
+   bestanden kan ook; opstartlogo's en voorbeeldconfiguraties daarin worden overgeslagen.
+2. Klik op het tabblad **Firmware**, onder **Taalpakketten voor toestellen**, op **Taalpakket uploaden**. Het pakket
+   wordt meteen gekoppeld aan de modellen zonder Nederlands; met het potlood pas je de modellen aan.
+3. Bij hun volgende provisioning halen de toestellen het pakket op bij Kiestoon (`gui_lang.url`) en schakelen ze erop
+   over (`lang.gui`). Toestellen van andere modellen merken er niets van, en toestellen op Engels laden geen pakket.
+
+Het nieuwste pakket dat aan een model gekoppeld is telt. Kiestoon levert zelf geen Nederlands pakket mee: de pakketten
+die online gedeeld worden hebben geen licentie om ze door te geven.
+
 ## Zero-touch provisioning
 
 Op het tabblad **Zero-touch** toont Kiestoon het adres om bij de redirectiedienst van de fabrikant te registreren.
@@ -140,6 +157,32 @@ Een nieuwe telefoon vraagt die dienst dan waar zijn instellingen staan en stelt 
   hun portaal, vul het getoonde serveradres in en importeer de MAC-adressen met de export **MAC-lijst (CSV)**.
 
 Telefoons buiten je netwerk hebben HTTPS nodig: zet [internettoegang](internet.md) aan of stel een publiek adres in.
+
+## Beltonen
+
+Op het tabblad **Beltonen** kies je hoe de bureautoestellen overgaan, voor de hele centrale:
+
+- **Interne gesprekken**: als een collega belt (ook via een belgroep, wachtrij of storingsdienst).
+- **Externe gesprekken**: de standaard voor bellers van buiten.
+- **Beltoon per inkomend nummer**: alle nummers van je trunks, met de route waar ze heen gaan. Een nummer met een
+  eigen beltoon gaat met die toon over, waar het gesprek ook heen gaat (een toestel, een belgroep, een wachtrij).
+  Nummers die op elkaar volgen vormen een nummerblok: stel het blok in één keer in en klap het open om losse nummers
+  een andere beltoon te geven.
+
+Kies een van de ingebouwde beltonen (Beltoon 1 t/m 8), **Standaard van het toestel** (de beltoon die op het toestel
+zelf staat) of een eigen beltoon. Onder **Eigen beltonen** upload je een geluidsbestand (wav, mp3, …) van maximaal
+30 seconden; de browser zet het om naar 8 kHz WAV.
+
+![Beltonen](shot:phone-ringtones)
+
+Zo werkt het: Kiestoon geeft elk gesprek een `Alert-Info`-header mee (`info=kt-ring<n>`). Bij provisioning horen de
+toestellen welke beltoon bij welke markering hoort, dus op het toestel hoef je niets in te stellen. Er kunnen
+maximaal 10 verschillende beltonen tegelijk in gebruik zijn. Een toestel downloadt een eigen beltoon bij Kiestoon
+(`/prov/rt/<willekeurige code>/`) met zijn configuratie, één bestand per keer; **Toestellen nu bijwerken** laat de
+toestellen hun configuratie één keer per eigen beltoon ophalen.
+
+!!! note
+    Voorlopig spelen alleen Yealink-toestellen deze beltonen af. Andere merken gaan over met hun eigen beltoon.
 
 ## Toetsen en uitbreidingsmodules
 

@@ -23,6 +23,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/crm"
 	"github.com/rhisijmuiden/kiestoon/server/internal/firmware"
 	"github.com/rhisijmuiden/kiestoon/server/internal/helper"
+	"github.com/rhisijmuiden/kiestoon/server/internal/langpack"
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/media"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
@@ -73,14 +74,16 @@ type Server struct {
 	// xfers are the attended transfers started from the portal, by transferer channel.
 	xfers    transfers
 	Firmware *firmware.Store
-	speech   speechState
-	el       elState
-	faxMu    sync.Mutex
-	siteMu   sync.Mutex
-	fed      fedState
-	ha       haState
-	extBusy  sync.Mutex
-	sttBusy  sync.Mutex
+	// LangPacks are custom phone language packs (Dutch for the Yealink T4xS).
+	LangPacks *langpack.Store
+	speech    speechState
+	el        elState
+	faxMu     sync.Mutex
+	siteMu    sync.Mutex
+	fed       fedState
+	ha        haState
+	extBusy   sync.Mutex
+	sttBusy   sync.Mutex
 	// pairs are the one-time codes that link a Windows softphone.
 	pairs desktopPairs
 	// journeys records what happens to every call, for the call history.
@@ -121,6 +124,7 @@ func New(cfg config.Config, db *sql.DB, log *slog.Logger) *Server {
 		started:    time.Now(),
 		hooks:      &webhookQueue{},
 		Firmware:   &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
+		LangPacks:  &langpack.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "langpacks")},
 	}
 	if cfg.PhoneWebListen != "" && cfg.PhoneWebListen != "off" {
 		s.PhoneWeb = phoneweb.New(log)
@@ -245,7 +249,7 @@ func (s *Server) jsonOnly(next http.Handler) http.Handler {
 		}
 		// Firmware arrives as a binary upload. A cross-site page cannot send the custom header without a
 		// CORS preflight, which is never allowed, so the header blocks CSRF like the JSON rule does.
-		if r.Method == http.MethodPost && (r.URL.Path == "/api/firmware/upload" || r.URL.Path == "/api/import/upload") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/api/firmware/upload" || r.URL.Path == "/api/language-packs/upload" || r.URL.Path == "/api/import/upload") {
 			if r.Header.Get("X-Kiestoon-Upload") != "1" {
 				writeErr(w, http.StatusForbidden, "upload_header_required")
 				return

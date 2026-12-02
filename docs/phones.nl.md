@@ -9,7 +9,7 @@ telefoon hoeft alleen te weten waar Kiestoon is. Daarna koppel je hem in het por
 
 | Merk | Modellen | Status |
 | --- | --- | --- |
-| **Yealink** | T3x, T4xU, T5xW, met EXP40-, EXP43- en EXP50-modules | Getest |
+| **Yealink** | T3x, T41/T42, T46S/T48S, T4xU, T5xW, met EXP40-, EXP43- en EXP50-modules | Getest |
 | **Snom** | D7xx, D8xx, met D7-module | Getest |
 | **Grandstream** | GRP26xx, GXP2170, met GBX20-module | Gebouwd volgens de documentatie van de fabrikant |
 | **Fanvil** | X3U, X4U, X5U en meer | Gebouwd volgens de documentatie van de fabrikant |
@@ -128,6 +128,23 @@ bijwerken**:
 | **Automatisch uitrollen** | Kiestoon haalt nieuwe firmware op, rolt hem zelf uit en mailt wat hij deed |
 
 Met **Adres van de catalogus** kun je Kiestoon naar een eigen catalogus (zelfde opmaak) laten kijken.
+
+## Nederlands op toestellen zonder Nederlands aan boord
+
+Toestellen tonen de taal die je instelt onder **Provisioning-instellingen**. Sommige Yealink-modellen hebben geen
+Nederlands in hun firmware: de T41P, T41S, T42G, T42S, T46S en T48S. Yealink laat deze toestellen in plaats daarvan
+een eigen taalpakket laden.
+
+1. Zorg voor een Nederlands taalpakket voor het model: een schermpakket met een naam als `014.GUI.Dutch.lang` (een
+   `.txt` die begint met `[ lang ]` werkt ook), eventueel met een pakket voor de webinterface (`.js`). Een zip met die
+   bestanden kan ook; opstartlogo's en voorbeeldconfiguraties daarin worden overgeslagen.
+2. Klik op het tabblad **Firmware**, onder **Taalpakketten voor toestellen**, op **Taalpakket uploaden**. Het pakket
+   wordt meteen gekoppeld aan de modellen zonder Nederlands; met het potlood pas je de modellen aan.
+3. Bij hun volgende provisioning halen de toestellen het pakket op bij Kiestoon (`gui_lang.url`) en schakelen ze erop
+   over (`lang.gui`). Toestellen van andere modellen merken er niets van, en toestellen op Engels laden geen pakket.
+
+Het nieuwste pakket dat aan een model gekoppeld is telt. Kiestoon levert zelf geen Nederlands pakket mee: de pakketten
+die online gedeeld worden hebben geen licentie om ze door te geven.
 
 ## Zero-touch provisioning
 

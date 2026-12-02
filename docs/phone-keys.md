@@ -59,7 +59,7 @@ Click **Expansion module** and choose the module. All modules on a phone are of 
 
 | Module | Keys | For | Max |
 | --- | --- | --- | --- |
-| Yealink EXP40 | 40 (2 pages of 20) | T46U, T48U | 6 |
+| Yealink EXP40 | 40 (2 pages of 20) | T46S, T48S | 6 |
 | Yealink EXP43 | 60 (3 pages of 20) | T43U, T46U, T48U | 3 |
 | Yealink EXP50 | 60 (3 pages of 20) | T53W, T54W, T57W | 3 |
 | Snom D7 | 18 | D717, D735, D785 | 3 |
@@ -68,6 +68,10 @@ Click **Expansion module** and choose the module. All modules on a phone are of 
 The Yealink T41P, T41S, T41U, T42G, T42S and T42U take no expansion module. They have 6 physical line keys; with more than 6 keys
 set, the sixth key switches between 3 pages of 5, so you can set up 15 keys. The T42S and T42U carry up to 12
 lines, the T41 models 6 and the T42G 3.
+
+The Yealink T46S has 10 physical line keys; with more than 10 keys set, the tenth key switches between 3 pages of 9,
+so you can set up 27 keys. The T48S shows its 29 keys on the touch screen. Both carry up to 16 lines and up to 6 EXP40
+modules. With more than two modules, connect a power adapter to one of the modules.
 
 Module keys are set up exactly like phone keys. A reception module full of BLF keys shows the whole office at a
 glance.

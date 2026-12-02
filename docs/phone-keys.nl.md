@@ -60,7 +60,7 @@ Klik **Uitbreidingsmodule** en kies de module. Alle modules op een telefoon zijn
 
 | Module | Toetsen | Voor | Max |
 | --- | --- | --- | --- |
-| Yealink EXP40 | 40 (2 pagina's van 20) | T46U, T48U | 6 |
+| Yealink EXP40 | 40 (2 pagina's van 20) | T46S, T48S | 6 |
 | Yealink EXP43 | 60 (3 pagina's van 20) | T43U, T46U, T48U | 3 |
 | Yealink EXP50 | 60 (3 pagina's van 20) | T53W, T54W, T57W | 3 |
 | Snom D7 | 18 | D717, D735, D785 | 3 |
@@ -69,6 +69,10 @@ Klik **Uitbreidingsmodule** en kies de module. Alle modules op een telefoon zijn
 De Yealink T41P, T41S, T41U, T42G, T42S en T42U nemen geen uitbreidingsmodule. Ze hebben 6 fysieke lijntoetsen; met meer dan 6
 ingestelde toetsen wisselt de zesde toets tussen 3 pagina's van 5, zo stel je 15 toetsen in. De T42S en T42U kunnen
 tot 12 lijnen dragen, de T41-modellen 6 en de T42G 3.
+
+De Yealink T46S heeft 10 fysieke lijntoetsen; met meer dan 10 ingestelde toetsen wisselt de tiende toets tussen 3
+pagina's van 9, zo stel je 27 toetsen in. De T48S toont zijn 29 toetsen op het aanraakscherm. Beide dragen tot 16 lijnen
+en tot 6 EXP40-modules. Sluit bij meer dan twee modules een voedingsadapter aan op een van de modules.
 
 Moduletoetsen stel je precies zo in als telefoontoetsen. Een receptiemodule vol BLF-toetsen laat het hele kantoor in
 één oogopslag zien.

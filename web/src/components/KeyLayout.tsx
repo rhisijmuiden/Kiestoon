@@ -37,7 +37,8 @@ type Ext = { number: string; name: string }
 
 /** Keys per visible page of a phone, roughly as the display shows them. */
 function phonePerPage(vendor: string, keys: number, perPage?: number) {
-  if (perPage && keys > perPage) return perPage
+  // A paging phone shows one more key (the page key) when the keys fit without paging.
+  if (perPage && keys > perPage + 1) return perPage
   if (keys <= 12) return keys
   return vendor === 'snom' ? 12 : 10
 }

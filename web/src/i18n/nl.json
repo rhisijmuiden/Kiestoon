@@ -187,7 +187,10 @@
     "damaged_file": "Het bestand is beschadigd of onvolledig.",
     "too_many_files": "Upload hooguit 50 bestanden tegelijk, of zet ze in een zip.",
     "not_read": "Lees eerst de backup in.",
-    "encrypted_backup": "Deze backup is versleuteld. Maak een backup zonder wachtwoord en upload die."
+    "encrypted_backup": "Deze backup is versleuteld. Maak een backup zonder wachtwoord en upload die.",
+    "phoneweb_off": "Inloggen met één klik op telefoons staat uit op deze server (KIESTOON_PHONEWEB_LISTEN=off).",
+    "phone_never_seen": "Kiestoon kent het adres van deze telefoon nog niet. Dat leert het zodra de telefoon zijn configuratie ophaalt.",
+    "phone_unreachable": "De webinterface van de telefoon antwoordt niet. Controleer of de telefoon aan staat en verbonden is met het netwerk."
   },
   "setup": {
     "title": "Welkom bij Kiestoon",
@@ -3898,7 +3901,6 @@
     "pending": "Nog niet op het toestel",
     "user": "Gebruikersnaam",
     "password": "Wachtwoord",
-    "openWeb": "Webinterface openen ({{ip}})",
     "pendingText": "Het toestel krijgt dit wachtwoord bij zijn volgende controle: na een herstart, een Resync of 's nachts.",
     "sharedNote": "Wijzigen kan bij Provisioning-instellingen.",
     "uniqueNote": "Nieuw wachtwoord: het toestel krijgt het bij zijn volgende controle.",
@@ -5023,5 +5025,10 @@
       "not_read": "Lees eerst de backup in.",
       "encrypted_backup": "Deze backup is versleuteld. Maak een backup zonder wachtwoord en upload die."
     }
+  },
+  "phoneWeb": {
+    "open": "Webinterface openen, al ingelogd ({{ip}})",
+    "neverSeen": "Kiestoon heeft deze telefoon nog niet op het netwerk gezien",
+    "opening": "Webinterface van de telefoon openen…"
   }
 }

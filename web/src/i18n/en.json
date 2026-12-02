@@ -187,7 +187,10 @@
     "damaged_file": "The file is damaged or incomplete.",
     "too_many_files": "Upload at most 50 files at once, or put them in a zip.",
     "not_read": "Read the backup first.",
-    "encrypted_backup": "This backup is encrypted. Make a backup without a password and upload that one."
+    "encrypted_backup": "This backup is encrypted. Make a backup without a password and upload that one.",
+    "phoneweb_off": "One-click sign-in to phones is switched off on this server (KIESTOON_PHONEWEB_LISTEN=off).",
+    "phone_never_seen": "Kiestoon does not know this phone's address yet. It learns it when the phone fetches its configuration.",
+    "phone_unreachable": "The phone's web interface does not answer. Check that the phone is on and connected to the network."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -3898,7 +3901,6 @@
     "pending": "Not on the phone yet",
     "user": "User name",
     "password": "Password",
-    "openWeb": "Open web interface ({{ip}})",
     "pendingText": "The phone gets this password on its next check: after a reboot, a Resync or at night.",
     "sharedNote": "Change it under Provisioning settings.",
     "uniqueNote": "New password: the phone gets it on its next check.",
@@ -5023,5 +5025,10 @@
       "not_read": "Read the backup first.",
       "encrypted_backup": "This backup is encrypted. Make a backup without a password and upload that one."
     }
+  },
+  "phoneWeb": {
+    "open": "Open web interface, signed in ({{ip}})",
+    "neverSeen": "Kiestoon has not seen this phone on the network yet",
+    "opening": "Opening the phone's web interface…"
   }
 }

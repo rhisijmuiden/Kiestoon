@@ -27,6 +27,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/media"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 	"github.com/rhisijmuiden/kiestoon/server/internal/phonebook"
+	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
 	"github.com/rhisijmuiden/kiestoon/server/internal/sso"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 	"github.com/rhisijmuiden/kiestoon/server/internal/updates"
@@ -95,6 +96,8 @@ type Server struct {
 	quality qualityState
 	// imports are the uploads of other phone systems being imported.
 	imports importSessions
+	// PhoneWeb opens a phone's own web interface already signed in (nil when switched off).
+	PhoneWeb *phoneweb.Gateway
 }
 
 // New wires up a server.
@@ -118,6 +121,9 @@ func New(cfg config.Config, db *sql.DB, log *slog.Logger) *Server {
 		started:    time.Now(),
 		hooks:      &webhookQueue{},
 		Firmware:   &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
+	}
+	if cfg.PhoneWebListen != "" && cfg.PhoneWebListen != "off" {
+		s.PhoneWeb = phoneweb.New(log)
 	}
 	secret, _ := store.GetSetting(context.Background(), db, "ami_secret", "")
 	if secret == "" {

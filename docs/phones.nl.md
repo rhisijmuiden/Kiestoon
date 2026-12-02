@@ -76,6 +76,26 @@ kopiëren en de webinterface van het toestel te openen. Een label laat zien of h
 het krijgt het bij zijn volgende controle (na een herstart, een **Resync** of 's nachts). **Nieuw wachtwoord** maakt
 een nieuw wachtwoord voor dat toestel. Elke keer dat iemand een wachtwoord bekijkt of vernieuwt, komt in het auditlog.
 
+## Webinterface openen met één klik
+
+Het **inlog-icoon** (pijl naar een deur) in de telefoonlijst opent de eigen webinterface van de telefoon in een nieuw
+tabblad, al ingelogd met het beheerwachtwoord. Je hoeft het wachtwoord niet op te zoeken of in te typen.
+
+- Kiestoon serveert de telefoon via een eigen gateway op poort **8444**, dus het werkt ook als je computer de
+  telefoon niet direct kan bereiken (ander netwerk, VPN, thuiswerken). Het gebruikt het adres en schema van het
+  portaal: op `https://pbx.example.com` opent het `https://pbx.example.com:8444`.
+- Telefoons met HTTP-inloggen (Snom, Fanvil, Cisco en andere) logt Kiestoon zelf in. Bij telefoons met een
+  inlogpagina (Yealink, Grandstream, Gigaset, Poly) vult Kiestoon gebruikersnaam en wachtwoord in en klikt op
+  **Login**. Rechtsonder staat **Ingelogd via Kiestoon**, met **Sluiten** om de sessie te beëindigen.
+- Het icoon is grijs zolang Kiestoon de telefoon nog niet heeft gezien (het adres komt van de laatste keer dat de
+  telefoon zijn configuratie ophaalde).
+- Alleen beheerders kunnen het gebruiken. Elke link werkt één keer, één minuut lang; een sessie stopt na 20 minuten
+  zonder gebruik. Elke keer openen komt in het auditlog. Eén telefoon tegelijk per browser.
+- Lukt inloggen niet, dan heeft de telefoon het wachtwoord uit Kiestoon waarschijnlijk nog niet: herstart hem of
+  gebruik **Resync**.
+- De firewall opent poort 8444 voor dezelfde netwerken als het portaal. Zet de gateway uit met
+  `KIESTOON_PHONEWEB_LISTEN=off` in `/etc/kiestoon/kiestoon.env`, of zet hem op een andere poort.
+
 ## Firmware
 
 Upload op het tabblad **Firmware** de firmware één keer (of download hem via een link naar de site van de

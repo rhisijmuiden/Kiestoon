@@ -76,6 +76,24 @@ phone's web interface. A badge shows whether the phone already has the password:
 (after a reboot, a **Resync** or at night). **New password** makes a new one for that phone. Every look at a
 password and every new password is written to the audit log.
 
+## Open the web interface with one click
+
+The **sign-in icon** (arrow into a door) in the phone list opens the phone's own web interface in a new tab, already
+signed in with its admin password. You do not need to look the password up or type it.
+
+- Kiestoon serves the phone through its own gateway on port **8444**, so it also works when your computer cannot
+  reach the phone directly (another network, VPN, working from home). It uses the portal's address and scheme: on
+  `https://pbx.example.com` it opens `https://pbx.example.com:8444`.
+- Phones with HTTP sign-in (Snom, Fanvil, Cisco and others) are signed in by Kiestoon itself. On phones with a
+  sign-in page (Yealink, Grandstream, Gigaset, Poly) Kiestoon fills in the user name and password and clicks
+  **Login** for you. A badge at the bottom right shows **Signed in via Kiestoon**, with **Close** to end the session.
+- The icon is grey until Kiestoon has seen the phone (its address comes from its last configuration fetch).
+- Only administrators can use it. Each link works once, for one minute; a session ends after 20 minutes without use.
+  Every opening is written to the audit log. One phone at a time per browser.
+- If sign-in fails, the phone probably does not have the provisioned password yet: restart it or use **Resync**.
+- The firewall opens port 8444 for the same networks as the portal. Switch the gateway off with
+  `KIESTOON_PHONEWEB_LISTEN=off` in `/etc/kiestoon/kiestoon.env`, or move it to another port.
+
 ## Firmware
 
 On the **Firmware** tab, upload the firmware once (or download it from a link to the vendor's site) and choose the

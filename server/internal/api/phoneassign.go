@@ -55,7 +55,7 @@ func (s *Server) phoneAdopt(w http.ResponseWriter, r *http.Request) {
 		Label       string `json:"label"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	lim, ok := provision.Limits(req.Vendor, req.Model)
@@ -176,7 +176,7 @@ func (s *Server) phoneAssign(w http.ResponseWriter, r *http.Request) {
 		Resync      *bool  `json:"resync"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	old, err := s.PBX.Phone(r.Context(), pathID(r))

@@ -511,7 +511,7 @@ func (s *Server) wallScreenPin(w http.ResponseWriter, r *http.Request) {
 		Pin string `json:"pin"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if sc.Access != pbx.AccessPin || !sc.CheckPin(in.Pin) {
@@ -568,7 +568,7 @@ func (s *Server) wallSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) wallScreenSave(w http.ResponseWriter, r *http.Request) {
 	var sc pbx.WallScreen
 	if err := decode(r, &sc); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	sc.ID = pathID(r)
@@ -628,7 +628,7 @@ func (s *Server) wallScreenKey(w http.ResponseWriter, r *http.Request) {
 func (s *Server) wallAlertsSave(w http.ResponseWriter, r *http.Request) {
 	var a pbx.AlertSettings
 	if err := decode(r, &a); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := pbx.SaveAlertSettings(r.Context(), s.PBX, &a); err != nil {
@@ -644,7 +644,11 @@ func (s *Server) wallSLASave(w http.ResponseWriter, r *http.Request) {
 		QueueID int64          `json:"queueId"`
 		SLA     pbx.SLAOptions `json:"sla"`
 	}
-	if err := decode(r, &req); err != nil || len(req) > 200 {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if len(req) > 200 {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

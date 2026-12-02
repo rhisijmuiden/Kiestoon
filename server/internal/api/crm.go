@@ -228,7 +228,7 @@ func (s *Server) crmGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) crmSave(w http.ResponseWriter, r *http.Request) {
 	var st crm.Settings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := st.Validate(); err != nil {
@@ -289,7 +289,7 @@ func (s *Server) crmSetSecret(w http.ResponseWriter, r *http.Request) {
 		ClientSecret string `json:"clientSecret"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Token, req.ClientSecret = strings.TrimSpace(req.Token), strings.TrimSpace(req.ClientSecret)
@@ -523,7 +523,7 @@ func (s *Server) crmTestLookup(w http.ResponseWriter, r *http.Request) {
 		Number string `json:"number"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	n, ok := s.crmNumber(r.Context(), req.Number)
@@ -805,7 +805,7 @@ func (s *Server) crmNote(w http.ResponseWriter, r *http.Request) {
 		TaskDays int    `json:"taskDays"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Note = strings.TrimSpace(req.Note)
@@ -891,7 +891,7 @@ func (s *Server) crmCreateContact(w http.ResponseWriter, r *http.Request) {
 		CRM     string `json:"crm"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Name, req.Company = strings.TrimSpace(req.Name), strings.TrimSpace(req.Company)

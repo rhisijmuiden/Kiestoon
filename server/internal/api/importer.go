@@ -191,7 +191,7 @@ func (s *Server) importRead(w http.ResponseWriter, r *http.Request) {
 		System string `json:"system"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	is := s.importSession(r.PathValue("id"))
@@ -288,7 +288,7 @@ func (s *Server) importAudio(w http.ResponseWriter, r *http.Request) {
 func (s *Server) importApply(w http.ResponseWriter, r *http.Request) {
 	var c importer.Choice
 	if err := decode(r, &c); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	is := s.importSession(r.PathValue("id"))

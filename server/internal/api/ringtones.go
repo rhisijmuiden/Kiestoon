@@ -67,7 +67,7 @@ func (s *Server) ringtonesGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) ringtonesSave(w http.ResponseWriter, r *http.Request) {
 	var st pbx.RingtoneSettings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ringtoneMu.Lock()
@@ -111,7 +111,7 @@ func (s *Server) ringtoneUpload(w http.ResponseWriter, r *http.Request) {
 		Audio string `json:"audio"` // base64 WAV, 8 kHz mono 16 bit
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)

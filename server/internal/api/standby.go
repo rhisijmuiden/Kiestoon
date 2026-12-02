@@ -134,7 +134,7 @@ func (sb *Standby) promoteRequest(w http.ResponseWriter, r *http.Request) {
 		Force    bool   `json:"force"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if _, ok := cluster.LoadMeta(cluster.ReplicaPath(sb.Cfg.DataDir)); !ok {

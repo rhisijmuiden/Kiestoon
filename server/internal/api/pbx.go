@@ -150,7 +150,7 @@ func (s *Server) pbxSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) pbxSaveSettings(w http.ResponseWriter, r *http.Request) {
 	var st pbx.Settings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	old, _ := pbx.LoadSettings(r.Context(), s.DB)
@@ -186,8 +186,12 @@ func (s *Server) numberPlanPreview(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Digits int `json:"digits"`
 	}
-	if err := decode(r, &req); err != nil || req.Digits < 3 || req.Digits > 5 {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Digits < 3 || req.Digits > 5 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": "digits"})
 		return
 	}
 	changes, conflicts, err := s.PBX.PlanMigrationAll(r.Context(), req.Digits)
@@ -202,8 +206,12 @@ func (s *Server) numberPlanApply(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Digits int `json:"digits"`
 	}
-	if err := decode(r, &req); err != nil || req.Digits < 3 || req.Digits > 5 {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Digits < 3 || req.Digits > 5 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": "digits"})
 		return
 	}
 	st, _ := pbx.LoadSettings(r.Context(), s.DB)
@@ -252,7 +260,7 @@ func (s *Server) getExtension(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveExtension(w http.ResponseWriter, r *http.Request) {
 	var e pbx.Extension
 	if err := decode(r, &e); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	e.ID = pathID(r)
@@ -342,7 +350,7 @@ func (s *Server) listTrunks(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveTrunk(w http.ResponseWriter, r *http.Request) {
 	var t pbx.Trunk
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t.ID = pathID(r)
@@ -461,7 +469,7 @@ func (s *Server) listInbound(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveInbound(w http.ResponseWriter, r *http.Request) {
 	var x pbx.InboundRoute
 	if err := decode(r, &x); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	x.ID = pathID(r)
@@ -496,7 +504,7 @@ func (s *Server) listOutbound(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveOutbound(w http.ResponseWriter, r *http.Request) {
 	var x pbx.OutboundRoute
 	if err := decode(r, &x); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	x.ID = pathID(r)
@@ -514,7 +522,7 @@ func (s *Server) reorderOutbound(w http.ResponseWriter, r *http.Request) {
 		IDs []int64 `json:"ids"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.PBX.ReorderOutboundRoutes(r.Context(), req.IDs); err != nil {

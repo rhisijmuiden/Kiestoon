@@ -232,7 +232,11 @@ func (s *Server) portalTransfer(w http.ResponseWriter, r *http.Request) {
 		Target  string `json:"target"`
 		Mode    string `json:"mode"`
 	}
-	if err := decode(r, &req); err != nil || (req.Mode != "blind" && req.Mode != "attended") {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if (req.Mode != "blind" && req.Mode != "attended") {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -286,7 +290,7 @@ func (s *Server) transferStep(w http.ResponseWriter, r *http.Request, complete b
 		Channel string `json:"channel"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	l, leg, ok := s.myLeg(w, r, e, req.Channel)
@@ -339,7 +343,7 @@ func (s *Server) receptionTransfer(w http.ResponseWriter, r *http.Request) {
 		Target  string `json:"target"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t, ok := findTarget(s.targets(r.Context()), req.Target)

@@ -180,7 +180,7 @@ func (s *Server) clusterEnable(w http.ResponseWriter, r *http.Request) {
 		URL       string `json:"url"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	n := cluster.LoadNode(s.Cfg.DataDir)
@@ -253,7 +253,11 @@ func (s *Server) clusterAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req multisite.ClusterJoinRequest
-	if err := decode(r, &req); err != nil || !wg.ValidKey(req.PublicKey) {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if !wg.ValidKey(req.PublicKey) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -321,7 +325,7 @@ func (s *Server) clusterJoin(w http.ResponseWriter, r *http.Request) {
 		Address string `json:"address"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	needed, err := s.setupNeeded(r.Context())

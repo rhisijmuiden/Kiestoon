@@ -198,6 +198,7 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 	x.f(" same => n,Hangup()")
 	x.nl()
 
+	rt := ringtoneOpt(s)
 	for _, e := range s.Extensions {
 		if !e.Enabled {
 			continue
@@ -240,14 +241,14 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 				confirm = "U(kiestoon-confirm)"
 			}
 			if fm.Delay > 0 && fm.Delay < e.RingSeconds {
-				x.f(" same => n,Dial(${KT_DIAL},%d,tT%s)", fm.Delay, recOpt)
+				x.f(" same => n,Dial(${KT_DIAL},%d,tT%s%s)", fm.Delay, recOpt, rt)
 				x.f(` same => n,GotoIf($["${DIALSTATUS}" != "NOANSWER"]?result)`)
-				x.f(" same => n,Dial(${KT_DIAL}%s,%d,tT%s%s)", extra, e.RingSeconds-fm.Delay, recOpt, confirm)
+				x.f(" same => n,Dial(${KT_DIAL}%s,%d,tT%s%s%s)", extra, e.RingSeconds-fm.Delay, recOpt, confirm, rt)
 			} else {
-				x.f(" same => n,Dial(${KT_DIAL}%s,%d,tT%s%s)", extra, e.RingSeconds, recOpt, confirm)
+				x.f(" same => n,Dial(${KT_DIAL}%s,%d,tT%s%s%s)", extra, e.RingSeconds, recOpt, confirm, rt)
 			}
 		} else {
-			x.f(" same => n,Dial(${KT_DIAL},%d,tT%s)", e.RingSeconds, recOpt)
+			x.f(" same => n,Dial(${KT_DIAL},%d,tT%s%s)", e.RingSeconds, recOpt, rt)
 		}
 		x.f(" same => n(result),CELGenUserEvent(kt_extend,num=%s&status=${DIALSTATUS})", e.Number)
 		x.f(` same => n,GotoIf($["${DIALSTATUS}" = "BUSY"]?busy)`)
@@ -301,7 +302,7 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 		}
 		x.f(` same => n,GotoIf($["${KT_SKIPBUSY}" = "1" & "${EXTENSION_STATE(%s@kiestoon-extensions)}" = "INUSE"]?busy)`, e.Number)
 		devicesDial(x, e, true)
-		x.f(" same => n,Dial(${KT_DIAL},,tT)")
+		x.f(" same => n,Dial(${KT_DIAL},,tT%s)", rt)
 		x.f(" same => n,Hangup()")
 		x.f(" same => n(busy),Busy(5)")
 	}

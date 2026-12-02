@@ -160,7 +160,11 @@ var Models = []Model{
 	{"yealink", "T42S", "Yealink T42S", 15, 12, 5},
 	{"yealink", "T42U", "Yealink T42U", 15, 12, 5},
 	{"yealink", "T43U", "Yealink T43U", 12, 12, 0},
+	// The T46S has 10 physical line keys; with more than 10 keys set, the tenth one switches between
+	// 3 pages of 9 (27 line keys). The T48S shows its 29 keys on the touch screen.
+	{"yealink", "T46S", "Yealink T46S", 27, 16, 9},
 	{"yealink", "T46U", "Yealink T46U", 16, 16, 0},
+	{"yealink", "T48S", "Yealink T48S", 29, 16, 0},
 	{"yealink", "T48U", "Yealink T48U", 29, 16, 0},
 	{"yealink", "T53W", "Yealink T53W", 12, 12, 0},
 	{"yealink", "T54W", "Yealink T54W", 16, 16, 0},
@@ -220,7 +224,9 @@ type ModuleType struct {
 
 // ModuleTypes are the expansion modules Kiestoon configures.
 var ModuleTypes = []ModuleType{
-	{"yealink", "EXP40", "Yealink EXP40", 40, 20, 6, []string{"T46U", "T48U"}},
+	// The EXP40 fits the T46S and T48S (Yealink lists the S and G series only); the T4xU series takes
+	// the EXP43. More than two modules need a power adapter on one of them.
+	{"yealink", "EXP40", "Yealink EXP40", 40, 20, 6, []string{"T46S", "T48S"}},
 	{"yealink", "EXP43", "Yealink EXP43", 60, 20, 3, []string{"T43U", "T46U", "T48U"}},
 	{"yealink", "EXP50", "Yealink EXP50", 60, 20, 3, []string{"T53W", "T54W", "T57W"}},
 	{"snom", "D7", "Snom D7", 18, 18, 3, []string{"D717", "D735", "D785"}},
@@ -265,6 +271,11 @@ type Input struct {
 	Org      string
 	// Lines are the extensions of DECT handsets 2 and up (Gigaset).
 	Lines []*pbx.Extension
+	// Ringtones are the ringtone tags calls can carry and the sound each one plays.
+	Ringtones []Ringtone
+	// RingtoneURL is an uploaded ringtone the phone downloads with this configuration ("" for
+	// none). Yealink takes one file per configuration, so Kiestoon hands out the next one each time.
+	RingtoneURL string
 	// PhonebookURL is the address of the XML phone book for this vendor ("" when the phone book is off).
 	PhonebookURL string
 	// Firmware is the address of the firmware file for this model ("" when none is assigned);
@@ -273,7 +284,29 @@ type Input struct {
 	FirmwareDir string
 	// Base is the provisioning address with credentials (ends in /prov/).
 	Base string
+	// LangPack is the custom language pack for the phone's language ("" fields when there is none):
+	// the download addresses of the screen and web interface files and the language names they add.
+	LangPack LangPack
 }
+
+// Ringtone is a ringtone tag (Alert-Info info=<Tag>) with the tone it plays: Builtin 1-8 for the
+// phone's own Ring<n>.wav, or File, an uploaded ringtone the phone has downloaded.
+type Ringtone struct {
+	Tag     string
+	Builtin int
+	File    string
+}
+
+// LangPack is a custom language pack as a phone loads it.
+type LangPack struct {
+	GUIURL, GUIName string
+	WebURL, WebName string
+	NoteURL         string
+}
+
+// LangPackModels are the models whose firmware has no Dutch on board: they show Dutch only with a
+// custom language pack (Yealink administrator guide V85, lang.gui permitted values).
+var LangPackModels = map[string][]string{"yealink": {"T41P", "T41S", "T42G", "T42S", "T46S", "T48S"}}
 
 func transportCode(t string) (yealink, gs int, snom string) {
 	switch t {
@@ -314,8 +347,22 @@ func Yealink(in Input) string {
 	w("local_time.time_format", 1)
 	w("local_time.date_format", 5)
 	if in.Settings.Lang() == "nl" {
-		w("lang.gui", "Dutch")
-		w("lang.wui", "Dutch")
+		// A custom pack adds its language to the phone; lang.gui then selects it by its name.
+		lp := in.LangPack
+		gui, wui := "Dutch", "Dutch"
+		if lp.GUIURL != "" && lp.GUIName != "" {
+			w("gui_lang.url", lp.GUIURL)
+			gui = lp.GUIName
+		}
+		if lp.WebURL != "" && lp.WebName != "" {
+			w("wui_lang.url", lp.WebURL)
+			if lp.NoteURL != "" {
+				w("wui_lang_note.url", lp.NoteURL)
+			}
+			wui = lp.WebName
+		}
+		w("lang.gui", gui)
+		w("lang.wui", wui)
 	} else {
 		w("lang.gui", "English")
 		w("lang.wui", "English")
@@ -365,6 +412,7 @@ func Yealink(in Input) string {
 	w("features.intercom.mute", b2i(ic.Mute))
 	w("features.intercom.tone", b2i(ic.Tone))
 	w("features.intercom.barge", b2i(ic.Barge))
+	yealinkRingtones(w, in, len(accts))
 	if in.Firmware != "" {
 		w("static.firmware.url", in.Firmware)
 	}
@@ -384,6 +432,32 @@ func Yealink(in Input) string {
 		}
 	}
 	return b.String()
+}
+
+// yealinkRingtones maps the ringtone tags Kiestoon puts in the Alert-Info header (info=kt-ring<n>)
+// to the phone's built-in Ring<n>.wav or an uploaded ringtone. Unused rules are cleared. The header
+// carries no ringtone URL for the phone to download.
+func yealinkRingtones(w func(string, any), in Input, accounts int) {
+	for i := 1; i <= pbx.MaxRingtonesInUse; i++ {
+		text, ringer := "", ""
+		if i <= len(in.Ringtones) {
+			r := in.Ringtones[i-1]
+			text = r.Tag
+			if r.File != "" {
+				ringer = "Resource:" + r.File
+			} else {
+				ringer = fmt.Sprintf("Resource:Ring%d.wav", r.Builtin)
+			}
+		}
+		w(fmt.Sprintf("distinctive_ring_tones.alert_info.%d.text", i), text)
+		w(fmt.Sprintf("distinctive_ring_tones.alert_info.%d.ringer", i), ringer)
+	}
+	if in.RingtoneURL != "" {
+		w("ringtone.url", in.RingtoneURL)
+	}
+	for n := 1; n <= max(accounts, 1); n++ {
+		w(fmt.Sprintf("account.%d.alert_info_url_enable", n), 0)
+	}
 }
 
 // yealinkKey writes one line key or expansion module key (prefix ends in ".").

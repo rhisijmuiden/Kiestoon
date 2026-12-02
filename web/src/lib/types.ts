@@ -388,6 +388,11 @@ export type Firmware = {
   id: number; vendor: string; models: string[]; version: string; filename: string; size: number; sha256: string
   active: boolean; createdAt: string; files: number
 }
+/** A custom phone language pack (Dutch for phones without Dutch on board). */
+export type LanguagePack = {
+  id: number; vendor: string; language: string; models: string[]; gui: string; web: string; note: string
+  guiName: string; webName: string; size: number; source: string; createdAt: string
+}
 export type FirmwareRelease = { vendor: string; models: string[]; version: string; url: string; sha256?: string; notes?: string; source: string }
 export type FirmwareModelState = {
   vendor: string; model: string; name: string; phones: number; behind: number

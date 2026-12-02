@@ -207,6 +207,7 @@ func (s *Server) Routes() http.Handler {
 	s.teamsRoutes(mux, admin)
 	s.faxRoutes(mux, admin, recep)
 	s.phonebookRoutes(mux, admin, recep, full)
+	s.ringtoneRoutes(mux, admin)
 	s.integrationRoutes(mux, admin, recep)
 	s.passkeyRoutes(mux, full)
 	s.extensionRoutes(mux, admin, recep, full)

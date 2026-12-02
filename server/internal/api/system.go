@@ -933,6 +933,7 @@ func (s *Server) provInput(ctx context.Context, p *pbx.Phone, host, scheme strin
 			in.Lines = append(in.Lines, e)
 		}
 	}
+	s.provRingtones(ctx, &in, scheme, host)
 	in.Org, _ = store.GetSetting(ctx, s.DB, "organization", "Kiestoon")
 	in.Base = s.provBase(scheme, set, host)
 	if fw := s.Firmware.ForModel(ctx, p.Vendor, p.Model); fw != nil {
@@ -987,6 +988,10 @@ func (s *Server) ProvisioningHandler() http.Handler {
 		}
 		if s.provLimit.Blocked(ip) {
 			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/prov/rt/") {
+			s.serveRingtone(w, r, ip)
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/prov/fw/") {
@@ -1079,6 +1084,9 @@ func (s *Server) ProvisioningHandler() http.Handler {
 		}
 		body, ct := provision.Render(in)
 		s.PBX.TouchPhone(r.Context(), phone.ID, ip, r.UserAgent())
+		if in.RingtoneURL != "" {
+			ringtoneFetched(phone.ID)
+		}
 		s.PBX.AdminPasswordSent(r.Context(), phone.ID, in.Settings.AdminPassword)
 		s.provLimit.Reset(ip)
 		w.Header().Set("Content-Type", ct)

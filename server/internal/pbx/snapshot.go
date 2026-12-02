@@ -26,6 +26,8 @@ type Snapshot struct {
 	FaxBoxes       []FaxBox
 	Contacts       []Contact
 	Phonebook      PhonebookSettings
+	// Ringtones tag calls so desk phones ring with a different tone (internal, per trunk number).
+	Ringtones RingtoneSettings
 	// Multi-site (phase 5)
 	Hub       HubSettings
 	Peers     []FedPeer
@@ -82,6 +84,9 @@ func (r *Repo) Snapshot(ctx context.Context) (*Snapshot, error) {
 		return nil, err
 	}
 	if s.Phonebook, err = LoadPhonebookSettings(ctx, r.DB); err != nil {
+		return nil, err
+	}
+	if s.Ringtones, err = LoadRingtones(ctx, r.DB); err != nil {
 		return nil, err
 	}
 	var deskName string

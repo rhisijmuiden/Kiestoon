@@ -138,6 +138,30 @@ phone then asks that service where its settings are and configures itself out of
 
 Phones outside your network need HTTPS: switch on [internet access](internet.md) or set a public address.
 
+## Ringtones
+
+On the **Ringtones** tab you choose how desk phones ring, for the whole phone system:
+
+- **Internal calls**: when a colleague calls (also through a ring group, queue or on-call team).
+- **External calls**: the default for callers from outside.
+- **Ringtone per incoming number**: every number of your trunks, with the route it goes to. A number with its own
+  ringtone rings with that tone, wherever the call goes (an extension, a ring group, a queue). Numbers in a row form
+  a number block: set the block in one go and open it to give single numbers another ringtone.
+
+Choose one of the built-in ringtones (Ringtone 1 to 8), **Phone default** (the ringtone set on the phone itself) or
+one of your own. Under **Own ringtones** upload an audio file (wav, mp3, …) of at most 30 seconds; the browser
+converts it to 8 kHz WAV.
+
+![Ringtones](shot:phone-ringtones)
+
+How it works: Kiestoon tags each call with an `Alert-Info` header (`info=kt-ring<n>`). Provisioning tells the phones
+which ringtone belongs to each tag, so nothing has to be set on the phone. At most 10 different ringtones can be in
+use at once. A phone downloads an own ringtone from Kiestoon (`/prov/rt/<random token>/`) with its configuration,
+one file per configuration fetch; **Update phones now** asks the phones to fetch it once per own ringtone.
+
+!!! note
+    Only Yealink phones play these ringtones for now. Other brands ring with their own ringtone.
+
 ## Keys and expansion modules
 
 Every phone has a visual key editor with extra lines, BLF, speed dials, parking, intercom and expansion modules. That

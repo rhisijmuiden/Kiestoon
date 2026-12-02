@@ -283,3 +283,23 @@ func TestForwardKeyYealink(t *testing.T) {
 		t.Error("forward key without an extension")
 	}
 }
+
+func TestYealinkRingtones(t *testing.T) {
+	ext := &pbx.Extension{Number: "201", Name: "Anna", SIPSecret: "s"}
+	in := Input{Settings: Settings{AdminPassword: "adminpw12"}, PBX: pbx.Settings{SIPPort: 5060}, Ext: ext, Server: "pbx.local",
+		Phone:       pbx.Phone{Vendor: "yealink", Model: "T54W"},
+		Ringtones:   []Ringtone{{Tag: "kt-ring4", Builtin: 4}, {Tag: "kt-ring101", File: "kt101-Service.wav"}},
+		RingtoneURL: "http://pbx.local/prov/rt/abc/kt101-Service.wav"}
+	y, _ := Render(in)
+	for _, want := range []string{
+		"distinctive_ring_tones.alert_info.1.text = kt-ring4\ndistinctive_ring_tones.alert_info.1.ringer = Resource:Ring4.wav",
+		"distinctive_ring_tones.alert_info.2.text = kt-ring101\ndistinctive_ring_tones.alert_info.2.ringer = Resource:kt101-Service.wav",
+		"distinctive_ring_tones.alert_info.10.text = \ndistinctive_ring_tones.alert_info.10.ringer = \n",
+		"ringtone.url = http://pbx.local/prov/rt/abc/kt101-Service.wav",
+		"account.1.alert_info_url_enable = 0",
+	} {
+		if !strings.Contains(y, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}

@@ -332,4 +332,9 @@ await c.put('/api/pbx/features', {
   parkingSlots: 8, parkingTimeout: 120, recordingDays: 90, recordingBeep: true,
   fraud: { premiumPrefixes: ['0900', '0906', '0909', '084', '087', '18'], blockedCountries: ['53', '850'], maxOutbound: 10, alertEmail: 'it@noordkade.example', alertOutboundPerHour: 60, alertInternationalPerHour: 10, blockOnAlert: true },
 })
+// ---- ringtones: one for internal calls, one for outside, and per number (with an own ringtone) ----
+const tone = await c.post('/api/ringtones/custom', { name: 'Service line', audio: wav(6, 41) })
+const own = tone.data.settings.custom[0].id
+const block = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`05070012${String(i).padStart(2, '0')}`, 3]))
+await c.put('/api/ringtones', { internal: 4, external: 2, numbers: { ...block, '0507001210': own, '0507001299': 5 } })
 console.log('seeded')

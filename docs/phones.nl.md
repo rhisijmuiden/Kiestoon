@@ -141,6 +141,32 @@ Een nieuwe telefoon vraagt die dienst dan waar zijn instellingen staan en stelt 
 
 Telefoons buiten je netwerk hebben HTTPS nodig: zet [internettoegang](internet.md) aan of stel een publiek adres in.
 
+## Beltonen
+
+Op het tabblad **Beltonen** kies je hoe de bureautoestellen overgaan, voor de hele centrale:
+
+- **Interne gesprekken**: als een collega belt (ook via een belgroep, wachtrij of storingsdienst).
+- **Externe gesprekken**: de standaard voor bellers van buiten.
+- **Beltoon per inkomend nummer**: alle nummers van je trunks, met de route waar ze heen gaan. Een nummer met een
+  eigen beltoon gaat met die toon over, waar het gesprek ook heen gaat (een toestel, een belgroep, een wachtrij).
+  Nummers die op elkaar volgen vormen een nummerblok: stel het blok in één keer in en klap het open om losse nummers
+  een andere beltoon te geven.
+
+Kies een van de ingebouwde beltonen (Beltoon 1 t/m 8), **Standaard van het toestel** (de beltoon die op het toestel
+zelf staat) of een eigen beltoon. Onder **Eigen beltonen** upload je een geluidsbestand (wav, mp3, …) van maximaal
+30 seconden; de browser zet het om naar 8 kHz WAV.
+
+![Beltonen](shot:phone-ringtones)
+
+Zo werkt het: Kiestoon geeft elk gesprek een `Alert-Info`-header mee (`info=kt-ring<n>`). Bij provisioning horen de
+toestellen welke beltoon bij welke markering hoort, dus op het toestel hoef je niets in te stellen. Er kunnen
+maximaal 10 verschillende beltonen tegelijk in gebruik zijn. Een toestel downloadt een eigen beltoon bij Kiestoon
+(`/prov/rt/<willekeurige code>/`) met zijn configuratie, één bestand per keer; **Toestellen nu bijwerken** laat de
+toestellen hun configuratie één keer per eigen beltoon ophalen.
+
+!!! note
+    Voorlopig spelen alleen Yealink-toestellen deze beltonen af. Andere merken gaan over met hun eigen beltoon.
+
 ## Toetsen en uitbreidingsmodules
 
 Elke telefoon heeft een visuele toetseneditor met extra lijnen, BLF, snelkeuzes, parkeren, intercom en

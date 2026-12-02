@@ -265,6 +265,11 @@ type Input struct {
 	Org      string
 	// Lines are the extensions of DECT handsets 2 and up (Gigaset).
 	Lines []*pbx.Extension
+	// Ringtones are the ringtone tags calls can carry and the sound each one plays.
+	Ringtones []Ringtone
+	// RingtoneURL is an uploaded ringtone the phone downloads with this configuration ("" for
+	// none). Yealink takes one file per configuration, so Kiestoon hands out the next one each time.
+	RingtoneURL string
 	// PhonebookURL is the address of the XML phone book for this vendor ("" when the phone book is off).
 	PhonebookURL string
 	// Firmware is the address of the firmware file for this model ("" when none is assigned);
@@ -273,6 +278,14 @@ type Input struct {
 	FirmwareDir string
 	// Base is the provisioning address with credentials (ends in /prov/).
 	Base string
+}
+
+// Ringtone is a ringtone tag (Alert-Info info=<Tag>) with the tone it plays: Builtin 1-8 for the
+// phone's own Ring<n>.wav, or File, an uploaded ringtone the phone has downloaded.
+type Ringtone struct {
+	Tag     string
+	Builtin int
+	File    string
 }
 
 func transportCode(t string) (yealink, gs int, snom string) {
@@ -365,6 +378,7 @@ func Yealink(in Input) string {
 	w("features.intercom.mute", b2i(ic.Mute))
 	w("features.intercom.tone", b2i(ic.Tone))
 	w("features.intercom.barge", b2i(ic.Barge))
+	yealinkRingtones(w, in, len(accts))
 	if in.Firmware != "" {
 		w("static.firmware.url", in.Firmware)
 	}
@@ -384,6 +398,32 @@ func Yealink(in Input) string {
 		}
 	}
 	return b.String()
+}
+
+// yealinkRingtones maps the ringtone tags Kiestoon puts in the Alert-Info header (info=kt-ring<n>)
+// to the phone's built-in Ring<n>.wav or an uploaded ringtone. Unused rules are cleared. The header
+// carries no ringtone URL for the phone to download.
+func yealinkRingtones(w func(string, any), in Input, accounts int) {
+	for i := 1; i <= pbx.MaxRingtonesInUse; i++ {
+		text, ringer := "", ""
+		if i <= len(in.Ringtones) {
+			r := in.Ringtones[i-1]
+			text = r.Tag
+			if r.File != "" {
+				ringer = "Resource:" + r.File
+			} else {
+				ringer = fmt.Sprintf("Resource:Ring%d.wav", r.Builtin)
+			}
+		}
+		w(fmt.Sprintf("distinctive_ring_tones.alert_info.%d.text", i), text)
+		w(fmt.Sprintf("distinctive_ring_tones.alert_info.%d.ringer", i), ringer)
+	}
+	if in.RingtoneURL != "" {
+		w("ringtone.url", in.RingtoneURL)
+	}
+	for n := 1; n <= max(accounts, 1); n++ {
+		w(fmt.Sprintf("account.%d.alert_info_url_enable", n), 0)
+	}
 }
 
 // yealinkKey writes one line key or expansion module key (prefix ends in ".").

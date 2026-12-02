@@ -165,7 +165,7 @@ func (s *Server) testIVR(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	cid := `"` + strings.ReplaceAll(v.Name, `"`, "") + `" <` + e.Number + `>`
-	if err := s.AMI.OriginateApp(ctx, "Local/"+e.Number+"@kiestoon-ring/n", fmt.Sprintf("kiestoon-ivr-%d", v.ID), "s", cid, 30*time.Second); err != nil {
+	if err := s.AMI.OriginateApp(ctx, "Local/"+e.Number+"@kiestoon-ringdev/n", fmt.Sprintf("kiestoon-ivr-%d", v.ID), "s", cid, 30*time.Second); err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "call_failed", "message": err.Error()})
 		return
 	}

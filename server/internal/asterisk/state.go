@@ -184,7 +184,7 @@ func (c *StateCache) Invalidate() {
 // Originate rings the caller's own phone(s) first and then calls number (click-to-call).
 func (a *AMI) Originate(ctx context.Context, fromExt, callerName, number string) error {
 	r, err := a.Action(ctx, Message{
-		{"Action", "Originate"}, {"Channel", "Local/" + fromExt + "@kiestoon-ring/n"},
+		{"Action", "Originate"}, {"Channel", "Local/" + fromExt + "@kiestoon-ringdev/n"},
 		{"Context", "kiestoon-click"}, {"Exten", number}, {"Priority", "1"},
 		{"CallerID", `"` + strings.ReplaceAll(callerName, `"`, "") + `" <` + fromExt + `>`},
 		{"Variable", "KT_CLICKFROM=" + fromExt}, {"Timeout", "30000"}, {"Async", "true"},

@@ -710,7 +710,7 @@ func (s *Server) setLanguage(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
-	if (req.Language != "en" && req.Language != "nl") {
+	if req.Language != "en" && req.Language != "nl" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

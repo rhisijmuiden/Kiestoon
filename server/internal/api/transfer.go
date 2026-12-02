@@ -236,7 +236,7 @@ func (s *Server) portalTransfer(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
-	if (req.Mode != "blind" && req.Mode != "attended") {
+	if req.Mode != "blind" && req.Mode != "attended" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

@@ -664,7 +664,7 @@ func (s *Server) backupRun(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
-	if (req.Kind != "full" && req.Kind != "incremental") {
+	if req.Kind != "full" && req.Kind != "incremental" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

@@ -2,10 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
+	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
 	"github.com/rhisijmuiden/kiestoon/server/internal/provision"
 )
 
@@ -60,7 +63,7 @@ func (s *Server) adminPasswordView(ctx context.Context, p *pbx.Phone) (adminPass
 	if err != nil {
 		return adminPasswordView{}, err
 	}
-	v := adminPasswordView{User: "admin", Password: pw, Mode: set.AdminPasswordMode, LastIP: p.LastIP}
+	v := adminPasswordView{User: provision.WebUser(p.Vendor), Password: pw, Mode: set.AdminPasswordMode, LastIP: p.LastIP}
 	if s.PBX.AdminPasswordReceived(ctx, p.ID, pw) {
 		v.Applied, v.AppliedAt = true, p.LastSeenAt
 	}
@@ -109,4 +112,50 @@ func (s *Server) phoneAdminPasswordNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+// ---- one-click sign-in --------------------------------------------------------
+
+type phoneWebLink struct {
+	// Port is the gateway's port; the portal opens it on its own host name and scheme.
+	Port int    `json:"port"`
+	Path string `json:"path"`
+	// Applied is false when the phone may not have the provisioned password yet.
+	Applied bool `json:"applied"`
+}
+
+// phoneWebSession opens the phone's own web interface through the gateway, signed in with its admin
+// password. It answers with a one-time link (valid for a minute) and writes the opening to the audit log.
+func (s *Server) phoneWebSession(w http.ResponseWriter, r *http.Request) {
+	if s.PhoneWeb == nil {
+		writeErr(w, http.StatusConflict, "phoneweb_off")
+		return
+	}
+	p, err := s.PBX.Phone(r.Context(), pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	host := strings.TrimSpace(p.LastIP)
+	if host == "" {
+		writeErr(w, http.StatusConflict, "phone_never_seen")
+		return
+	}
+	v, err := s.adminPasswordView(r.Context(), p)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	scheme, err := s.PhoneWeb.Probe(r.Context(), host)
+	if errors.Is(err, phoneweb.ErrUnreachable) {
+		writeErr(w, http.StatusBadGateway, "phone_unreachable")
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	tok := s.PhoneWeb.Issue(phoneweb.Target{PhoneID: p.ID, Label: p.Label, Vendor: p.Vendor, Host: host, Scheme: scheme,
+		User: v.User, Password: v.Password})
+	s.audit(r, "phone.web_opened", fmt.Sprintf("%s %s (%s)", p.MAC, p.Label, host))
+	writeJSON(w, http.StatusOK, phoneWebLink{Port: listenPort(s.Cfg.PhoneWebListen, 8444), Path: phoneweb.Base + "start?t=" + tok, Applied: v.Applied})
 }

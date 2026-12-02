@@ -22,6 +22,9 @@ type Config struct {
 	DefaultChannel string
 	// TLSListen is the HTTPS address (self-signed certificate) for the portal and phone provisioning. "off" disables it.
 	TLSListen string
+	// PhoneWebListen is the address of the gateway that opens a phone's own web interface already
+	// signed in (HTTP and HTTPS on the same port). "off" disables it.
+	PhoneWebListen string
 	// AMIAddr is the Asterisk Manager Interface address.
 	AMIAddr string
 	// HelperSocket is the Unix socket of the root helper service.
@@ -43,6 +46,7 @@ func Load() Config {
 		SecureCookies:  os.Getenv("KIESTOON_SECURE_COOKIES") == "true",
 		DefaultChannel: env("KIESTOON_CHANNEL", "production"),
 		TLSListen:      env("KIESTOON_TLS_LISTEN", ":8443"),
+		PhoneWebListen: env("KIESTOON_PHONEWEB_LISTEN", ":8444"),
 		AMIAddr:        env("KIESTOON_AMI_ADDR", "127.0.0.1:5038"),
 		HelperSocket:   env("KIESTOON_HELPER_SOCKET", "/run/kiestoon-helper/helper.sock"),
 		AsteriskHTTP:   env("KIESTOON_ASTERISK_HTTP", "127.0.0.1:8088"),

@@ -51,10 +51,15 @@ token te kopiëren.
 
 1. Open in Claude **Instellingen → Connectors → Aangepaste connector toevoegen**.
 2. Plak het adres van het tabblad **Koppelen**, bijvoorbeeld `https://pbx.example.com/mcp`.
-3. Claude opent Kiestoon. Log in (met MFA of een passkey) en kies de rechten en hoe lang de verbinding geldig is.
+3. Claude opent Kiestoon. Log in (met MFA of een passkey) en kies de rechten en hoe lang de verbinding geldig is
+   (hooguit 90 dagen; koppel opnieuw om te verlengen).
 4. Klaar. De verbinding verschijnt onder **Verbindingen**.
 
 ![Het toestemmingsscherm: jij kiest wat Claude mag](shot:mcp-consent)
+
+Een app die je terugstuurt naar een ander adres dan claude.ai, claude.com of deze computer krijgt de melding
+**Niet-geverifieerde app**: iedereen kan een app registreren onder de naam "Claude". Alleen een beheerder kan zo'n app
+toestaan, nadat hij bevestigt dat hij hem zelf heeft ingesteld.
 
 !!! warning "Kiestoon moet vanaf internet bereikbaar zijn"
     claude.ai maakt verbinding vanuit de cloud van Anthropic, ook als je Claude Desktop gebruikt. Kiestoon moet via

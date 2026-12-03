@@ -86,6 +86,42 @@ func validRedirect(u string) bool {
 	return p.Scheme == "http" && (h == "localhost" || h == "127.0.0.1" || h == "::1")
 }
 
+// verifiedRedirectDomains are the AI assistants whose callback addresses are known. A client that
+// sends people elsewhere registered itself under a name of its own choosing, so the consent page
+// marks it as unverified: anyone can register "Claude" with their own address.
+var verifiedRedirectDomains = []string{"claude.ai", "claude.com"}
+
+// mcpOAuthMaxDays is the longest an OAuth connection can be allowed for; it can be renewed.
+const mcpOAuthMaxDays = 90
+
+// clientVerified tells whether every redirect address of the client is a known assistant (or this
+// computer, for desktop apps).
+func clientVerified(c *oauthClient) bool {
+	if len(c.Redirect) == 0 {
+		return false
+	}
+	for _, u := range c.Redirect {
+		p, err := url.Parse(u)
+		if err != nil {
+			return false
+		}
+		h := strings.ToLower(p.Hostname())
+		if p.Scheme == "http" && (h == "localhost" || h == "127.0.0.1" || h == "::1") {
+			continue
+		}
+		ok := false
+		for _, d := range verifiedRedirectDomains {
+			if p.Scheme == "https" && (h == d || strings.HasSuffix(h, "."+d)) {
+				ok = true
+			}
+		}
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)
 	if oauthLimit.Blocked("reg:" + ip) {
@@ -259,9 +295,12 @@ func (s *Server) oauthRequestInfo(w http.ResponseWriter, r *http.Request) {
 		requested = cleanScopes(requested, role, set)
 	}
 	ru, _ := url.Parse(p.redirect)
+	verified := clientVerified(p.client)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"client": p.client.Name, "redirectHost": ru.Host, "role": role, "username": u.Username,
 		"scopes": mcpScopesFor(role, set), "requested": requested,
+		// An unverified client can only be allowed by an administrator, who confirms it on purpose.
+		"verified": verified, "canAllowUnverified": u.IsAdmin(), "maxDays": mcpOAuthMaxDays,
 	})
 }
 
@@ -271,6 +310,8 @@ func (s *Server) oauthDecide(w http.ResponseWriter, r *http.Request) {
 		Allow  bool     `json:"allow"`
 		Scopes []string `json:"scopes"`
 		Days   int      `json:"days"`
+		// ConfirmUnverified: the administrator saw that the client is not a known assistant.
+		ConfirmUnverified bool `json:"confirmUnverified"`
 	}
 	if err := decode(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request")
@@ -304,9 +345,21 @@ func (s *Server) oauthDecide(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, "scopes")
 		return
 	}
-	if req.Days < 1 || req.Days > 365 {
+	if req.Days < 1 || req.Days > mcpOAuthMaxDays {
 		fieldErr(w, "days")
 		return
+	}
+	verified := clientVerified(p.client)
+	if !verified {
+		if !u.IsAdmin() {
+			s.audit(r, "mcp.oauth.unverified_refused", p.client.Name+" "+p.redirect)
+			writeErr(w, http.StatusForbidden, "mcp_unverified_client")
+			return
+		}
+		if !req.ConfirmUnverified {
+			fieldErr(w, "confirmUnverified")
+			return
+		}
 	}
 	c := newMCPSecret("kac_")
 	s.mcp.mu.Lock()
@@ -322,7 +375,11 @@ func (s *Server) oauthDecide(w http.ResponseWriter, r *http.Request) {
 	s.mcp.codes[hashMCP(c)] = oauthCode{clientID: p.client.ID, redirect: p.redirect, challenge: p.challenge, userID: u.ID, role: role,
 		scopes: scopes, days: req.Days, expires: now.Add(5 * time.Minute)}
 	s.mcp.mu.Unlock()
-	s.audit(r, "mcp.oauth.allowed", p.client.Name+" "+strings.Join(scopes, ","))
+	detail := p.client.Name + " " + strings.Join(scopes, ",")
+	if !verified {
+		detail += " (unverified client, redirect " + p.redirect + ")"
+	}
+	s.audit(r, "mcp.oauth.allowed", detail)
 	writeJSON(w, http.StatusOK, map[string]string{"redirect": redirectWith(p.redirect, url.Values{"code": {c}, "state": {p.state}, "iss": {iss}})})
 }
 

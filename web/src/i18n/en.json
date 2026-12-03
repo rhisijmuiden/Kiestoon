@@ -37,6 +37,7 @@
     "status": "Status"
   },
   "errors": {
+    "mcp_unverified_client": "Only an administrator can connect an app that is not a known AI assistant.",
     "bad_request": "Something in the form is not right.",
     "invalid_credentials": "Wrong username or password.",
     "invalid_code": "That code is not valid. Try the next code from your app.",
@@ -5308,6 +5309,10 @@
       "allow": "Allow",
       "invalid": "This sign-in request is invalid or has expired. Remove the connector in your AI assistant and add it again.",
       "redirecting": "Going back to {{client}}…",
+      "unverifiedTitle": "Unverified app.",
+      "unverified": "\"{{client}}\" is the name the app gave itself; it is not a known AI assistant and sends you back to {{host}}. Only allow it when you set it up yourself.",
+      "unverifiedConfirm": "I set up this app myself and trust {{host}}.",
+      "unverifiedAdminOnly": "Only an administrator can connect an unverified app.",
       "pick": "Choose at least one scope."
     }
   }

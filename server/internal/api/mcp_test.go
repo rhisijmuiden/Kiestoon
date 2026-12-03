@@ -361,3 +361,46 @@ func TestMCPHelpers(t *testing.T) {
 		t.Fatal("redirects")
 	}
 }
+
+func TestMCPOAuthUnverifiedClient(t *testing.T) {
+	c, s := adminClient(t)
+	base := mcpTestServer(t, s)
+	mustDo(t, c, "PUT", "/api/mcp/settings", map[string]any{"enabled": true, "defaultReadOnly": true, "confirmWrites": true, "allowUsers": true, "disabledTools": []string{}}, 200)
+	register := func(name, cb string) string {
+		b, _ := json.Marshal(map[string]any{"client_name": name, "redirect_uris": []string{cb}})
+		resp, _ := http.Post(base+"/oauth/register", "application/json", bytes.NewReader(b))
+		var reg map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&reg)
+		resp.Body.Close()
+		return reg["client_id"].(string)
+	}
+	_, challenge := pkcePair()
+	query := func(id, cb string) string {
+		return url.Values{"response_type": {"code"}, "client_id": {id}, "redirect_uri": {cb}, "code_challenge": {challenge},
+			"code_challenge_method": {"S256"}, "state": {"s"}, "scope": {"calls:read"}}.Encode()
+	}
+
+	// A client named "Claude" with somebody else's callback is marked as unverified.
+	fake := "https://claude.ai.evil.example/cb"
+	q := query(register("Claude", fake), fake)
+	info := mustDo(t, c, "GET", "/api/mcp/oauth/request?q="+url.QueryEscape(q), nil, 200)
+	if info["verified"] != false || info["canAllowUnverified"] != true {
+		t.Fatalf("fake client info: %v", info)
+	}
+	mustDo(t, c, "POST", "/api/mcp/oauth/decide", map[string]any{"query": q, "allow": true, "scopes": []string{"calls:read"}, "days": 30}, 400)
+	mustDo(t, c, "POST", "/api/mcp/oauth/decide", map[string]any{"query": q, "allow": true, "scopes": []string{"calls:read"}, "days": 30, "confirmUnverified": true}, 200)
+
+	// The real callback is verified; connections last at most 90 days.
+	real := "https://claude.ai/api/mcp/auth_callback"
+	q = query(register("Claude", real), real)
+	if info := mustDo(t, c, "GET", "/api/mcp/oauth/request?q="+url.QueryEscape(q), nil, 200); info["verified"] != true {
+		t.Fatalf("claude.ai not verified: %v", info)
+	}
+	mustDo(t, c, "POST", "/api/mcp/oauth/decide", map[string]any{"query": q, "allow": true, "scopes": []string{"calls:read"}, "days": 365}, 400)
+	mustDo(t, c, "POST", "/api/mcp/oauth/decide", map[string]any{"query": q, "allow": true, "scopes": []string{"calls:read"}, "days": 90}, 200)
+	for u, want := range map[string]bool{"http://localhost:6274/cb": true, "https://app.claude.com/cb": true, "https://evilclaude.ai/cb": false, "http://claude.ai/cb": false} {
+		if got := clientVerified(&oauthClient{Redirect: []string{u}}); got != want {
+			t.Fatalf("clientVerified(%s) = %v", u, got)
+		}
+	}
+}

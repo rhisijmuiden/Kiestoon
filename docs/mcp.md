@@ -51,10 +51,15 @@ No token has to be copied.
 
 1. In Claude, open **Settings → Connectors → Add custom connector**.
 2. Paste the address from the **Connect** tab, for example `https://pbx.example.com/mcp`.
-3. Claude opens Kiestoon. Sign in (with MFA or a passkey) and choose the scopes and how long the connection is valid.
+3. Claude opens Kiestoon. Sign in (with MFA or a passkey) and choose the scopes and how long the connection is valid
+   (at most 90 days; connect again to renew it).
 4. Done. The connection appears under **Connections**.
 
 ![The consent page: you choose what Claude may do](shot:mcp-consent)
+
+An app that sends you back to another address than claude.ai, claude.com or this computer is shown as
+**Unverified app**: anyone can register an app under the name "Claude". Only an administrator can allow such an app,
+after confirming they set it up themselves.
 
 !!! warning "Kiestoon must be reachable from the internet"
     claude.ai connects from Anthropic's cloud, also when you use Claude Desktop. Kiestoon must be reachable via

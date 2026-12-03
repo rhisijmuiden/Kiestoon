@@ -37,6 +37,7 @@
     "status": "Status"
   },
   "errors": {
+    "mcp_unverified_client": "Alleen een beheerder kan een app koppelen die geen bekende AI-assistent is.",
     "bad_request": "Er klopt iets niet in het formulier.",
     "invalid_credentials": "Onjuiste gebruikersnaam of wachtwoord.",
     "invalid_code": "Deze code is niet geldig. Probeer de volgende code uit je app.",
@@ -5308,6 +5309,10 @@
       "allow": "Toestaan",
       "invalid": "Dit aanmeldverzoek is ongeldig of verlopen. Verwijder de connector in je AI-assistent en voeg hem opnieuw toe.",
       "redirecting": "Terug naar {{client}}…",
+      "unverifiedTitle": "Niet-geverifieerde app.",
+      "unverified": "\"{{client}}\" is de naam die de app zichzelf gaf; het is geen bekende AI-assistent en stuurt je terug naar {{host}}. Sta hem alleen toe als je hem zelf hebt ingesteld.",
+      "unverifiedConfirm": "Ik heb deze app zelf ingesteld en vertrouw {{host}}.",
+      "unverifiedAdminOnly": "Alleen een beheerder kan een niet-geverifieerde app koppelen.",
       "pick": "Kies minstens één recht."
     }
   }

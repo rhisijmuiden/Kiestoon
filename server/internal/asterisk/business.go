@@ -112,7 +112,7 @@ func genAppWake(x *w, s *pbx.Snapshot) {
 		x.f(" same => n(wait),Wait(0.5)")
 		x.f(" same => n,Set(KT_APP=${PJSIP_DIAL_CONTACTS(%s)})", e.AppEndpoint())
 		x.f(` same => n,GotoIf($["${KT_APP}" != ""]?dial)`)
-		x.f(" same => n,Set(KT_TRY=$[${KT_TRY} + 1])")
+		x.f(" same => n,Set(KT_TRY=$[0${KT_TRY} + 1])")
 		x.f(" same => n,GotoIf($[${KT_TRY} < %d]?wait)", appWakeWait)
 		x.f(" same => n,Hangup(18)")
 		x.f(" same => n(dial),Dial(${KT_APP},,tT)")
@@ -148,8 +148,8 @@ func mark(x *w, name string, kv ...string) {
 
 func forwardTo(x *w, num string) {
 	mark(x, "fwd", "num="+num)
-	x.f(" same => n,Set(KT_HOPS=$[${KT_HOPS} + 1])")
-	x.f(` same => n,GotoIf($[${KT_HOPS} > 5]?loop)`)
+	x.f(" same => n,Set(KT_HOPS=$[0${KT_HOPS} + 1])")
+	x.f(` same => n,GotoIf($[0${KT_HOPS} > 5]?loop)`)
 	if d, ok := pbx.ParseForwardCode(num); ok {
 		// A forward key to a destination inside Kiestoon (IVR, queue, on-call team, ...).
 		x.f(" same => n,%s", destGoto(d))
@@ -485,7 +485,7 @@ func genRingGroups(x *w, s *pbx.Snapshot) {
 			if g.Strategy == "rotating" {
 				x.f(" same => n,Set(GLOBAL(KT_RG_%d)=$[(${KT_X} + 1) %% %d])", g.ID, max(n, 1))
 			}
-			x.f(" same => n,Set(KT_I=$[${KT_I} + 1])")
+			x.f(" same => n,Set(KT_I=$[0${KT_I} + 1])")
 			x.f(" same => n,Dial(${KT_M${KT_X}},%d,tT)", g.RingSeconds)
 			x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done:next)`)
 		}
@@ -786,7 +786,7 @@ func genIVRMenu(x *w, o Options, v pbx.IVR, f *pbx.Flow, menu *pbx.FlowNode, ctx
 	}
 	timeout := f.TimeoutOf(menu.ID)
 	for _, ev := range []string{"t", "i"} {
-		x.f("exten => %s,1,Set(KT_TRIES=$[${KT_TRIES} + 1])", ev)
+		x.f("exten => %s,1,Set(KT_TRIES=$[0${KT_TRIES} + 1])", ev)
 		mark(x, map[string]string{"t": "ivrtimeout", "i": "ivrinvalid"}[ev], fmt.Sprintf("id=%d", v.ID), "try=${KT_TRIES}")
 		if ev == "i" {
 			x.f(" same => n,Playback(option-is-invalid)")
@@ -967,7 +967,7 @@ func genConferences(x *w, s *pbx.Snapshot) {
 			} else {
 				x.f(" same => n,Goto(join)")
 			}
-			x.f(" same => n,Set(KT_TRIES=$[${KT_TRIES} + 1])")
+			x.f(" same => n,Set(KT_TRIES=$[0${KT_TRIES} + 1])")
 			x.f(" same => n,Playback(conf-invalidpin)")
 			x.f(" same => n,GotoIf($[${KT_TRIES} < 3]?pin)")
 			x.f(" same => n,Hangup()")
@@ -1070,7 +1070,7 @@ func genHotdesk(x *w, o Options) {
 	x.f(` same => n,GotoIf($["${KT_HD}" = "notdesk"]?notdesk)`)
 	x.f(" same => n,Playback(kt-hotdesk-wrong&vm-goodbye)")
 	x.f(" same => n,Hangup()")
-	x.f(" same => n(retry),Set(KT_HDTRY=$[${KT_HDTRY} + 1])")
+	x.f(" same => n(retry),Set(KT_HDTRY=$[0${KT_HDTRY} + 1])")
 	x.f(" same => n,Playback(kt-hotdesk-wrong)")
 	x.f(" same => n,Goto(ask)")
 	x.f(" same => n(notdesk),Playback(kt-hotdesk-notdesk)")
@@ -1271,10 +1271,11 @@ func genAllowed(x *w, s *pbx.Snapshot) {
 	}
 	x.f(" same => n,Set(CDR(kt_class)=${KT_C})")
 	x.f(" same => n,Return(ok)")
-	x.f(" same => n(deny),NoOp(Outbound call to ${KT_N} (${KT_C}) not allowed for class ${KT_CLASS})")
+	// NOTICE so the reason shows up in the log viewer (System > Logs), not only at verbose level.
+	x.f(" same => n(deny),Log(NOTICE,Kiestoon: outbound call from ${CALLERID(num)} to ${KT_N} (${KT_C}) not allowed for calling rights ${KT_CLASS})")
 	x.f(" same => n,Set(CDR(kt_blocked)=${KT_C})")
 	x.f(" same => n,Return(deny)")
-	x.f(" same => n(full),NoOp(Too many outbound calls)")
+	x.f(" same => n(full),Log(NOTICE,Kiestoon: outbound call to ${KT_N} refused: too many outbound calls at once)")
 	x.f(" same => n,Set(CDR(kt_blocked)=limit)")
 	x.f(" same => n,Return(deny)")
 	x.nl()

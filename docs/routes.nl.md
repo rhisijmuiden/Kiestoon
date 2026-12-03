@@ -40,7 +40,7 @@ Uitgaande routes worden **van boven naar beneden** geprobeerd; de eerste route m
 gebruikt. Met de pijltjes verander je de volgorde.
 
 1. Open **Uitgaande routes** en klik **Uitgaande route toevoegen**.
-2. Klik een voorbeeld: **Nederlandse nummers** (`0[1-9]XXXXXXXX`) of **Internationaal** (`00X.`), of schrijf eigen
+2. Klik een voorbeeld: **Nederlandse nummers** (`0[1-9]XXXXXXXX`) of **Internationaal** (`00Z.`), of schrijf eigen
    patronen.
 3. Voeg een of meer **trunks** toe. Ze worden in deze volgorde geprobeerd; de volgende trunk wordt gebruikt als er
    een uitvalt of vol zit.
@@ -69,6 +69,22 @@ Routes bepalen hoe een nummer gekozen wordt; het toestel bepaalt of het gekozen 
 **uitgaand-belniveau** (alleen intern, nationaal, internationaal) en een schakelaar voor betaalnummers. Daarbovenop
 beperkt de [fraudebescherming](firewall.md#fraudebescherming) het aantal gelijktijdige uitgaande gesprekken en
 stuurt waarschuwingen.
+
+### Een nummer werkt niet
+
+Er moeten twee dingen kloppen voordat een extern nummer overgaat:
+
+1. **Een route past op het nummer.** Past er geen route, dan toont het toestel *niet gevonden* en staat in het
+   logboek (**Systeem › Logboeken**, bron Asterisk) `rejected because extension not found in context
+   'kiestoon-internal'`. Voeg een patroon toe, bijvoorbeeld `00Z.` voor alle internationale nummers.
+2. **Het toestel mag het bellen.** Een nummer dat met `00` begint (of `+`, behalve je eigen landcode) vraagt het
+   uitgaand-belniveau **Internationaal** op het toestel of op de toestelgroep. Anders hoort de beller *nummer niet in
+   gebruik* en staat in het logboek `outbound call from 2010 to 0033... (international) not allowed for calling
+   rights national`.
+
+Kloppen beide en lukt het gesprek nog steeds niet, dan weigert de provider het: kijk bij **Trunks** en in het
+logboek. Sommige nummers, zoals de Franse 0700-nummers voor machine-naar-machine, zijn vanuit de meeste netwerken
+helemaal niet bereikbaar.
 
 ## Noodnummers
 

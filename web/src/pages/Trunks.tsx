@@ -528,7 +528,7 @@ function OutboundList() {
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted">{t('routes.outboundText')}</p>
-        <Button disabled={!trunks.data?.length} onClick={() => setEdit({ id: 0, name: '', position: 0, patterns: [{ prefix: '', match: '0[1-9]XXXXXXXX', prepend: '' }], trunkIds: trunks.data?.[0] ? [trunks.data[0].id] : [], callerId: '', groupIds: [], enabled: true })}>
+        <Button disabled={!trunks.data?.length} onClick={() => setEdit({ id: 0, name: '', position: 0, patterns: [{ prefix: '', match: '0[1-9]XXXXXXXX', prepend: '' }, { prefix: '', match: '00Z.', prepend: '' }], trunkIds: trunks.data?.[0] ? [trunks.data[0].id] : [], callerId: '', groupIds: [], enabled: true })}>
           <Plus className="size-4" aria-hidden /> {t('routes.addOutbound')}
         </Button>
       </div>

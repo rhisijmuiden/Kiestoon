@@ -39,7 +39,7 @@ Outbound routes are tried **from top to bottom**; the first route with a matchin
 arrows to change the order.
 
 1. Open **Outbound routes** and click **Add outbound route**.
-2. Click a preset: **Dutch numbers** (`0[1-9]XXXXXXXX`) or **International** (`00X.`), or write your own patterns.
+2. Click a preset: **Dutch numbers** (`0[1-9]XXXXXXXX`) or **International** (`00Z.`), or write your own patterns.
 3. Add one or more **trunks**. They are tried in this order; the next trunk is used when one fails or is busy.
 4. **Caller ID** (optional) overrides the trunk's caller ID for this route. An extension's own outbound caller ID
    and the number of its [extension group](extension-groups.md) win over it.
@@ -65,6 +65,21 @@ dialing). Example: prefix `9`, pattern `0XXXXXXXXX` lets users dial `9` for an o
 Routes say how a number is dialed; the extension says whether it may be dialed. Each extension has an **outbound
 class** (internal only, national, international) and a switch for premium-rate numbers. On top of that the
 [fraud protection](firewall.md#fraud-protection) limits concurrent outbound calls and sends alerts.
+
+### A number does not work
+
+Two things must both be right before an outside number rings:
+
+1. **A route matches the number.** No matching route: the phone shows *not found* and the log (**System › Logs**,
+   source Asterisk) says `rejected because extension not found in context 'kiestoon-internal'`. Add a pattern, for
+   example `00Z.` for every international number.
+2. **The extension may call it.** A number starting with `00` (or `+`, other than your own country code) needs the
+   outbound class **International** on the extension, or on its extension group. Otherwise the caller hears
+   *number not in service* and the log says `outbound call from 2010 to 0033... (international) not allowed for
+   calling rights national`.
+
+If both are right and the call still fails, the provider refused it: check the trunk under **Trunks** and the log.
+Some numbers, such as the French 0700 machine-to-machine numbers, cannot be called from most networks at all.
 
 ## Emergency calls
 

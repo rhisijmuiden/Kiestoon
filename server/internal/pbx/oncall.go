@@ -186,13 +186,8 @@ func (r *Repo) SaveOnCallTeam(ctx context.Context, plan NumberPlan, t *OnCallTea
 	if !plan.InRange("ringGroups", t.Number) {
 		return invalid("number_out_of_range", "number")
 	}
-	var n int
-	if err := r.DB.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM ring_groups WHERE number = ?) + (SELECT COUNT(*) FROM queues WHERE number = ?)
-		+ (SELECT COUNT(*) FROM conferences WHERE number = ?)`, t.Number, t.Number, t.Number).Scan(&n); err != nil {
+	if err := r.checkNumberFree(ctx, t.Number, "oncall_teams", t.ID); err != nil {
 		return err
-	}
-	if n > 0 {
-		return invalid("duplicate", "number")
 	}
 	switch t.Mode {
 	case "":

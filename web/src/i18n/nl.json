@@ -963,7 +963,7 @@
     "outboundText": "Routes worden van boven naar beneden geprobeerd. De eerste route met een passend patroon wordt gebruikt. 112 werkt altijd, ook zonder route.",
     "needTrunk": "Voeg eerst een trunk toe.",
     "patterns": "Kiespatronen",
-    "patternsHint": "X is elk cijfer, Z is 1-9, N is 2-9, [1-5] is een reeks en . betekent een of meer cijfers. Prefix wordt weggehaald, voorvoegen wordt toegevoegd.",
+    "patternsHint": "X is elk cijfer, Z is 1-9, N is 2-9, [1-5] is een reeks en . betekent een of meer cijfers. Prefix wordt weggehaald, voorvoegen wordt toegevoegd. Internationale nummers (00...) vragen ook de belrechten Internationaal op het toestel of de toestelgroep.",
     "prefix": "Prefix",
     "match": "Patroon",
     "prepend": "Voorvoegen",

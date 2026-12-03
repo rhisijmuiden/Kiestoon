@@ -963,7 +963,7 @@
     "outboundText": "Routes are tried from top to bottom. The first route with a matching pattern is used. 112 always works, without a route.",
     "needTrunk": "Add a trunk first.",
     "patterns": "Dial patterns",
-    "patternsHint": "X is any digit, Z is 1-9, N is 2-9, [1-5] is a range and . means one or more digits. Prefix is removed, prepend is added.",
+    "patternsHint": "X is any digit, Z is 1-9, N is 2-9, [1-5] is a range and . means one or more digits. Prefix is removed, prepend is added. International numbers (00...) also need the calling rights International on the extension or its group.",
     "prefix": "Prefix",
     "match": "Pattern",
     "prepend": "Prepend",

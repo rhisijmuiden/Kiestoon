@@ -44,6 +44,8 @@ The card then shows the **provisioning URLs** to copy:
 Pick what suits your network:
 
 - **DHCP option 66** on your router or DHCP server, with the URL above. New phones find Kiestoon by themselves.
+  Step-by-step guides for MikroTik, Windows Server, UniFi, pfSense, OPNsense, FortiGate, DrayTek, FRITZ!Box and
+  Linux are in [DHCP for phone provisioning](dhcp.md), and on the **DHCP setup** tab in the portal.
 - **By hand** in the phone's web interface (*Auto provisioning* / *Setting server*).
 - **Zero-touch** through the vendor's redirection service, also for phones outside the office. See below.
 

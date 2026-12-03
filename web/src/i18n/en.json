@@ -5349,5 +5349,144 @@
       "unverifiedAdminOnly": "Only an administrator can connect an unverified app.",
       "pick": "Choose at least one scope."
     }
+  },
+  "dhcp": {
+    "tab": "DHCP setup",
+    "cardLink": "How to set DHCP option 66 on your router",
+    "title": "Hand out the provisioning address with DHCP",
+    "intro": "With a DHCP option, a new or reset phone finds Kiestoon by itself as soon as it is plugged in. Tick which phones are in your network, then follow the steps for your router or DHCP server. The values already hold the address and password of this server.",
+    "provOff": "Provisioning is switched off. Switch it on under Provisioning settings on the Phones tab, or phones get no configuration.",
+    "hasPoly": "Poly phones in this network",
+    "hasPolyHint": "Adds option 160, which Poly VVX and Edge E check before option 66.",
+    "hasGigaset": "Gigaset DECT base in this network",
+    "hasGigasetHint": "Adds option 114, which the Gigaset N670 and N870 prefer over option 66.",
+    "onlySnom": "Only Snom phones in this network",
+    "onlySnomHint": "Snom needs its own address in option 66. With Snom and other brands mixed, give the Snom phones their own network or set the address on the phone.",
+    "option": "Option",
+    "optionFor": "Used by",
+    "value": "Value",
+    "typeText": "Type: text (string)",
+    "valueFor": "Value for option {{code}}",
+    "why66": "Yealink, Grandstream, Fanvil, Htek, Akuvox, Cisco 8800 (3PCC) and Poly. The standard option for provisioning.",
+    "why66Snom": "Snom D7xx and D8xx. The phone fills in {model} itself.",
+    "why160": "Poly VVX and Edge E (checked before option 66).",
+    "why114": "Gigaset N670 / N870 IP PRO base station.",
+    "pickTitle": "Your router or DHCP server",
+    "subnet": "Your phone network",
+    "subnetHint": "The network (subnet) the phones are in, for example 192.168.10.0/24. The commands use it.",
+    "checkTitle": "Check that it works",
+    "check": [
+      "Restart a phone that has never been set up, or reset it to factory settings. A phone that was set up before keeps its old provisioning address.",
+      "Within a minute the phone appears on the **Phones** tab under **Waiting for an extension**, with its brand and model. Choose an extension and click **Link**.",
+      "Nothing shows up? Check on the phone (its status or network menu) that it received option 66, and look in **Logs** whether it asked Kiestoon for a file. A phone in another network needs a route to this server on port 8080.",
+      "DHCP options only arrive with a new lease: restart the phone or unplug its network cable for a moment after changing the router."
+    ],
+    "security": "The address contains the provisioning password, and DHCP gives it to every device in the network. Best practice: put the phones in their own network (voice VLAN) and set the option only there.",
+    "docs": "Open this guide in the manual",
+    "gw": {
+      "mikrotik": {
+        "intro": "For MikroTik routers with RouterOS 7 (hEX, RB5009, CCR, CHR). The single quotes inside the value matter: `'...'` makes RouterOS send it as text.",
+        "steps": [
+          "Open **WinBox** or the web interface (WebFig) and click **New Terminal**. SSH works too.",
+          "Fill in your phone network on the right ({subnet}). List the networks with `/ip dhcp-server network print`.",
+          "Copy the commands and paste them in the terminal. They create option {codes}, put it in the option set **kiestoon** and give that set to your phone network.",
+          "Check under **IP › DHCP Server › Options** that the options are there, and under **Networks** that your network has **DHCP Option Set** **kiestoon**."
+        ],
+        "notes": [
+          "By hand in WinBox: **IP › DHCP Server › Options › +**, name `kiestoon-66`, code `66`, value the address between single quotes, for example `'http://…/prov/'`. Then **Option Sets › +** and choose the set on the network.",
+          "Several DHCP networks? Repeat the last command for each network with phones."
+        ]
+      },
+      "windows": {
+        "intro": "For the DHCP role on Windows Server 2016, 2019, 2022 and 2025. Option 66 is built in; options 160 and 114 must be defined once.",
+        "steps": [
+          "Open **DHCP** (Server Manager › Tools › DHCP) and expand your server › **IPv4**.",
+          "Only for option 160 or 114: right-click **IPv4 › Set Predefined Options… › Add…**. Name `Provisioning URL`, data type **String**, code `160` (or `114`). Click **OK**.",
+          "Open the scope of your phone network › **Scope Options**, right-click › **Configure Options…**.",
+          "Tick **066 Boot Server Host Name** and paste the value of option 66 under **String value**. Do the same for the other options and click **OK**.",
+          "Or all at once: fill in your phone network on the right and run the commands in PowerShell as administrator. `-ScopeId` is the network address of the scope ({net})."
+        ],
+        "notes": [
+          "**Server Options** instead of **Scope Options** gives the option to every scope on this server.",
+          "DHCP failover between two servers? Define options 160 and 114 on both servers."
+        ]
+      },
+      "unifi": {
+        "intro": "For UniFi gateways (Cloud Gateway, Dream Machine, UXG, USG) in the UniFi Network application.",
+        "steps": [
+          "Open **UniFi Network › Settings › Networks** and click the network of your phones (for example **Default**, or your voice VLAN).",
+          "Go to the **DHCP** part. Open **DHCP Service Management** or **Show options**; in older versions switch **Advanced** to **Manual** first.",
+          "Fill in **TFTP Server** (that is option 66) with the value of option 66.",
+          "For option 160 or 114: add a custom DHCP option with code `160` (or `114`), type **Text**, and the value.",
+          "Click **Apply Changes**. Phones get the option with their next lease."
+        ],
+        "notes": [
+          "Does the TFTP Server field refuse the full address? Add option 66 as a custom DHCP option with type **Text** instead."
+        ]
+      },
+      "pfsense": {
+        "intro": "For pfSense CE and pfSense Plus.",
+        "steps": [
+          "Go to **Services › DHCP Server** and pick the interface of your phones (for example **LAN**).",
+          "Under **Other DHCP Options**, click **Display Advanced** next to **TFTP Server** and fill in the value of option 66.",
+          "For option 160 or 114: under **Additional BOOTP/DHCP Options** click **Display Advanced** and **Add Option**: number `160` (or `114`), type **Text**, value as shown.",
+          "Click **Save**. pfSense restarts the DHCP service."
+        ],
+        "notes": [
+          "Choose type **Text**, not **String**: with String you must add the quotes yourself.",
+          "With the Kea DHCP backend (System › Advanced › Networking) some versions do not offer additional options. The TFTP Server field still works, and Poly phones also read option 66."
+        ]
+      },
+      "opnsense": {
+        "intro": "OPNsense has three DHCP services. Recent installs use Dnsmasq, older ones ISC DHCP or Kea. Use the one that hands out addresses in your network.",
+        "steps": [
+          "**Dnsmasq** (Services › Dnsmasq DNS & DHCP › **DHCP options**): click **+**, type **Set**, option **tftp-server-name [66]**, the interface of your phones and the value of option 66. For 160 or 114, choose that number in the **Option** list.",
+          "**ISC DHCPv4** (Services › ISC DHCPv4 › your interface): fill in **TFTP server** with the value of option 66. Under **Additional Options** add number `160` (or `114`), type **Text**, with its value.",
+          "**Kea DHCPv4** (Services › Kea DHCP › Kea DHCPv4 › **Subnets**): edit your subnet and fill in **TFTP server** with the value of option 66.",
+          "Click **Save** and then **Apply**."
+        ]
+      },
+      "fortigate": {
+        "intro": "For FortiGate firewalls with FortiOS 7.",
+        "steps": [
+          "In the GUI: **Network › Interfaces**, edit the interface (or VLAN) of your phones.",
+          "Under **DHCP Server**, open **Advanced** and click **Create New** under **Additional DHCP Options**.",
+          "Option code `66`, type **String**, value as shown. Repeat for {codes} and click **OK**.",
+          "Or in the CLI: run the commands on the right. Replace `<id>` with the number of the DHCP server of your phone network (`show system dhcp server`)."
+        ],
+        "notes": [
+          "The **TFTP server** field of the DHCP server takes a host name only, not a full address. Use the additional option."
+        ]
+      },
+      "draytek": {
+        "intro": "For DrayTek Vigor routers (2865, 2927, 3910 and others).",
+        "steps": [
+          "Go to **LAN › General Setup** and click **Details Page** of the LAN (or VLAN) of your phones.",
+          "Under **DHCP Server Option**, tick **Enable**, choose option number `66`, data type **ASCII Character** and paste the value.",
+          "Click **Add**, repeat for {codes}, then click **OK**."
+        ]
+      },
+      "fritzbox": {
+        "intro": "A FRITZ!Box cannot send its own DHCP options, so option 66 cannot be set on it. Choose one of these ways:",
+        "steps": [
+          "**Another DHCP server**: switch off the DHCP server of the FRITZ!Box (**Home Network › Network › Network Settings › IPv4 Settings**, untick **Enable DHCP server**) and let another device hand out addresses, such as a Pi-hole, a Windows server or a managed switch. Then follow the guide for that device.",
+          "**Phones in their own network**: put the phones behind a small router that can send options (a MikroTik hEX, for example) and follow its guide.",
+          "**Without DHCP**: enter the provisioning address in the phone's web interface (*Auto provisioning* or *Setting server*), or use **Zero-touch** so new phones find Kiestoon through the vendor's service."
+        ]
+      },
+      "linux": {
+        "intro": "For a DHCP server on Linux: dnsmasq (also inside Pi-hole and OpenWrt), ISC dhcpd or Kea.",
+        "steps": [
+          "Fill in your phone network on the right; the dhcpd example uses it.",
+          "**dnsmasq / Pi-hole**: put the lines in `/etc/dnsmasq.d/kiestoon.conf` and restart (`systemctl restart dnsmasq`, or `pihole reloaddns`).",
+          "**OpenWrt**: run the uci commands over SSH, or add the options in LuCI under **Network › Interfaces › LAN › DHCP Server › Advanced Settings › DHCP-Options** as `66,<address>`.",
+          "**ISC dhcpd**: put the `option … code` lines at the top of `dhcpd.conf` and the rest in your subnet, then `systemctl restart isc-dhcp-server`.",
+          "**Kea**: merge `option-def` and `option-data` into the `Dhcp4` (or subnet) part of `kea-dhcp4.conf` and restart Kea."
+        ],
+        "notes": [
+          "Pi-hole v6 reads `/etc/dnsmasq.d` only with **misc.etc_dnsmasq_d** switched on. Or add the lines under **Settings › All settings › misc.dnsmasq_lines**."
+        ]
+      }
+    }
   }
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 	"github.com/rhisijmuiden/kiestoon/server/internal/provision"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
@@ -44,6 +45,7 @@ func (s *Server) systemRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) h
 	mux.Handle("DELETE /api/backups/targets/{id}", admin(s.backupDeleteTarget))
 	mux.Handle("GET /api/backups/targets/{id}/key", admin(s.backupRevealKey))
 	mux.Handle("POST /api/backups/targets/{id}/test", admin(s.backupTest))
+	mux.Handle("POST /api/backups/targets/{id}/hostkey/reset", admin(s.backupResetHostKey))
 	mux.Handle("POST /api/backups/targets/{id}/onedrive/start", admin(s.oneDriveStart))
 	mux.Handle("POST /api/backups/targets/{id}/onedrive/poll", admin(s.oneDrivePoll))
 	mux.Handle("GET /api/backups/targets/{id}/snapshots", admin(s.backupSnapshots))
@@ -111,7 +113,7 @@ func (s *Server) mailSaveSettings(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, err.Error())
 		return
 	}
-	if err := store.SetJSON(r.Context(), s.DB, mail.SettingsKey, m); err != nil {
+	if err := mail.Save(r.Context(), s.DB, m); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
@@ -381,9 +383,14 @@ func scanTarget(row interface{ Scan(...any) error }) (*backup.Target, error) {
 	}
 	_ = json.Unmarshal([]byte(extra), &t.Extra)
 	t.ImplicitTLS, t.Enabled = tls == 1, en == 1
+	t.Password = secrets.Open("backup_targets.password", t.Password)
+	t.PrivateKey = secrets.Open("backup_targets.private_key", t.PrivateKey)
+	t.RepoPassword = secrets.Open("backup_targets.repo_password", t.RepoPassword)
 	if t.Kind == "onedrive" {
 		t.OneDrive = &backup.OneDrive{}
 		_ = json.Unmarshal([]byte(od), t.OneDrive)
+		t.OneDrive.ClientSecret = secrets.Open("backup_targets.onedrive.client_secret", t.OneDrive.ClientSecret)
+		t.OneDrive.RefreshToken = secrets.Open("backup_targets.onedrive.refresh_token", t.OneDrive.RefreshToken)
 	}
 	return &t, nil
 }
@@ -412,6 +419,10 @@ func (s *Server) loadTarget(ctx context.Context, id int64) (*backup.Target, erro
 func publicTarget(t backup.Target) backup.Target {
 	t.PasswordSet, t.KeySet = t.Password != "", t.PrivateKey != ""
 	t.Password, t.PrivateKey, t.RepoPassword = "", "", ""
+	t.HostKeyFingerprint = ""
+	if t.HostKey != "" {
+		t.HostKeyFingerprint = backup.Fingerprint(t.HostKey)
+	}
 	if t.OneDrive != nil {
 		o := *t.OneDrive
 		o.SecretSet, o.Connected = o.ClientSecret != "", o.RefreshToken != "" && o.DriveID != ""
@@ -427,6 +438,8 @@ func oneDriveJSON(t backup.Target) string {
 	}
 	o := *t.OneDrive
 	o.AccessToken, o.Expiry = "", time.Time{}
+	o.ClientSecret = secrets.Seal("backup_targets.onedrive.client_secret", o.ClientSecret)
+	o.RefreshToken = secrets.Seal("backup_targets.onedrive.refresh_token", o.RefreshToken)
 	b, _ := json.Marshal(o)
 	return string(b)
 }
@@ -450,11 +463,17 @@ func (s *Server) backupSaveTarget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t.ID = pathID(r)
+	// The SSH host key is learned from the server, never taken from the form: it stays while the
+	// server stays the same.
+	t.HostKey = ""
 	if t.ID != 0 {
 		old, err := s.loadTarget(r.Context(), t.ID)
 		if err != nil {
 			writeErr(w, http.StatusNotFound, "not_found")
 			return
+		}
+		if old.Kind == t.Kind && strings.EqualFold(old.Host, strings.TrimSpace(t.Host)) && (old.Port == t.Port || t.Port == 0) {
+			t.HostKey = old.HostKey
 		}
 		if t.Password == "" {
 			t.Password = old.Password
@@ -487,7 +506,18 @@ func (s *Server) backupSaveTarget(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, err.Error())
 		return
 	}
-	args := []any{t.Name, t.Kind, t.Host, t.Port, t.Username, t.Password, t.PrivateKey, t.Path, b2i(t.ImplicitTLS), t.RepoPassword, b2i(t.Enabled), oneDriveJSON(t), extraJSON(t)}
+	if t.UsesSSH() && t.HostKey == "" {
+		// Learn the host key now, so the administrator sees its fingerprint right away. When the
+		// server cannot be reached it is learned at the first backup or test.
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		if hk, err := backup.FetchHostKey(ctx, t.Host, t.Port); err == nil {
+			t.HostKey = hk
+		}
+		cancel()
+	}
+	args := []any{t.Name, t.Kind, t.Host, t.Port, t.Username, secrets.Seal("backup_targets.password", t.Password),
+		secrets.Seal("backup_targets.private_key", t.PrivateKey), t.Path, b2i(t.ImplicitTLS),
+		secrets.Seal("backup_targets.repo_password", t.RepoPassword), b2i(t.Enabled), oneDriveJSON(t), extraJSON(t)}
 	if t.ID == 0 {
 		res, err := s.DB.ExecContext(r.Context(), `INSERT INTO backup_targets(name, kind, host, port, username, password, private_key,
 			path, implicit_tls, repo_password, enabled, onedrive, extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, args...)
@@ -506,7 +536,9 @@ func (s *Server) backupSaveTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func extraJSON(t backup.Target) string {
-	b, _ := json.Marshal(t.Extra)
+	e := t.Extra
+	e.HostKeyFingerprint = ""
+	b, _ := json.Marshal(e)
 	return string(b)
 }
 
@@ -818,7 +850,7 @@ func (s *Server) provSaveSettings(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, err.Error())
 		return
 	}
-	if err := store.SetJSON(r.Context(), s.DB, provision.SettingsKey, p); err != nil {
+	if err := provision.Save(r.Context(), s.DB, p); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
@@ -1058,9 +1090,17 @@ func (s *Server) ProvisioningHandler() http.Handler {
 			}
 			return
 		}
+		if s.provUnknown != nil && s.provUnknown.Blocked(ip) {
+			s.Log.Warn("provisioning: too many requests for unknown phones", "ip", ip)
+			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
 		phone, err := s.PBX.PhoneByMAC(r.Context(), req.MAC)
 		if errors.Is(err, pbx.ErrNotFound) || (err == nil && !req.Matches(phone.Vendor)) {
 			s.Log.Info("provisioning request for unknown phone", "mac", req.MAC, "ip", ip)
+			if s.provUnknown != nil {
+				s.provUnknown.Fail(ip)
+			}
 			if errors.Is(err, pbx.ErrNotFound) {
 				s.recordDiscovery(r.Context(), req, name, ip, r.UserAgent())
 			}
@@ -1110,6 +1150,11 @@ func (s *Server) ProvisioningHandler() http.Handler {
 // backupHelper runs a backup command in the root helper. For OneDrive it first gets a fresh access
 // token and stores the new refresh token Microsoft hands out.
 func (s *Server) backupHelper(ctx context.Context, cmd string, a helper.BackupArgs, out any) error {
+	if a.Target.UsesSSH() && a.Target.HostKey == "" {
+		if err := s.learnHostKey(ctx, &a.Target); err != nil {
+			return err
+		}
+	}
 	if a.Target.Kind == "onedrive" && a.Target.OneDrive != nil {
 		o := *a.Target.OneDrive
 		rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -1122,6 +1167,43 @@ func (s *Server) backupHelper(ctx context.Context, cmd string, a helper.BackupAr
 		_, _ = s.DB.ExecContext(ctx, `UPDATE backup_targets SET onedrive = ? WHERE id = ?`, oneDriveJSON(a.Target), a.Target.ID)
 	}
 	return s.Helper.Call(ctx, cmd, a, out)
+}
+
+// learnHostKey pins the SSH host key of a target that has none yet (trust on first use).
+func (s *Server) learnHostKey(ctx context.Context, t *backup.Target) error {
+	kctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	hk, err := backup.FetchHostKey(kctx, t.Host, t.Port)
+	if err != nil {
+		return fmt.Errorf("ssh host key of %s: %w", t.Host, err)
+	}
+	t.HostKey = hk
+	if t.ID != 0 {
+		_, _ = s.DB.ExecContext(ctx, `UPDATE backup_targets SET extra = ? WHERE id = ?`, extraJSON(*t), t.ID)
+		store.Audit(ctx, s.DB, 0, "backup.hostkey.learned", t.Name+" "+backup.Fingerprint(hk), "")
+	}
+	return nil
+}
+
+// backupResetHostKey forgets the pinned SSH host key after the server really got a new one; the
+// next connection learns the new key.
+func (s *Server) backupResetHostKey(w http.ResponseWriter, r *http.Request) {
+	t, err := s.loadTarget(r.Context(), pathID(r))
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	old := backup.Fingerprint(t.HostKey)
+	t.HostKey = ""
+	if t.UsesSSH() {
+		_ = s.learnHostKey(r.Context(), t)
+	}
+	if _, err := s.DB.ExecContext(r.Context(), `UPDATE backup_targets SET extra = ? WHERE id = ?`, extraJSON(*t), t.ID); err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	s.audit(r, "backup.hostkey.reset", fmt.Sprintf("%s %s -> %s", t.Name, old, backup.Fingerprint(t.HostKey)))
+	writeJSON(w, http.StatusOK, publicTarget(*t))
 }
 
 // ---- OneDrive sign-in -------------------------------------------------------

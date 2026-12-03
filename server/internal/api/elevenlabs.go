@@ -48,7 +48,7 @@ func (s *Server) elevenRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) h
 
 func (s *Server) secretBox() *secrets.Box {
 	s.el.once.Do(func() {
-		s.el.box = &secrets.Box{Path: filepath.Join(s.Cfg.DataDir, "secrets", "secrets.key")}
+		s.el.box = &secrets.Box{Path: SecretsKeyPath(s.Cfg.DataDir)}
 	})
 	return s.el.box
 }
@@ -315,7 +315,12 @@ func (s *Server) elPreview(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadGateway, "elevenlabs_unreachable")
 		return
 	}
+	// Only audio: the preview comes from another server and is served on the portal's own origin.
+	if !strings.HasPrefix(strings.ToLower(ct), "audio/") {
+		ct = "audio/mpeg"
+	}
 	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Content-Disposition", "inline")
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	_, _ = w.Write(data)
 }

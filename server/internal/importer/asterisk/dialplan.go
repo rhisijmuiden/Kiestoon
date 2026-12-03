@@ -160,8 +160,6 @@ type resolver struct {
 	memo    map[string]*importer.Target
 	busy    map[string]bool
 	skipped map[string]bool
-	groups  int
-	times   int
 	menus   int
 }
 
@@ -454,7 +452,7 @@ func (r *resolver) run(c *dpContext, e *extension, ext string, start int) *impor
 			}
 		case "voicemail":
 			box, _, _ := strings.Cut(strings.Split(args[0], "&")[0], "@")
-			box = strings.TrimLeft(box, "subu")
+			box = strings.TrimLeft(box, "sub")
 			if u := r.b.User(box); u != nil {
 				u.Voicemail = true
 				return finish(&importer.Target{Kind: importer.TargetVoicemail, Ref: u.Ref})

@@ -333,12 +333,10 @@ func (s *Server) clusterJoin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "setup_done")
 		return
 	}
-	if want, err := os.ReadFile(SetupTokenPath(s.Cfg.DataDir)); err == nil {
-		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(string(want))), []byte(strings.TrimSpace(req.Token))) != 1 {
-			s.loginLimit.Fail(ip)
-			writeErr(w, http.StatusForbidden, "invalid_setup_token")
-			return
-		}
+	if !s.setupTokenOK(req.Token) {
+		s.loginLimit.Fail(ip)
+		writeErr(w, http.StatusForbidden, "invalid_setup_token")
+		return
 	}
 	s.joinAsStandby(w, r, req.Code, req.Address)
 }

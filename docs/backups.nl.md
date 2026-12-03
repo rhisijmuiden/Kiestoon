@@ -21,7 +21,7 @@ Kies onder **Back-ups › Locatie toevoegen** het protocol:
 | --- | --- |
 | **FTP** | Gewone FTP stuurt het wachtwoord onversleuteld. De back-up zelf is altijd versleuteld. |
 | **FTPS** | FTP over TLS. **Impliciete TLS** is meestal poort 990; uit betekent expliciete TLS (AUTH TLS) op poort 21. |
-| **SFTP** | Via SSH, met een wachtwoord of een **SSH-privésleutel** (OpenSSH, zonder wachtwoordzin). |
+| **SFTP** | Via SSH, met een wachtwoord of een **SSH-privésleutel** (OpenSSH, zonder wachtwoordzin). Kiestoon onthoudt de eerste keer de hostsleutel van de server en maakt daarna alleen verbinding met een server met die sleutel; de vingerafdruk staat bij de locatie. Na een herinstallatie van de server klik je op **Hostsleutel vergeten**. |
 | **SCP** | Gebruikt dezelfde SSH-verbinding als SFTP. |
 | **S3** | Amazon S3, MinIO, Wasabi, Ceph, DigitalOcean, Scaleway, Hetzner, Cloudflare R2 of andere S3-compatibele opslag. De bucket moet al bestaan. |
 | **WebDAV** | Nextcloud, ownCloud, SharePoint (NTLM) of een andere WebDAV-server. Gebruik bij Nextcloud een app-wachtwoord. |

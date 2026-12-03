@@ -22,7 +22,9 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/helper"
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
+	"github.com/rhisijmuiden/kiestoon/server/internal/updates"
 	"github.com/rhisijmuiden/kiestoon/server/internal/version"
 	"github.com/rhisijmuiden/kiestoon/server/internal/web"
 )
@@ -47,13 +49,37 @@ func main() {
 		err = sendmail()
 	case "cluster-notify":
 		err = clusterNotify()
+	case "verify-release":
+		os.Exit(verifyRelease(os.Args[2:]))
 	default:
-		fmt.Fprintf(os.Stderr, "usage: kiestoon [serve|version|initial-admin|helper|sendmail|cluster-notify]\n")
+		fmt.Fprintf(os.Stderr, "usage: kiestoon [serve|version|initial-admin|helper|sendmail|cluster-notify|verify-release]\n")
 		os.Exit(2)
 	}
 	if err != nil {
 		log.Error("kiestoon stopped", "err", err)
 		os.Exit(1)
+	}
+}
+
+// verifyRelease checks the signature of a release file for the updater and the release workflow:
+// kiestoon verify-release SHA256SUMS SHA256SUMS.sig. Exit 0: signed by a trusted key; 2: this build
+// trusts no key yet (nothing to check); 1: missing or wrong signature.
+func verifyRelease(args []string) int {
+	if len(args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: kiestoon verify-release <file> <signature>")
+		return 1
+	}
+	err := updates.VerifyReleaseFiles(args[0], args[1])
+	switch {
+	case err == nil:
+		fmt.Println("signature ok")
+		return 0
+	case errors.Is(err, updates.ErrSigningOff):
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	default:
+		fmt.Fprintln(os.Stderr, err)
+		return 1
 	}
 }
 
@@ -82,7 +108,12 @@ func serve(log *slog.Logger) error {
 	}
 	defer db.Close()
 
+	// Passwords, keys and tokens are stored sealed with the key in <data>/secrets.
+	secrets.SetDefault(&secrets.Box{Path: api.SecretsKeyPath(cfg.DataDir)})
 	srv := api.New(cfg, db, log)
+	if err := srv.SealStoredSecrets(ctx); err != nil {
+		log.Warn("seal stored secrets", "err", err)
+	}
 	if err := srv.EnsureInitialAdmin(ctx); err != nil {
 		log.Warn("first administrator", "err", err)
 	}
@@ -117,6 +148,13 @@ func serve(log *slog.Logger) error {
 	mux.Handle("/prov/", srv.ProvisioningHandler())
 	mux.Handle("/download/", srv.SoftphoneDownload())
 	mux.Handle("GET /metrics", srv.MetricsHandler())
+	// MCP server for AI assistants, with its OAuth endpoints.
+	mcp := srv.MCPHandler()
+	for _, p := range []string{"/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+		"/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp",
+		"/oauth/authorize", "/oauth/token", "/oauth/register", "/oauth/revoke"} {
+		mux.Handle(p, mcp)
+	}
 	mux.Handle("/", web.Handler())
 
 	if srv.PhoneWeb != nil {

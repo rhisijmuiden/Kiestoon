@@ -1,0 +1,37 @@
+# Weekly update proposals for every dependency kind in the repository, so outdated Go modules,
+# npm packages, Rust crates and actions with known vulnerabilities do not linger. Pull requests go
+# to testing; nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /server
+    target-branch: testing
+    schedule: { interval: weekly }
+    groups:
+      go-modules: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directories: [/web, /mobile, /desktop]
+    target-branch: testing
+    schedule: { interval: weekly }
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directories: [/desktop/src-tauri, /mobile/src-tauri]
+    target-branch: testing
+    schedule: { interval: weekly }
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /tools/docs
+    target-branch: testing
+    schedule: { interval: monthly }
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: testing
+    schedule: { interval: monthly }

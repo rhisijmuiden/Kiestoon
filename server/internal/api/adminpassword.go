@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 
+	"github.com/rhisijmuiden/kiestoon/server/internal/asterisk"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
 	"github.com/rhisijmuiden/kiestoon/server/internal/provision"
@@ -141,6 +143,19 @@ func (s *Server) phoneWebSession(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "phone_never_seen")
 		return
 	}
+	// The address comes from the phone's last provisioning request, which anyone with the shared
+	// provisioning password can make. Only open it when the phone is registered from that address
+	// too: a registration needs the extension's SIP password and its source address cannot be faked.
+	regs := s.phoneRegisteredAddrs(r.Context(), p)
+	if len(regs) == 0 {
+		writeErr(w, http.StatusConflict, "phone_not_registered")
+		return
+	}
+	if !sameAddr(host, regs) {
+		s.audit(r, "phone.web_refused", fmt.Sprintf("%s %s: provisioned from %s, registered from %s", p.MAC, p.Label, host, strings.Join(regs, ", ")))
+		writeErr(w, http.StatusConflict, "phone_address_mismatch")
+		return
+	}
 	v, err := s.adminPasswordView(r.Context(), p)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
@@ -158,4 +173,70 @@ func (s *Server) phoneWebSession(w http.ResponseWriter, r *http.Request) {
 		User: v.User, Password: v.Password})
 	s.audit(r, "phone.web_opened", fmt.Sprintf("%s %s (%s)", p.MAC, p.Label, host))
 	writeJSON(w, http.StatusOK, phoneWebLink{Port: listenPort(s.Cfg.PhoneWebListen, 8444), Path: phoneweb.Base + "start?t=" + tok, Applied: v.Applied})
+}
+
+// phoneRegisteredAddrs are the addresses the phone's extensions are registered from now. Asterisk
+// rewrites the contact to the source address of the REGISTER (rewrite_contact=yes).
+func (s *Server) phoneRegisteredAddrs(ctx context.Context, p *pbx.Phone) []string {
+	contacts := s.contacts
+	if contacts == nil {
+		if s.Live == nil {
+			return nil
+		}
+		contacts = func(ctx context.Context) []asterisk.Contact { return s.Live.Get(ctx).Contacts }
+	}
+	ids := append([]int64{}, p.Lines...)
+	for _, id := range []*int64{p.ActiveExtensionID(), p.ExtensionID} {
+		if id != nil {
+			ids = append(ids, *id)
+		}
+	}
+	numbers := map[string]bool{}
+	for _, id := range ids {
+		if e, err := s.PBX.Extension(ctx, id); err == nil {
+			numbers[e.Number] = true
+		}
+	}
+	out := []string{}
+	for _, c := range contacts(ctx) {
+		if !numbers[c.Endpoint] || strings.EqualFold(c.Status, "Unavailable") {
+			continue
+		}
+		if h := contactHost(c.URI); h != "" {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// contactHost is the host of a SIP contact such as "sip:101@192.168.1.50:5060;transport=udp".
+func contactHost(uri string) string {
+	u, _, _ := strings.Cut(uri, ";")
+	u = strings.TrimPrefix(strings.TrimPrefix(u, "sips:"), "sip:")
+	if _, after, ok := strings.Cut(u, "@"); ok {
+		u = after
+	}
+	if strings.HasPrefix(u, "[") {
+		if end := strings.Index(u, "]"); end > 0 {
+			return u[1:end]
+		}
+		return ""
+	}
+	h, _, _ := strings.Cut(u, ":")
+	return h
+}
+
+// sameAddr reports whether host is one of addrs (IP addresses compared as addresses).
+func sameAddr(host string, addrs []string) bool {
+	a, err := netip.ParseAddr(host)
+	for _, v := range addrs {
+		if b, err2 := netip.ParseAddr(v); err == nil && err2 == nil {
+			if a.Unmap() == b.Unmap() {
+				return true
+			}
+		} else if strings.EqualFold(host, v) {
+			return true
+		}
+	}
+	return false
 }

@@ -98,7 +98,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v6
         with:
-          go-version-file: server/go.mod
+          # Always the newest patch release: Go fixes security bugs in the standard library there.
+          go-version: "1.26.x"
+          check-latest: true
           cache-dependency-path: server/go.sum
       - name: Determine version
         run: |
@@ -169,7 +171,9 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v6
         with:
-          go-version-file: server/go.mod
+          # Always the newest patch release: Go fixes security bugs in the standard library there.
+          go-version: "1.26.x"
+          check-latest: true
           cache-dependency-path: server/go.sum
       - uses: actions/setup-node@v5
         with:
@@ -270,6 +274,29 @@ jobs:
           sha256sum -- *.deb *.tar.zst *.img.xz *.msi > SHA256SUMS
           cat SHA256SUMS
 
+      # The updater only trusts SHA256SUMS with a valid signature (server/internal/updates/signature.go).
+      # RELEASE_SIGNING_KEY is an Ed25519 private key in PEM form. Without it the release is not
+      # signed; that only passes while the code trusts no key yet, so a signed setup never ships unsigned.
+      - name: Sign checksums
+        if: env.SKIP != '1'
+        env:
+          SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          cd dist
+          if [ -n "$SIGNING_KEY" ]; then
+            umask 077
+            printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/release-key.pem"
+            openssl pkeyutl -sign -inkey "$RUNNER_TEMP/release-key.pem" -rawin -in SHA256SUMS -out SHA256SUMS.sig
+            rm -f "$RUNNER_TEMP/release-key.pem"
+          fi
+          rc=0
+          (cd ../server && go run ./cmd/kiestoon verify-release ../dist/SHA256SUMS ../dist/SHA256SUMS.sig) || rc=$?
+          case "$rc" in
+            0) echo "SHA256SUMS signed" ;;
+            2) echo "::warning::Release signing is not configured yet; SHA256SUMS is not signed." ; rm -f SHA256SUMS.sig ;;
+            *) echo "::error::SHA256SUMS has no valid signature (is RELEASE_SIGNING_KEY set and does it match TrustedKeys?)" ; exit 1 ;;
+          esac
+
       - name: Publish GitHub release
         if: env.SKIP != '1'
         env:
@@ -277,5 +304,7 @@ jobs:
         run: |
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); else flags+=(--latest); fi
-          gh release create "$TAG" dist/*.deb dist/*.tar.zst dist/*.img.xz dist/*.msi dist/SHA256SUMS \
+          sig=()
+          if [ -f dist/SHA256SUMS.sig ]; then sig=(dist/SHA256SUMS.sig); fi
+          gh release create "$TAG" dist/*.deb dist/*.tar.zst dist/*.img.xz dist/*.msi dist/SHA256SUMS "${sig[@]}" \
             --target "$GITHUB_SHA" --title "Kiestoon $TAG" --generate-notes "${flags[@]}"

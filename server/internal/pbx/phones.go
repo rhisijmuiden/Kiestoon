@@ -7,10 +7,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 )
 
 // Key is one programmable button on a phone or expansion module.
@@ -120,13 +123,17 @@ func (r *Repo) AdminPassword(ctx context.Context, id int64) (string, string, err
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", ErrNotFound
 	}
-	return pw, at, err
+	return secrets.Open(PhoneAdminPasswordName(id), pw), at, err
 }
+
+// PhoneAdminPasswordName binds a sealed phone admin password to its phone.
+func PhoneAdminPasswordName(id int64) string { return fmt.Sprintf("phones.admin_password:%d", id) }
 
 // SetAdminPassword stores a new admin password for a phone.
 func (r *Repo) SetAdminPassword(ctx context.Context, id int64, pw string) (string, error) {
 	at := time.Now().UTC().Format(time.RFC3339)
-	res, err := r.DB.ExecContext(ctx, `UPDATE phones SET admin_password = ?, admin_password_at = ? WHERE id = ?`, pw, at, id)
+	res, err := r.DB.ExecContext(ctx, `UPDATE phones SET admin_password = ?, admin_password_at = ? WHERE id = ?`,
+		secrets.Seal(PhoneAdminPasswordName(id), pw), at, id)
 	if err != nil {
 		return "", err
 	}

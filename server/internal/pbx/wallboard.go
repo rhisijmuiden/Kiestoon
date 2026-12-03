@@ -127,7 +127,8 @@ func NewWallKey() string {
 	return s[0:5] + "-" + s[5:10] + "-" + s[10:15] + "-" + s[15:20]
 }
 
-var pinRe = regexp.MustCompile(`^[0-9]{4,10}$`)
+// pinRe is the format of a new pin code: at least 6 digits (older 4-digit codes keep working).
+var pinRe = regexp.MustCompile(`^[0-9]{6,10}$`)
 
 func (w *WallScreen) normalize() error {
 	w.Name = strings.TrimSpace(w.Name)

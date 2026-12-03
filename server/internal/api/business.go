@@ -32,6 +32,7 @@ func (s *Server) businessRoutes(mux *http.ServeMux, admin, recep func(http.Handl
 	mux.Handle("GET /api/pbx/ivrs/live", admin(s.ivrLive))
 	mux.Handle("POST /api/pbx/ivrs", admin(s.saveIVR))
 	mux.Handle("PUT /api/pbx/ivrs/{id}", admin(s.saveIVR))
+	mux.Handle("PATCH /api/pbx/ivrs/{id}/name", admin(s.renameIVR))
 	mux.Handle("DELETE /api/pbx/ivrs/{id}", admin(s.deleter("ivr", s.PBX.DeleteIVR)))
 	mux.Handle("POST /api/pbx/ivrs/{id}/test", admin(s.testIVR))
 
@@ -141,6 +142,31 @@ func (s *Server) saveIVR(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.saved(w, r, "ivr", v.Name, v)
+}
+
+// renameIVR changes only the name of a voice menu, so the list can rename without sending the flow.
+func (s *Server) renameIVR(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	id := pathID(r)
+	old, err := s.PBX.RenameIVR(r.Context(), id, req.Name)
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	v, err := s.PBX.IVR(r.Context(), id)
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	s.audit(r, "ivr.renamed", old+" -> "+v.Name)
+	s.Ast.Changed()
+	writeJSON(w, http.StatusOK, v)
 }
 
 // testIVR rings an extension; when it is answered, the saved menu plays as if the person called in.

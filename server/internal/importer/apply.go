@@ -460,7 +460,14 @@ func (ap *applier) menusStep() error {
 			continue
 		}
 		v := pbx.IVR{Name: pm.Name, Timeout: 5, Retries: 2, TimeoutDest: pbx.Destination{Type: pbx.DestHangup}}
-		if err := ap.r.SaveIVR(ap.ctx, &v); err != nil {
+		err := ap.r.SaveIVR(ap.ctx, &v)
+		// Menu names are unique: two source menus with the same title become "Name (2)", "Name (3)", ...
+		var ve *pbx.ValidationError
+		for i := 2; errors.As(err, &ve) && ve.Code == "duplicate" && i < 100; i++ {
+			v.Name = pm.Name + " (" + strconv.Itoa(i) + ")"
+			err = ap.r.SaveIVR(ap.ctx, &v)
+		}
+		if err != nil {
 			return wrap(pm.Key, err)
 		}
 		ap.menus[pm.Key] = v.ID

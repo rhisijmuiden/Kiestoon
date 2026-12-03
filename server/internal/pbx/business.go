@@ -980,6 +980,9 @@ func (r *Repo) SaveIVR(ctx context.Context, v *IVR) error {
 	if v.Name == "" {
 		return invalid("required", "name")
 	}
+	if err := r.ivrNameFree(ctx, v.ID, v.Name); err != nil {
+		return err
+	}
 	if v.Timeout == 0 {
 		v.Timeout = 5
 	}
@@ -1035,6 +1038,40 @@ func (r *Repo) SaveIVR(ctx context.Context, v *IVR) error {
 	}
 	return updateRow(ctx, r.DB, `UPDATE ivrs SET name=?, prompt_id=?, timeout=?, retries=?, direct_dial=?, options=?, timeout_type=?,
 		timeout_target=?, layout=? WHERE id=?`, append(args, v.ID), "name")
+}
+
+// ivrNameFree reports a duplicate when another voice menu already has this name (ignoring case).
+// A menu that keeps the name it already has is always fine, so older duplicates can still be saved.
+func (r *Repo) ivrNameFree(ctx context.Context, id int64, name string) error {
+	var n int
+	err := r.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM ivrs WHERE id != ? AND lower(name) = lower(?)
+		AND NOT EXISTS (SELECT 1 FROM ivrs WHERE id = ? AND name = ?)`, id, name, id, name).Scan(&n)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return invalid("duplicate", "name")
+	}
+	return nil
+}
+
+// RenameIVR changes only the name of a voice menu and returns the old name.
+func (r *Repo) RenameIVR(ctx context.Context, id int64, name string) (string, error) {
+	old, err := r.IVR(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	name = cleanText(name, 60)
+	if name == "" {
+		return "", invalid("required", "name")
+	}
+	if err := r.ivrNameFree(ctx, id, name); err != nil {
+		return "", err
+	}
+	if err := updateRow(ctx, r.DB, `UPDATE ivrs SET name=? WHERE id=?`, []any{name, id}, "name"); err != nil {
+		return "", err
+	}
+	return old.Name, nil
 }
 
 // DeleteIVR removes a voice menu.

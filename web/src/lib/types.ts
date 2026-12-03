@@ -537,11 +537,18 @@ export type Journey = {
 }
 
 export type ReportPeriod = 'daily' | 'weekly' | 'monthly'
-export type ReportSection = 'queues' | 'agents' | 'hours' | 'trend'
+export type ReportSection = 'summary' | 'perDay' | 'heatmap' | 'direction' | 'numbers' | 'employees' | 'queues' | 'missed' | 'quality' | 'oncall'
+export type ReportRange = 'today' | 'yesterday' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom'
 export type Report = {
-  id: number; name: string; period: ReportPeriod; time: string; weekday: number; workdays: boolean; queues: number[]
-  sections: ReportSection[]; recipients: string[]; language: 'en' | 'nl'; enabled: boolean; lastSent: string
+  id: number; name: string; range: ReportRange; from: string; to: string; compare: boolean; sections: ReportSection[]
+  numbers: string[]; queues: number[]; extensions: string[]; language: 'en' | 'nl'
+  enabled: boolean; period: ReportPeriod; time: string; weekday: number; workdays: boolean; recipients: string[]; subject: string
+  attachPdf: boolean; attachCsv: boolean; skipEmpty: boolean; lastSent: string
+  nextSend?: string; covers?: string
 }
+export type ReportList = { reports: Report[]; company: string; hasLogo: boolean }
+export type ReportOption = { value: string; label: string }
+export type ReportOptions = { numbers: ReportOption[]; queues: ReportOption[]; extensions: ReportOption[]; sections: ReportSection[] }
 
 export type MobileDevice = {
   id: number; userId: number; user: string; userName: string; extension: string; name: string

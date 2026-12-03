@@ -137,11 +137,11 @@ Queue figures and agents live on a TV, with a designer and its own address per s
 
 ![Wallboard and TV screens](shot:wallboard-tv)
 
-### [Alerts and scheduled reports](wallboard.md)
+### [Reports](reports.md)
 
-Alerts when the service level drops, and reports by e-mail.
+Put a report together from the sections you need, download it as a branded PDF or have it mailed on a schedule.
 
-![Alerts and scheduled reports](shot:report-preview)
+![Reports](shot:reports)
 
 ### [Phone book](phonebook.md)
 

@@ -902,6 +902,26 @@ var migrations = []string{
 	);
 	CREATE INDEX extension_group_members_group ON extension_group_members(group_id);
 	ALTER TABLE outbound_routes ADD COLUMN group_ids TEXT NOT NULL DEFAULT '[]';`,
+	// Reports module: a report is put together from sections, filtered on numbers, queues and
+	// extensions, downloaded as a PDF or mailed on a schedule. The scheduled queue reports of the
+	// wallboard become reports of this module with the matching sections.
+	`ALTER TABLE wallboard_reports ADD COLUMN range_kind TEXT NOT NULL DEFAULT 'lastMonth';
+	ALTER TABLE wallboard_reports ADD COLUMN range_from TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN range_to TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN compare INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE wallboard_reports ADD COLUMN numbers TEXT NOT NULL DEFAULT '[]';
+	ALTER TABLE wallboard_reports ADD COLUMN extensions TEXT NOT NULL DEFAULT '[]';
+	ALTER TABLE wallboard_reports ADD COLUMN subject TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN attach_pdf INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE wallboard_reports ADD COLUMN attach_csv INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE wallboard_reports ADD COLUMN skip_empty INTEGER NOT NULL DEFAULT 0;
+	UPDATE wallboard_reports SET attach_csv = 1,
+		compare = CASE WHEN sections LIKE '%"trend"%' THEN 1 ELSE 0 END,
+		range_kind = CASE period WHEN 'daily' THEN 'today' WHEN 'weekly' THEN 'lastWeek' ELSE 'lastMonth' END,
+		sections = CASE WHEN sections = '[]' OR sections = '' THEN '["summary","queues"]'
+			ELSE '["summary",' || substr(replace(replace(replace(replace(sections, '"trend",', ''), ',"trend"', ''),
+				'"agents"', '"employees"'), '"hours"', '"heatmap"'), 2) END;
+	UPDATE wallboard_reports SET sections = '["summary"]' WHERE sections = '["summary",]' OR sections = '["summary","trend"]';`,
 }
 
 // fkOff marks a migration that rebuilds tables: it runs with foreign key enforcement off, so

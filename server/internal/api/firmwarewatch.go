@@ -179,7 +179,7 @@ func (s *Server) firmwareLatest(w http.ResponseWriter, r *http.Request) {
 func (s *Server) firmwareWatchSave(w http.ResponseWriter, r *http.Request) {
 	var req fwWatchSettings
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if !slices.Contains([]string{fwModeOff, fwModeNotify, fwModeAuto}, req.Mode) {
@@ -210,7 +210,7 @@ func (s *Server) firmwareLatestInstall(w http.ResponseWriter, r *http.Request) {
 		Model  string `json:"model"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	rs, _, _ := s.fwLookup(r.Context(), false)

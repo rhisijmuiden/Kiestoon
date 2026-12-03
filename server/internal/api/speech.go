@@ -78,7 +78,7 @@ func (s *Server) speechGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) speechSave(w http.ResponseWriter, r *http.Request) {
 	var st speech.Settings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := st.Validate(); err != nil {
@@ -98,7 +98,7 @@ func (s *Server) speechDownload(w http.ResponseWriter, r *http.Request) {
 		ID string `json:"id"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.speechEngine().Start(req.ID); err != nil {
@@ -125,7 +125,7 @@ func (s *Server) speechRemove(w http.ResponseWriter, r *http.Request) {
 func (s *Server) speechTTS(w http.ResponseWriter, r *http.Request) {
 	var req ttsRequest
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)

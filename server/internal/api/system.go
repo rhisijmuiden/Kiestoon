@@ -102,7 +102,7 @@ func (s *Server) mailSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) mailSaveSettings(w http.ResponseWriter, r *http.Request) {
 	var m mail.Settings
 	if err := decode(r, &m); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	old, _ := mail.Load(r.Context(), s.DB)
@@ -304,7 +304,7 @@ func (s *Server) firewallGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) firewallSave(w http.ResponseWriter, r *http.Request) {
 	var c firewall.Config
 	if err := decode(r, &c); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := c.Validate(); err != nil {
@@ -446,7 +446,7 @@ func (s *Server) backupTargets(w http.ResponseWriter, r *http.Request) {
 func (s *Server) backupSaveTarget(w http.ResponseWriter, r *http.Request) {
 	var t backup.Target
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t.ID = pathID(r)
@@ -591,7 +591,7 @@ func (s *Server) backupSchedule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) backupSaveSchedule(w http.ResponseWriter, r *http.Request) {
 	var sc Schedule
 	if err := decode(r, &sc); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if _, err := time.Parse("15:04", sc.Time); err != nil {
@@ -660,7 +660,11 @@ func (s *Server) backupRun(w http.ResponseWriter, r *http.Request) {
 		TargetID int64  `json:"targetId"`
 		Kind     string `json:"kind"`
 	}
-	if err := decode(r, &req); err != nil || (req.Kind != "full" && req.Kind != "incremental") {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Kind != "full" && req.Kind != "incremental" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -717,7 +721,11 @@ func (s *Server) backupRestore(w http.ResponseWriter, r *http.Request) {
 		Snapshot string `json:"snapshot"`
 		Confirm  string `json:"confirm"`
 	}
-	if err := decode(r, &req); err != nil || req.Snapshot == "" {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Snapshot == "" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -803,7 +811,7 @@ func (s *Server) provSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) provSaveSettings(w http.ResponseWriter, r *http.Request) {
 	var p provision.Settings
 	if err := decode(r, &p); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := p.Validate(); err != nil {
@@ -830,7 +838,7 @@ func (s *Server) phones(w http.ResponseWriter, r *http.Request) {
 func (s *Server) savePhone(w http.ResponseWriter, r *http.Request) {
 	p := pbx.Phone{Options: pbx.DefaultPhoneOptions()}
 	if err := decode(r, &p); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	p.ID = pathID(r)

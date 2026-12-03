@@ -38,6 +38,9 @@
   },
   "errors": {
     "bad_request": "Er klopt iets niet in het formulier.",
+    "invalid_username": "Gebruik 2 tot 64 tekens: letters, cijfers en . _ @ + - (geen spaties).",
+    "too_long": "Dit is te lang.",
+    "invalid_email": "Dit is geen geldig e-mailadres.",
     "invalid_credentials": "Onjuiste gebruikersnaam of wachtwoord.",
     "invalid_code": "Deze code is niet geldig. Probeer de volgende code uit je app.",
     "too_many_attempts": "Te veel pogingen. Wacht 10 minuten en probeer het opnieuw.",

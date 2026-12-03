@@ -244,7 +244,7 @@ func (s *Server) desktopClaim(w http.ResponseWriter, r *http.Request) {
 		Code string `json:"code"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	pc, ok := s.pairs.take(normalizePairCode(req.Code))

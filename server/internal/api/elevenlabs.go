@@ -106,7 +106,7 @@ func (s *Server) elSave(w http.ResponseWriter, r *http.Request) {
 	// Fields left out keep their current value, so older clients do not reset the voice profile.
 	st := s.elSettings(r.Context())
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := st.Validate(); err != nil {
@@ -136,7 +136,7 @@ func (s *Server) elSetKey(w http.ResponseWriter, r *http.Request) {
 		Key string `json:"key"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	key := strings.TrimSpace(req.Key)
@@ -257,7 +257,7 @@ func (s *Server) elAddVoice(w http.ResponseWriter, r *http.Request) {
 		Name    string `json:"name"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	name := strings.TrimSpace(req.Name)
@@ -515,7 +515,11 @@ func (s *Server) promptsRegenerate(w http.ResponseWriter, r *http.Request) {
 		Voice     string  `json:"voice"`
 		VoiceName string  `json:"voiceName"`
 	}
-	if err := decode(r, &req); err != nil || len(req.IDs) == 0 || len(req.IDs) > 200 {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if len(req.IDs) == 0 || len(req.IDs) > 200 {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

@@ -182,7 +182,7 @@ func (s *Server) proxyGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) proxySave(w http.ResponseWriter, r *http.Request) {
 	var p ProxySettings
 	if err := decode(r, &p); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := p.Validate(); err != nil {

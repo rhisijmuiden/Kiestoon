@@ -106,7 +106,7 @@ func (s *Server) teamsGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) teamsSave(w http.ResponseWriter, r *http.Request) {
 	var t pbx.TeamsSettings
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ctx := r.Context()

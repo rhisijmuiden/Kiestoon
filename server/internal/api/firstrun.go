@@ -150,7 +150,7 @@ func (s *Server) firstRun(w http.ResponseWriter, r *http.Request) {
 	}
 	var req firstRunReq
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	org := strings.TrimSpace(req.Organization)
@@ -208,7 +208,7 @@ func (s *Server) firstRunClusterJoin(w http.ResponseWriter, r *http.Request) {
 		Address string `json:"address"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if s.joinAsStandby(w, r, req.Code, req.Address) {

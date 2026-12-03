@@ -70,7 +70,7 @@ func (s *Server) metricsGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) metricsSave(w http.ResponseWriter, r *http.Request) {
 	var m MetricsSettings
 	if err := decode(r, &m); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := m.validate(); err != nil {

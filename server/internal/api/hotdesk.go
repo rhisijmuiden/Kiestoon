@@ -188,7 +188,7 @@ func (s *Server) phoneHotdesk(w http.ResponseWriter, r *http.Request) {
 		ExtensionID *int64 `json:"extensionId"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if req.ExtensionID != nil {

@@ -32,7 +32,7 @@ func (s *Server) listExtGroups(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveExtGroup(w http.ResponseWriter, r *http.Request) {
 	var g pbx.ExtensionGroup
 	if err := decode(r, &g); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	g.ID = pathID(r)

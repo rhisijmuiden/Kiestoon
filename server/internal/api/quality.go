@@ -398,7 +398,7 @@ func (s *Server) qualitySettingsGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) qualitySettingsSave(w http.ResponseWriter, r *http.Request) {
 	var set quality.Settings
 	if err := decode(r, &set); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := quality.Save(r.Context(), s.DB, &set); err != nil {
@@ -419,7 +419,7 @@ func (s *Server) qualityTestMail(w http.ResponseWriter, r *http.Request) {
 		Recipients []string `json:"recipients"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	set := quality.Defaults()

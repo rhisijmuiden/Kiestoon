@@ -43,7 +43,7 @@ func (s *Server) faxInUse(ctx context.Context) bool {
 func (s *Server) saveFaxBox(w http.ResponseWriter, r *http.Request) {
 	var f pbx.FaxBox
 	if err := decode(r, &f); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	f.ID = pathID(r)

@@ -94,7 +94,7 @@ func (s *Server) portalFeatures(w http.ResponseWriter, r *http.Request) {
 	}
 	var f pbx.Features
 	if err := decode(r, &f); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.PBX.SaveFeatures(r.Context(), e.ID, f); err != nil {
@@ -117,7 +117,7 @@ func (s *Server) portalVoicemailSettings(w http.ResponseWriter, r *http.Request)
 		Email bool   `json:"email"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if req.PIN != "" {
@@ -258,7 +258,7 @@ func (s *Server) portalSaveGreeting(w http.ResponseWriter, r *http.Request) {
 		Audio string `json:"audio"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	audio, _, err := decodeWAV(req.Audio)
@@ -356,7 +356,7 @@ func (s *Server) portalQueueAction(w http.ResponseWriter, r *http.Request) {
 		Action string `json:"action"` // login, logout, pause, unpause
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	qid := pathID(r)
@@ -445,7 +445,7 @@ func (s *Server) portalCall(w http.ResponseWriter, r *http.Request) {
 		Number string `json:"number"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	n := pbx.NormalizeDID(req.Number)
@@ -561,7 +561,7 @@ func (s *Server) portalPhoneKeys(w http.ResponseWriter, r *http.Request) {
 		Modules []pbx.Module `json:"modules"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	lim, _ := provision.Limits(p.Vendor, p.Model)

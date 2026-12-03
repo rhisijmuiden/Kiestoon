@@ -188,7 +188,7 @@ func (s *Server) hubSave(w http.ResponseWriter, r *http.Request) {
 		ListenPort int    `json:"listenPort"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ctx := r.Context()
@@ -370,7 +370,7 @@ func (s *Server) edgeCreate(w http.ResponseWriter, r *http.Request) {
 		URL  string `json:"url"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if !s.hub(r.Context()).Enabled {
@@ -396,7 +396,7 @@ func (s *Server) edgeRename(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.PBX.RenameEdgeSite(r.Context(), pathID(r), req.Name); err != nil {
@@ -448,7 +448,11 @@ func (s *Server) edgePair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req multisite.EdgePairRequest
-	if err := decode(r, &req); err != nil || !wg.ValidKey(req.PublicKey) {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if !wg.ValidKey(req.PublicKey) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -519,7 +523,7 @@ func (s *Server) edgeHeartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 	var hb multisite.EdgeHeartbeat
 	if err := decode(r, &hb); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	hb.LANAddress, hb.LANNet = cleanAddr(hb.LANAddress), cleanNet(hb.LANNet)

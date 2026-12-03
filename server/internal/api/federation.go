@@ -110,7 +110,7 @@ func (s *Server) fedInvite(w http.ResponseWriter, r *http.Request) {
 		URL    string `json:"url"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if !s.hub(r.Context()).Enabled {
@@ -140,7 +140,7 @@ func (s *Server) fedJoin(w http.ResponseWriter, r *http.Request) {
 		Prefix string `json:"prefix"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ctx := r.Context()
@@ -213,7 +213,7 @@ func (s *Server) fedSave(w http.ResponseWriter, r *http.Request) {
 		DirectDial bool   `json:"directDial"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.PBX.SaveFedPeer(r.Context(), pathID(r), req.Name, req.Prefix, req.DirectDial); err != nil {
@@ -272,7 +272,11 @@ func (s *Server) fedAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req multisite.FedAcceptRequest
-	if err := decode(r, &req); err != nil || !wg.ValidKey(req.PublicKey) || !strings.HasPrefix(req.Token, "kts_") || len(req.Token) > 100 {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if !wg.ValidKey(req.PublicKey) || !strings.HasPrefix(req.Token, "kts_") || len(req.Token) > 100 {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -385,7 +389,11 @@ func (s *Server) fedDirectory(w http.ResponseWriter, r *http.Request, _ *pbx.Fed
 
 func (s *Server) fedPresenceIn(w http.ResponseWriter, r *http.Request, p *pbx.FedPeer) {
 	var in multisite.Presence
-	if err := decode(r, &in); err != nil || len(in.States) > 5000 {
+	if err := decode(r, &in); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if len(in.States) > 5000 {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -571,7 +579,7 @@ func (s *Server) sunList(w http.ResponseWriter, r *http.Request) {
 func (s *Server) sunSave(w http.ResponseWriter, r *http.Request) {
 	var sr pbx.SunRoute
 	if err := decode(r, &sr); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if id := pathID(r); id != 0 {

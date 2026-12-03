@@ -114,7 +114,8 @@ function UserForm({ value, self, superadmin, extensions, onClose, onSaved }: {
     setBusy(true)
     setError(null)
     try {
-      await api(u.id ? 'PUT' : 'POST', u.id ? `/users/${u.id}` : '/users', u)
+      const { id, ...body } = u
+      await api(id ? 'PUT' : 'POST', id ? `/users/${id}` : '/users', body)
       onSaved()
     } catch (e) {
       setError(e)

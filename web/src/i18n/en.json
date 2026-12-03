@@ -658,11 +658,11 @@
     "resetSecret": "New password",
     "resetConfirm": "Make a new SIP password? Phones with the old password stop working until they get the new one.",
     "outboundClass": "Outbound calls",
-    "outboundClassHint": "What this extension may dial.",
+    "outboundClassHint": "What this extension may dial. Each level includes the ones before it: International also allows national and internal calls.",
     "classes": {
       "internal": "Internal only",
-      "national": "National",
-      "international": "International"
+      "national": "National (and internal)",
+      "international": "International (and national)"
     },
     "recordMode": "Recording",
     "recordModeHint": "On request: *1 during a call.",

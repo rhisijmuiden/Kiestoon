@@ -658,11 +658,11 @@
     "resetSecret": "Nieuw wachtwoord",
     "resetConfirm": "Een nieuw SIP-wachtwoord maken? Toestellen met het oude wachtwoord werken pas weer als ze het nieuwe krijgen.",
     "outboundClass": "Uitgaand bellen",
-    "outboundClassHint": "Wat dit toestel mag bellen.",
+    "outboundClassHint": "Wat dit toestel mag bellen. Elk niveau bevat de vorige: Internationaal mag ook nationaal en intern bellen.",
     "classes": {
       "internal": "Alleen intern",
-      "national": "Nationaal",
-      "international": "Internationaal"
+      "national": "Nationaal (en intern)",
+      "international": "Internationaal (en nationaal)"
     },
     "recordMode": "Opnemen",
     "recordModeHint": "Op verzoek: *1 tijdens een gesprek.",

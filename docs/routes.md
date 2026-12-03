@@ -63,7 +63,7 @@ dialing). Example: prefix `9`, pattern `0XXXXXXXXX` lets users dial `9` for an o
 ### Who may call what
 
 Routes say how a number is dialed; the extension says whether it may be dialed. Each extension has an **outbound
-class** (internal only, national, international) and a switch for premium-rate numbers. On top of that the
+class** (internal only, national, international; each level includes the ones before it) and a switch for premium-rate numbers. On top of that the
 [fraud protection](firewall.md#fraud-protection) limits concurrent outbound calls and sends alerts.
 
 ### A number does not work

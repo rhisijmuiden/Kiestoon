@@ -66,7 +66,7 @@ toegevoegd). Voorbeeld: prefix `9`, patroon `0XXXXXXXXX` laat gebruikers een `9`
 ### Wie mag wat bellen
 
 Routes bepalen hoe een nummer gekozen wordt; het toestel bepaalt of het gekozen mag worden. Elk toestel heeft een
-**uitgaand-belniveau** (alleen intern, nationaal, internationaal) en een schakelaar voor betaalnummers. Daarbovenop
+**uitgaand-belniveau** (alleen intern, nationaal, internationaal; elk niveau bevat de vorige) en een schakelaar voor betaalnummers. Daarbovenop
 beperkt de [fraudebescherming](firewall.md#fraudebescherming) het aantal gelijktijdige uitgaande gesprekken en
 stuurt waarschuwingen.
 

@@ -62,6 +62,13 @@ Dit zijn persoonlijke instellingen. De medewerker zet ze in het [gebruikersporta
 met [sneltoetscodes](feature-codes.md) op de telefoon: `*72<nummer>` schakelt alles door, `*73` stopt, `*76` zet
 niet storen aan of uit. Beheerders zien en wijzigen dezelfde instellingen in het formulier van het toestel.
 
+"Alles doorschakelen" en niet storen gelden overal waar het toestel gebeld wordt: direct, via een IVR-toets (ook als
+het tegelijk met andere bestemmingen overgaat), in een belgroep, in een wachtrij en in een storingsdienst. Bij zo'n
+gedeeld gesprek gaat dan de doorschakelbestemming over in plaats van het toestel. Doorschakelen naar voicemail, een
+IVR, een wachtrij of een vergadering zou het gesprek weghalen bij de anderen die tegelijk overgaan; daar telt het
+toestel dan gewoon als niet beschikbaar. Doorschakelen bij geen gehoor en bij bezet geldt alleen voor gesprekken
+direct naar het toestel. Doorschakelen via het menu van de telefoon zelf (Yealink "Forward") wordt ook gevolgd.
+
 ## Een toestel verwijderen
 
 De prullenbak verwijdert het toestel en de voicemailbox. Gekoppelde telefoons werken zonder account door tot je ze

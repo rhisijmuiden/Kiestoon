@@ -165,7 +165,7 @@ func (s *Server) firstRun(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if err := s.Auth.ChangePassword(ctx, sess.User, a.Password, req.Password); err != nil {
 		if errors.Is(err, auth.ErrWeakPassword) {
-			writeErr(w, http.StatusBadRequest, "weak_password")
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 			return
 		}
 		writeErr(w, http.StatusInternalServerError, "internal")

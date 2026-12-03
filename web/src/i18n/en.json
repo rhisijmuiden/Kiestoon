@@ -205,7 +205,9 @@
     "oauth_invalid_client": "Unknown client: add the connector again.",
     "oauth_invalid_redirect_uri": "Unknown return address: add the connector again.",
     "oauth_invalid_request": "Invalid sign-in request.",
-    "oauth_unsupported_response_type": "Invalid sign-in request."
+    "oauth_unsupported_response_type": "Invalid sign-in request.",
+    "password_required": "Fill in a password or use Generate password.",
+    "email_needed": "Fill in an e-mail address to send the link to."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -2224,10 +2226,27 @@
     "noExtension": "No extension",
     "newPassword": "New password",
     "newPasswordHint": "Leave empty to keep the current password.",
-    "passwordHint": "At least 12 characters. Leave empty for accounts that only use single sign-on.",
+    "passwordHint": "At least 12 characters, or use Generate password.",
     "enabledHint": "A disabled account cannot sign in.",
     "resetMfa": "Reset MFA",
-    "resetMfaConfirm": "Reset two-factor authentication for {{name}}? They set it up again at the next sign-in."
+    "resetMfaConfirm": "Reset two-factor authentication for {{name}}? They set it up again at the next sign-in.",
+    "addAdmin": "New administrator",
+    "create": "Create account",
+    "created": "Account {{username}} is ready. Give these sign-in details to the person; the password is not shown again after you close this.",
+    "createdSso": "Account {{username}} is ready. It signs in with single sign-on.",
+    "createdHint": "Tip: share the password through a different channel than the username.",
+    "signInAt": "Sign in at",
+    "usernameHint": "Letters, digits and . _ @ + - ; an e-mail address works too.",
+    "passwordShort": "{{n}} of at least {{min}} characters.",
+    "passwordOk": "{{n}} characters, long enough.",
+    "generatePassword": "Generate password",
+    "signInTitle": "Sign-in",
+    "signInPassword": "Set a password",
+    "signInInvite": "E-mail a link",
+    "signInSso": "Single sign-on only",
+    "signInInviteText": "After creating the account, Kiestoon e-mails a link (valid for 72 hours) to set a password. If no mail server is set up, you get the link to pass on yourself.",
+    "signInSsoText": "The account has no usable password and signs in through your identity provider only. The e-mail address or username links it on the first sign-in.",
+    "adminMfa": "Administrators set up two-factor authentication (MFA) at their first sign-in."
   },
   "sso": {
     "title": "Single sign-on",

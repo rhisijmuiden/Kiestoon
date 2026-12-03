@@ -209,7 +209,8 @@ func (u *Upload) walk(fn func(name string, size int64, r io.Reader) error) error
 		if i > maxEntries {
 			return ErrTooLarge
 		}
-		if h.Typeflag != tar.TypeReg && h.Typeflag != tar.TypeRegA {
+		// The reader reports the old TypeRegA as TypeReg.
+		if h.Typeflag != tar.TypeReg {
 			continue
 		}
 		if err := fn(cleanName(h.Name), h.Size, tr); err != nil {

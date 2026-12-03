@@ -325,14 +325,6 @@ func (s *Server) portalSIP(w http.ResponseWriter, r *http.Request) {
 		"password": e.SIPSecret, "srtp": e.SRTP})
 }
 
-func splitHost(hostport string) (string, string, error) {
-	u, err := url.Parse("//" + hostport)
-	if err != nil {
-		return "", "", err
-	}
-	return u.Hostname(), u.Port(), nil
-}
-
 // ---- queues and groups ------------------------------------------------------
 
 func (s *Server) portalQueues(w http.ResponseWriter, r *http.Request) {

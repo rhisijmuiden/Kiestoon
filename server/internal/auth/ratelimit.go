@@ -42,10 +42,19 @@ func (l *Limiter) Blocked(key string) bool {
 	return len(l.prune(key)) >= l.max
 }
 
+// sweepAt is the number of keys above which Fail drops every key whose attempts have expired, so
+// requests from very many addresses (IPv6) cannot grow the map without end.
+const sweepAt = 10000
+
 // Fail records a failed attempt.
 func (l *Limiter) Fail(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if len(l.entries) >= sweepAt {
+		for k := range l.entries {
+			l.prune(k)
+		}
+	}
 	l.entries[key] = append(l.prune(key), l.now())
 }
 

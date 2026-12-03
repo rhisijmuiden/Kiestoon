@@ -27,7 +27,7 @@ func TestWallScreenOwnAddress(t *testing.T) {
 
 	// Open access: the own address works; bad addresses and duplicates are refused.
 	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "Bad Slug!", "access": "open"}, 400)
-	sc = mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "open"}, 200)
+	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "open"}, 200)
 	if code, d := anon.do("GET", "/api/wall/receptie", nil); code != 200 || d["screen"].(map[string]any)["name"] != "Receptie TV" {
 		t.Fatalf("open slug: %d %v", code, d)
 	}
@@ -52,7 +52,8 @@ func TestWallScreenOwnAddress(t *testing.T) {
 
 	// Pin: needs a pin, the tv swaps the pin for the key and sends that along.
 	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "pin"}, 400)
-	sc = mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "pin", "pin": "4321"}, 200)
+	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "pin", "pin": "4321"}, 400)
+	sc = mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "pin", "pin": "432198"}, 200)
 	if sc["hasPin"] != true || sc["pin"] != nil {
 		t.Fatalf("pin stored: %v", sc)
 	}
@@ -62,7 +63,7 @@ func TestWallScreenOwnAddress(t *testing.T) {
 	if code, _ := anon.do("POST", "/api/wall/receptie/pin", map[string]string{"pin": "0000"}); code != 401 {
 		t.Fatalf("wrong pin: %d", code)
 	}
-	_, k := anon.do("POST", "/api/wall/receptie/pin", map[string]string{"pin": "4321"})
+	_, k := anon.do("POST", "/api/wall/receptie/pin", map[string]string{"pin": "432198"})
 	if k["key"] != sc["key"] {
 		t.Fatalf("pin key: %v", k)
 	}

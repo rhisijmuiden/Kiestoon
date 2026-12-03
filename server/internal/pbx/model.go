@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 )
 
 // ErrNotFound is returned when a row does not exist.
@@ -324,6 +326,9 @@ func uniqueErr(err error, field string) error {
 
 // ---- trunks -----------------------------------------------------------------
 
+// TrunkSecretName is the purpose of a sealed trunk password.
+const TrunkSecretName = "trunks.secret"
+
 const trunkCols = `id, name, provider, auth_mode, host, port, transport, username, auth_username, secret, from_domain,
 	from_user, match_ips, did_source, codecs, max_channels, caller_id, srtp, enabled, t38`
 
@@ -336,6 +341,7 @@ func scanTrunk(row interface{ Scan(...any) error }) (*Trunk, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
+	t.Secret = secrets.Open(TrunkSecretName, t.Secret)
 	t.SRTP, t.Enabled, t.SecretSet, t.T38 = srtp == 1, en == 1, t.Secret != "", t38 == 1
 	return &t, err
 }
@@ -402,7 +408,7 @@ func (r *Repo) SaveTrunk(ctx context.Context, t *Trunk) error {
 	if err := validateTrunk(t); err != nil {
 		return err
 	}
-	args := []any{t.Name, t.Provider, t.AuthMode, t.Host, t.Port, t.Transport, t.Username, t.AuthUsername, t.Secret,
+	args := []any{t.Name, t.Provider, t.AuthMode, t.Host, t.Port, t.Transport, t.Username, t.AuthUsername, secrets.Seal(TrunkSecretName, t.Secret),
 		t.FromDomain, t.FromUser, t.MatchIPs, t.DIDSource, t.Codecs, t.MaxChannels, t.CallerID, b2i(t.SRTP), b2i(t.Enabled), b2i(t.T38)}
 	if t.ID == 0 {
 		res, err := r.DB.ExecContext(ctx, `INSERT INTO trunks(name, provider, auth_mode, host, port, transport, username,

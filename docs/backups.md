@@ -20,7 +20,7 @@ Under **Backups › Add location** choose the protocol:
 | --- | --- |
 | **FTP** | Plain FTP sends the password unencrypted. The backup itself is always encrypted. |
 | **FTPS** | FTP over TLS. **Implicit TLS** is usually port 990; off means explicit TLS (AUTH TLS) on port 21. |
-| **SFTP** | Over SSH, with a password or an **SSH private key** (OpenSSH, without passphrase). |
+| **SFTP** | Over SSH, with a password or an **SSH private key** (OpenSSH, without passphrase). Kiestoon remembers the server's host key the first time and then only connects to a server with that key; the fingerprint is shown at the location. After a reinstall of the server, click **Forget host key**. |
 | **SCP** | Uses the same SSH connection as SFTP. |
 | **S3** | Amazon S3, MinIO, Wasabi, Ceph, DigitalOcean, Scaleway, Hetzner, Cloudflare R2 or any other S3-compatible storage. The bucket must exist. |
 | **WebDAV** | Nextcloud, ownCloud, SharePoint (NTLM) or another WebDAV server. For Nextcloud, use an app password. |

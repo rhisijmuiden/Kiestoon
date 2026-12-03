@@ -14,6 +14,11 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	reCallbackNumber = regexp.MustCompile(`^\+?[0-9]{6,20}$`)
+)
+
 // Queue callback: see asterisk/supervise.go for the dialplan side. The portal keeps the list,
 // puts a placeholder call in the queue for every scheduled callback and, when an agent answers
 // the placeholder, moves the agent's channel to the dialplan that calls the caller back.
@@ -60,7 +65,7 @@ func (s *Server) addCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	num := strings.TrimSpace(req.Number)
-	if !regexp.MustCompile(`^\+?[0-9]{6,20}$`).MatchString(num) {
+	if !reCallbackNumber.MatchString(num) {
 		writeErr(w, http.StatusBadRequest, "invalid_number")
 		return
 	}

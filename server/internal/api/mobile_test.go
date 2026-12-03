@@ -68,13 +68,15 @@ func TestMobileApp(t *testing.T) {
 	mustDo(t, c, "PUT", "/api/mobile/settings", map[string]any{"enabled": true, "relayURL": ""}, 200)
 	mustDo(t, app, "POST", "/api/portal/mobile/register", map[string]any{"appId": "A1", "platform": "blackberry", "token": "x"}, 400)
 	r1 := mustDo(t, app, "POST", "/api/portal/mobile/register", reg, 200)
-	secret := r1["secret"].(string)
+	if r1["secret"] == nil {
+		t.Fatalf("no secret: %v", r1)
+	}
 	// Registering again keeps the device.
 	r2 := mustDo(t, app, "POST", "/api/portal/mobile/register", reg, 200)
 	if r2["id"] != r1["id"] {
 		t.Fatalf("re-register made a new device: %v %v", r1, r2)
 	}
-	secret = r2["secret"].(string)
+	secret := r2["secret"].(string)
 
 	// The token is not stored, only the sealed handle.
 	var handle string

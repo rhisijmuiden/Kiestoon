@@ -37,6 +37,7 @@
     "status": "Status"
   },
   "errors": {
+    "mcp_unverified_client": "Only an administrator can connect an app that is not a known AI assistant.",
     "bad_request": "Something in the form is not right.",
     "invalid_username": "Use 2 to 64 characters: letters, digits and . _ @ + - (no spaces).",
     "too_long": "This is too long.",
@@ -88,6 +89,7 @@
     "sso_disabled": "This sign-in method is turned off.",
     "sso_failed": "Single sign-on failed. Try again or sign in with your password.",
     "sso_no_account": "There is no Kiestoon account for you yet. Ask your administrator to create one.",
+    "sso_link_admin": "Your account is an administrator account. It is only linked to single sign-on when the identity provider makes you an administrator too (through a group in the role mapping). Sign in with your password, or ask another administrator.",
     "sso_no_role": "Your account has no role in Kiestoon. Ask your administrator to add you to the right group.",
     "sso_state": "The sign-in took too long or was opened in another tab. Try again.",
     "sso_unknown": "This sign-in method does not exist.",
@@ -194,11 +196,21 @@
     "phoneweb_off": "One-click sign-in to phones is switched off on this server (KIESTOON_PHONEWEB_LISTEN=off).",
     "phone_never_seen": "Kiestoon does not know this phone's address yet. It learns it when the phone fetches its configuration.",
     "phone_unreachable": "The phone's web interface does not answer. Check that the phone is on and connected to the network.",
+    "phone_not_registered": "This phone is not registered right now. Kiestoon only opens a phone it can see registered, so it knows the address really belongs to the phone.",
+    "phone_address_mismatch": "The phone asked for its configuration from another address than the one it is registered from. Kiestoon does not open it, as the address may not belong to the phone. Restart the phone and try again.",
     "too_many": "Too many different ringtones in use (at most 10), or the maximum of own ringtones is reached.",
     "audio_too_long": "The ringtone is too long (at most 30 seconds).",
     "contact_in_use": "This external number is still used by an on-call team. Take it out of the team first.",
     "oncall_forward_off": "Forwarding to this on-call team is switched off.",
-    "oncall_forward_denied": "You may not forward to this on-call team."
+    "oncall_forward_denied": "You may not forward to this on-call team.",
+    "mcp_disabled": "The MCP server is switched off.",
+    "mcp_users_not_allowed": "Users may not connect AI assistants on this phone system.",
+    "oauth_invalid_client": "Unknown client: add the connector again.",
+    "oauth_invalid_redirect_uri": "Unknown return address: add the connector again.",
+    "oauth_invalid_request": "Invalid sign-in request.",
+    "oauth_unsupported_response_type": "Invalid sign-in request.",
+    "password_required": "Fill in a password or use Generate password.",
+    "email_needed": "Fill in an e-mail address to send the link to."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -318,7 +330,9 @@
     "onCall": "On-call",
     "myOnCall": "My on-call shifts",
     "logs": "Logs",
-    "import": "Import"
+    "import": "Import",
+    "mcp": "MCP server",
+    "myAssistants": "AI assistants"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -618,7 +632,10 @@
     "defaultEngine": "engine",
     "stability": "stability",
     "speed": "speed",
-    "numbers": "phone numbers"
+    "numbers": "phone numbers",
+    "scopes": "scopes",
+    "allowedIps": "allowed addresses",
+    "days": "validity"
   },
   "extensions": {
     "title": "Extensions",
@@ -1282,6 +1299,10 @@
     "host": "Host",
     "port": "Port",
     "ftpWarn": "Plain FTP sends the password unencrypted. The backup itself is always encrypted.",
+    "hostKey": "Trusted SSH host key",
+    "hostKeyNone": "Not known yet: it is learned at the next connection.",
+    "hostKeyHint": "Kiestoon only connects when the server shows this key, so nobody in between can pick up the password. Compare it with ssh-keygen -lf on the server.",
+    "hostKeyForget": "Forget host key",
     "scpHint": "SCP uses the same SSH connection as SFTP.",
     "implicitTls": "Implicit TLS",
     "implicitTlsHint": "Usually port 990. Off: explicit TLS (AUTH TLS) on port 21.",
@@ -2290,10 +2311,27 @@
     "noExtension": "No extension",
     "newPassword": "New password",
     "newPasswordHint": "Leave empty to keep the current password.",
-    "passwordHint": "At least 12 characters. Leave empty for accounts that only use single sign-on.",
+    "passwordHint": "At least 12 characters, or use Generate password.",
     "enabledHint": "A disabled account cannot sign in.",
     "resetMfa": "Reset MFA",
-    "resetMfaConfirm": "Reset two-factor authentication for {{name}}? They set it up again at the next sign-in."
+    "resetMfaConfirm": "Reset two-factor authentication for {{name}}? They set it up again at the next sign-in.",
+    "addAdmin": "New administrator",
+    "create": "Create account",
+    "created": "Account {{username}} is ready. Give these sign-in details to the person; the password is not shown again after you close this.",
+    "createdSso": "Account {{username}} is ready. It signs in with single sign-on.",
+    "createdHint": "Tip: share the password through a different channel than the username.",
+    "signInAt": "Sign in at",
+    "usernameHint": "Letters, digits and . _ @ + - ; an e-mail address works too.",
+    "passwordShort": "{{n}} of at least {{min}} characters.",
+    "passwordOk": "{{n}} characters, long enough.",
+    "generatePassword": "Generate password",
+    "signInTitle": "Sign-in",
+    "signInPassword": "Set a password",
+    "signInInvite": "E-mail a link",
+    "signInSso": "Single sign-on only",
+    "signInInviteText": "After creating the account, Kiestoon e-mails a link (valid for 72 hours) to set a password. If no mail server is set up, you get the link to pass on yourself.",
+    "signInSsoText": "The account has no usable password and signs in through your identity provider only. The e-mail address or username links it on the first sign-in.",
+    "adminMfa": "Administrators set up two-factor authentication (MFA) at their first sign-in."
   },
   "sso": {
     "title": "Single sign-on",
@@ -2389,6 +2427,11 @@
     "action": "What it does",
     "journey": "Call journey",
     "journeyDays": "Keep call journeys (days)",
+    "retention": "Retention",
+    "cdrDays": "Keep call history (days)",
+    "cdrDaysHint": "0 keeps it forever; otherwise 30 to 3650. Call history holds personal data: mind the GDPR (AVG).",
+    "auditDays": "Keep audit log (days)",
+    "auditDaysHint": "0 keeps it forever; otherwise at least 90.",
     "journeyDaysHint": "How long the step-by-step journey of each call (IVR choices, queue waits, who answered) is kept for the call history. 0 records no journeys; mind the GDPR (AVG) retention rules."
   },
   "codes": {
@@ -4013,7 +4056,8 @@
     "sharedNote": "Change it under Provisioning settings.",
     "uniqueNote": "New password: the phone gets it on its next check.",
     "audit": "Viewing a password is written to the audit log.",
-    "confirmNew": "Make a new password for this phone? It gets the new one on its next check."
+    "confirmNew": "Make a new password for this phone? It gets the new one on its next check.",
+    "openWeb": "Open web interface ({{ip}})"
   },
   "crm": {
     "general": "For all CRMs",
@@ -4847,7 +4891,7 @@
       "link": "The address is switched off; only the long secret link works."
     },
     "pin": "Pin code",
-    "pinHint": "4 to 10 digits.",
+    "pinHint": "6 to 10 digits.",
     "pinKept": "A pin code is set. Type a new one to change it.",
     "yourAddress": "Address for the tv",
     "networks": "Only from these networks",
@@ -5192,5 +5236,344 @@
     "resyncRounds_other": "{{count}} phones are fetching their configuration, {{rounds}} times (once per own ringtone, 45 seconds apart).",
     "resyncOffline_one": "{{count}} phone is offline and gets it when it comes back.",
     "resyncOffline_other": "{{count}} phones are offline and get it when they come back."
+  },
+  "mcp": {
+    "title": "MCP server",
+    "subtitle": "Let AI assistants such as Claude work with your phone system safely: look things up, report and, if you allow it, change things.",
+    "mineTitle": "AI assistants",
+    "mineSubtitle": "Connect an AI assistant such as Claude to your own phone: your calls, voicemail, forwarding and click-to-call.",
+    "active": "Active",
+    "off": "Off",
+    "switchOn": "Switch on",
+    "switchOff": "Switch off",
+    "offText": "The MCP server is switched off. Switch it on to connect AI assistants.",
+    "offUser": "Your administrator has not switched on AI assistants (yet).",
+    "usersOff": "Your administrator does not allow users to connect AI assistants.",
+    "tabs": {
+      "overview": "Overview",
+      "connections": "Connections",
+      "tools": "Tools & scopes",
+      "activity": "Activity",
+      "connect": "Connect"
+    },
+    "newConnection": "New connection",
+    "stats": {
+      "connections": "Connections",
+      "connectionsSub": "{{oauth}} OAuth · {{tokens}} tokens",
+      "calls": "Tool calls (24 h)",
+      "changes": "Changes and actions (24 h)",
+      "denied": "Denied (24 h)",
+      "deniedSub": "out of scope, wrong token or address"
+    },
+    "activeConnections": "Active connections",
+    "viewAll": "View all",
+    "client": "Client",
+    "userRole": "User / role",
+    "scopes": "Scopes",
+    "lastUsed": "Last used",
+    "never": "never",
+    "callsToday": "{{count}} calls in 24 h",
+    "revoke": "Revoke",
+    "confirmRevoke": "Revoke {{name}}? The assistant loses access immediately.",
+    "noConnections": "No connections yet",
+    "noConnectionsText": "Add a connection from Claude (claude.ai or Claude Desktop) or create a token for Claude Code.",
+    "serverAddress": "Server address",
+    "transport": "Transport",
+    "protocol": "Protocol",
+    "signIn": "Sign-in",
+    "signInValue": "OAuth 2.1 + tokens",
+    "reachable": "Reachable from the internet",
+    "reachableYes": "Yes, via HTTPS",
+    "reachableNo": "Not yet: only on your network",
+    "policy": "Policy",
+    "policyItems": {
+      "defaultReadOnly": [
+        "New connections read-only by default",
+        "Changes and actions must be switched on per connection."
+      ],
+      "confirmWrites": [
+        "Changes as a proposal first",
+        "The assistant shows what will change; it is saved only after your yes."
+      ],
+      "maskNumbers": [
+        "Mask phone numbers",
+        "Hides the middle digits of numbers in call history and voicemail for the AI."
+      ],
+      "shareMedia": [
+        "Share voicemail and recordings",
+        "Off: the assistant cannot read voicemail, recordings or their transcripts."
+      ],
+      "anthropicOnly": [
+        "OAuth only from Anthropic addresses",
+        "For claude.ai and Claude Desktop connectors: other addresses are refused (your own network keeps working)."
+      ],
+      "allowUsers": [
+        "Users may connect their own phone",
+        "Employees without admin rights can connect an assistant to their own extension."
+      ]
+    },
+    "kind": {
+      "read": "Read",
+      "act": "Actions",
+      "write": "Change"
+    },
+    "scope": {
+      "pbx_read": [
+        "View PBX",
+        "Extensions, ring groups, queues, IVR, time conditions, trunks and their status."
+      ],
+      "calls_read": [
+        "Calls and statistics",
+        "Call history, call journeys, live queues, wallboard figures, call quality."
+      ],
+      "phones_read": [
+        "Phones and provisioning",
+        "Desk phones, firmware, registration, last seen."
+      ],
+      "media_read": [
+        "Voicemail and recordings",
+        "Messages and recordings with transcript and AI summary. Sensitive."
+      ],
+      "calls_act": [
+        "Start and steer calls",
+        "Click-to-call, do not disturb, forwarding, queue login and pause, night mode."
+      ],
+      "pbx_write": [
+        "Change configuration",
+        "Create, change or delete extensions, groups, queues, IVR, routes; link phones."
+      ],
+      "system_write": [
+        "System and maintenance",
+        "Backups (no restore), check for updates, push config to phones, audit log."
+      ]
+    },
+    "mediaOff": "Switched off in the policy",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Claude Code – my laptop",
+      "role": "Rights",
+      "roleHint": "The connection never gets more rights than you have.",
+      "expires": "Valid for",
+      "days": "{{count}} days",
+      "allowedIps": "Allowed from (optional)",
+      "allowedIpsHint": "Addresses or networks, one per line, for example 192.168.10.0/24. Empty: everywhere.",
+      "scopes": "Scopes",
+      "never": "Never via MCP: manage users and tokens, restore a backup, install updates, read passwords or API keys.",
+      "create": "Create token",
+      "oauthNote": "Claude on claude.ai and Claude Desktop connect themselves via OAuth: see Connect. A token here is for Claude Code and other clients."
+    },
+    "tokenOnce": "Copy the token now: it is shown only once.",
+    "token": "Token",
+    "command": "Command for Claude Code",
+    "tools": {
+      "intro": "Every tool belongs to a scope. Switch off tools you never want an assistant to use, whatever its scopes.",
+      "minRole": "From role",
+      "enabled": "Enabled"
+    },
+    "activity": {
+      "search": "Search tool, user or client…",
+      "all": "All",
+      "read": "Read",
+      "change": "Changes & actions",
+      "denied": "Denied",
+      "export": "Export (CSV)",
+      "time": "Time",
+      "user": "User",
+      "tool": "Tool",
+      "input": "Input (redacted)",
+      "result": "Result",
+      "status": "Status",
+      "empty": "No tool calls yet",
+      "note": "Every call is kept 90 days. Passwords and tokens are never logged; changes are also in the audit log under the user's name.",
+      "st": {
+        "ok": "OK",
+        "proposal": "Proposal",
+        "denied": "Denied",
+        "error": "Error"
+      }
+    },
+    "connect": {
+      "claudeAi": "claude.ai & Claude Desktop",
+      "claudeAiSub": "Custom connector, sign in with your Kiestoon account",
+      "step1": "Open Settings → Connectors → Add custom connector.",
+      "step2": "Paste this address:",
+      "step3": "Sign in to Kiestoon (with MFA or passkey) and choose what Claude may do.",
+      "step4": "Done. The connection appears under Connections.",
+      "internetWarn": "claude.ai connects from the cloud: Kiestoon must be reachable via HTTPS with its own domain (Internet mode).",
+      "code": "Claude Code",
+      "codeSub": "One command, with a token",
+      "codeText": "Create a token under Connections first. Then in your terminal:",
+      "codeLan": "Also works on your local network, without internet mode.",
+      "other": "Other MCP clients",
+      "otherSub": "JSON configuration, for example n8n, Cursor or your own agent",
+      "copyCommand": "Copy command",
+      "copyJson": "Copy JSON",
+      "copied": "Copied",
+      "try": "Try for example",
+      "examples": [
+        "How many calls did we miss yesterday and why?",
+        "Create an extension for Lisa, number 214, and link the Yealink T54W",
+        "Which trunk had the worst call quality this week?",
+        "Turn on night mode until 8:00 tomorrow",
+        "Call 020 123 4567 from my phone",
+        "Make a weekly report of the customer service queue"
+      ]
+    },
+    "consent": {
+      "title": "{{client}} wants to connect to Kiestoon",
+      "signedInAs": "Signed in as",
+      "via": "Goes back to",
+      "may": "{{client}} may",
+      "valid": "Valid for",
+      "note": "You can revoke this at any time in Kiestoon. The assistant never sees passwords or API keys, and changes are shown to you as a proposal first.",
+      "deny": "Deny",
+      "allow": "Allow",
+      "invalid": "This sign-in request is invalid or has expired. Remove the connector in your AI assistant and add it again.",
+      "redirecting": "Going back to {{client}}…",
+      "unverifiedTitle": "Unverified app.",
+      "unverified": "\"{{client}}\" is the name the app gave itself; it is not a known AI assistant and sends you back to {{host}}. Only allow it when you set it up yourself.",
+      "unverifiedConfirm": "I set up this app myself and trust {{host}}.",
+      "unverifiedAdminOnly": "Only an administrator can connect an unverified app.",
+      "pick": "Choose at least one scope."
+    }
+  },
+  "dhcp": {
+    "tab": "DHCP setup",
+    "cardLink": "How to set DHCP option 66 on your router",
+    "title": "Hand out the provisioning address with DHCP",
+    "intro": "With a DHCP option, a new or reset phone finds Kiestoon by itself as soon as it is plugged in. Tick which phones are in your network, then follow the steps for your router or DHCP server. The values already hold the address and password of this server.",
+    "provOff": "Provisioning is switched off. Switch it on under Provisioning settings on the Phones tab, or phones get no configuration.",
+    "hasPoly": "Poly phones in this network",
+    "hasPolyHint": "Adds option 160, which Poly VVX and Edge E check before option 66.",
+    "hasGigaset": "Gigaset DECT base in this network",
+    "hasGigasetHint": "Adds option 114, which the Gigaset N670 and N870 prefer over option 66.",
+    "onlySnom": "Only Snom phones in this network",
+    "onlySnomHint": "Snom needs its own address in option 66. With Snom and other brands mixed, give the Snom phones their own network or set the address on the phone.",
+    "option": "Option",
+    "optionFor": "Used by",
+    "value": "Value",
+    "typeText": "Type: text (string)",
+    "valueFor": "Value for option {{code}}",
+    "why66": "Yealink, Grandstream, Fanvil, Htek, Akuvox, Cisco 8800 (3PCC) and Poly. The standard option for provisioning.",
+    "why66Snom": "Snom D7xx and D8xx. The phone fills in {model} itself.",
+    "why160": "Poly VVX and Edge E (checked before option 66).",
+    "why114": "Gigaset N670 / N870 IP PRO base station.",
+    "pickTitle": "Your router or DHCP server",
+    "subnet": "Your phone network",
+    "subnetHint": "The network (subnet) the phones are in, for example 192.168.10.0/24. The commands use it.",
+    "checkTitle": "Check that it works",
+    "check": [
+      "Restart a phone that has never been set up, or reset it to factory settings. A phone that was set up before keeps its old provisioning address.",
+      "Within a minute the phone appears on the **Phones** tab under **Waiting for an extension**, with its brand and model. Choose an extension and click **Link**.",
+      "Nothing shows up? Check on the phone (its status or network menu) that it received option 66, and look in **Logs** whether it asked Kiestoon for a file. A phone in another network needs a route to this server on port 8080.",
+      "DHCP options only arrive with a new lease: restart the phone or unplug its network cable for a moment after changing the router."
+    ],
+    "security": "The address contains the provisioning password, and DHCP gives it to every device in the network. Best practice: put the phones in their own network (voice VLAN) and set the option only there.",
+    "docs": "Open this guide in the manual",
+    "gw": {
+      "mikrotik": {
+        "intro": "For MikroTik routers with RouterOS 7 (hEX, RB5009, CCR, CHR). The single quotes inside the value matter: `'...'` makes RouterOS send it as text.",
+        "steps": [
+          "Open **WinBox** or the web interface (WebFig) and click **New Terminal**. SSH works too.",
+          "Fill in your phone network on the right ({subnet}). List the networks with `/ip dhcp-server network print`.",
+          "Copy the commands and paste them in the terminal. They create option {codes}, put it in the option set **kiestoon** and give that set to your phone network.",
+          "Check under **IP › DHCP Server › Options** that the options are there, and under **Networks** that your network has **DHCP Option Set** **kiestoon**."
+        ],
+        "notes": [
+          "By hand in WinBox: **IP › DHCP Server › Options › +**, name `kiestoon-66`, code `66`, value the address between single quotes, for example `'http://…/prov/'`. Then **Option Sets › +** and choose the set on the network.",
+          "Several DHCP networks? Repeat the last command for each network with phones."
+        ]
+      },
+      "windows": {
+        "intro": "For the DHCP role on Windows Server 2016, 2019, 2022 and 2025. Option 66 is built in; options 160 and 114 must be defined once.",
+        "steps": [
+          "Open **DHCP** (Server Manager › Tools › DHCP) and expand your server › **IPv4**.",
+          "Only for option 160 or 114: right-click **IPv4 › Set Predefined Options… › Add…**. Name `Provisioning URL`, data type **String**, code `160` (or `114`). Click **OK**.",
+          "Open the scope of your phone network › **Scope Options**, right-click › **Configure Options…**.",
+          "Tick **066 Boot Server Host Name** and paste the value of option 66 under **String value**. Do the same for the other options and click **OK**.",
+          "Or all at once: fill in your phone network on the right and run the commands in PowerShell as administrator. `-ScopeId` is the network address of the scope ({net})."
+        ],
+        "notes": [
+          "**Server Options** instead of **Scope Options** gives the option to every scope on this server.",
+          "DHCP failover between two servers? Define options 160 and 114 on both servers."
+        ]
+      },
+      "unifi": {
+        "intro": "For UniFi gateways (Cloud Gateway, Dream Machine, UXG, USG) in the UniFi Network application.",
+        "steps": [
+          "Open **UniFi Network › Settings › Networks** and click the network of your phones (for example **Default**, or your voice VLAN).",
+          "Go to the **DHCP** part. Open **DHCP Service Management** or **Show options**; in older versions switch **Advanced** to **Manual** first.",
+          "Fill in **TFTP Server** (that is option 66) with the value of option 66.",
+          "For option 160 or 114: add a custom DHCP option with code `160` (or `114`), type **Text**, and the value.",
+          "Click **Apply Changes**. Phones get the option with their next lease."
+        ],
+        "notes": [
+          "Does the TFTP Server field refuse the full address? Add option 66 as a custom DHCP option with type **Text** instead."
+        ]
+      },
+      "pfsense": {
+        "intro": "For pfSense CE and pfSense Plus.",
+        "steps": [
+          "Go to **Services › DHCP Server** and pick the interface of your phones (for example **LAN**).",
+          "Under **Other DHCP Options**, click **Display Advanced** next to **TFTP Server** and fill in the value of option 66.",
+          "For option 160 or 114: under **Additional BOOTP/DHCP Options** click **Display Advanced** and **Add Option**: number `160` (or `114`), type **Text**, value as shown.",
+          "Click **Save**. pfSense restarts the DHCP service."
+        ],
+        "notes": [
+          "Choose type **Text**, not **String**: with String you must add the quotes yourself.",
+          "With the Kea DHCP backend (System › Advanced › Networking) some versions do not offer additional options. The TFTP Server field still works, and Poly phones also read option 66."
+        ]
+      },
+      "opnsense": {
+        "intro": "OPNsense has three DHCP services. Recent installs use Dnsmasq, older ones ISC DHCP or Kea. Use the one that hands out addresses in your network.",
+        "steps": [
+          "**Dnsmasq** (Services › Dnsmasq DNS & DHCP › **DHCP options**): click **+**, type **Set**, option **tftp-server-name [66]**, the interface of your phones and the value of option 66. For 160 or 114, choose that number in the **Option** list.",
+          "**ISC DHCPv4** (Services › ISC DHCPv4 › your interface): fill in **TFTP server** with the value of option 66. Under **Additional Options** add number `160` (or `114`), type **Text**, with its value.",
+          "**Kea DHCPv4** (Services › Kea DHCP › Kea DHCPv4 › **Subnets**): edit your subnet and fill in **TFTP server** with the value of option 66.",
+          "Click **Save** and then **Apply**."
+        ]
+      },
+      "fortigate": {
+        "intro": "For FortiGate firewalls with FortiOS 7.",
+        "steps": [
+          "In the GUI: **Network › Interfaces**, edit the interface (or VLAN) of your phones.",
+          "Under **DHCP Server**, open **Advanced** and click **Create New** under **Additional DHCP Options**.",
+          "Option code `66`, type **String**, value as shown. Repeat for {codes} and click **OK**.",
+          "Or in the CLI: run the commands on the right. Replace `<id>` with the number of the DHCP server of your phone network (`show system dhcp server`)."
+        ],
+        "notes": [
+          "The **TFTP server** field of the DHCP server takes a host name only, not a full address. Use the additional option."
+        ]
+      },
+      "draytek": {
+        "intro": "For DrayTek Vigor routers (2865, 2927, 3910 and others).",
+        "steps": [
+          "Go to **LAN › General Setup** and click **Details Page** of the LAN (or VLAN) of your phones.",
+          "Under **DHCP Server Option**, tick **Enable**, choose option number `66`, data type **ASCII Character** and paste the value.",
+          "Click **Add**, repeat for {codes}, then click **OK**."
+        ]
+      },
+      "fritzbox": {
+        "intro": "A FRITZ!Box cannot send its own DHCP options, so option 66 cannot be set on it. Choose one of these ways:",
+        "steps": [
+          "**Another DHCP server**: switch off the DHCP server of the FRITZ!Box (**Home Network › Network › Network Settings › IPv4 Settings**, untick **Enable DHCP server**) and let another device hand out addresses, such as a Pi-hole, a Windows server or a managed switch. Then follow the guide for that device.",
+          "**Phones in their own network**: put the phones behind a small router that can send options (a MikroTik hEX, for example) and follow its guide.",
+          "**Without DHCP**: enter the provisioning address in the phone's web interface (*Auto provisioning* or *Setting server*), or use **Zero-touch** so new phones find Kiestoon through the vendor's service."
+        ]
+      },
+      "linux": {
+        "intro": "For a DHCP server on Linux: dnsmasq (also inside Pi-hole and OpenWrt), ISC dhcpd or Kea.",
+        "steps": [
+          "Fill in your phone network on the right; the dhcpd example uses it.",
+          "**dnsmasq / Pi-hole**: put the lines in `/etc/dnsmasq.d/kiestoon.conf` and restart (`systemctl restart dnsmasq`, or `pihole reloaddns`).",
+          "**OpenWrt**: run the uci commands over SSH, or add the options in LuCI under **Network › Interfaces › LAN › DHCP Server › Advanced Settings › DHCP-Options** as `66,<address>`.",
+          "**ISC dhcpd**: put the `option … code` lines at the top of `dhcpd.conf` and the rest in your subnet, then `systemctl restart isc-dhcp-server`.",
+          "**Kea**: merge `option-def` and `option-data` into the `Dhcp4` (or subnet) part of `kea-dhcp4.conf` and restart Kea."
+        ],
+        "notes": [
+          "Pi-hole v6 reads `/etc/dnsmasq.d` only with **misc.etc_dnsmasq_d** switched on. Or add the lines under **Settings › All settings › misc.dnsmasq_lines**."
+        ]
+      }
+    }
   }
 }

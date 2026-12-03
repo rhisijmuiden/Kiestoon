@@ -126,9 +126,8 @@ func (s *Server) hotdeskAGI(ctx context.Context, action, caller, remote, number,
 // hotdeskSet logs ext in on p (nil: out), and has p and any desk the extension leaves fetch their
 // configuration. registeredAs is the extension the phone uses now.
 func (s *Server) hotdeskSet(ctx context.Context, p *pbx.Phone, ext *int64, action, registeredAs string) string {
-	others := []int64{}
-	var err error
-	if others, err = s.PBX.SetHotdesk(ctx, p.ID, ext); err != nil {
+	others, err := s.PBX.SetHotdesk(ctx, p.ID, ext)
+	if err != nil {
 		return hdFailed
 	}
 	store.Audit(ctx, s.DB, 0, action, fmt.Sprintf("%s ext=%s", p.MAC, s.extNumber(ctx, ext)), "")

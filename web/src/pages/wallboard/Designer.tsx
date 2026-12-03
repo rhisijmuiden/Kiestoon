@@ -760,7 +760,7 @@ function AccessPanel({ s, set, settings, address, onNewKey }: { s: WallScreen; s
         </Field>
         {s.access === 'pin' && (
           <Field label={t('wallDesign.pin')} hint={s.hasPin ? t('wallDesign.pinKept') : t('wallDesign.pinHint')}>
-            <input name="pin" inputMode="numeric" autoComplete="off" className={`${small} !w-40 font-mono tracking-[0.3em]`} value={s.pin ?? ''} maxLength={10} placeholder={s.hasPin ? '••••' : ''}
+            <input name="pin" inputMode="numeric" autoComplete="off" className={`${small} !w-40 font-mono tracking-[0.3em]`} value={s.pin ?? ''} minLength={6} maxLength={10} placeholder={s.hasPin ? '••••' : ''}
               onChange={(e) => set({ pin: e.target.value.replace(/\D/g, '') })} />
           </Field>
         )}

@@ -2311,6 +2311,11 @@
     "action": "Wat het doet",
     "journey": "Gespreksverloop",
     "journeyDays": "Gespreksverloop bewaren (dagen)",
+    "retention": "Bewaartermijn",
+    "cdrDays": "Gespreksgeschiedenis bewaren (dagen)",
+    "cdrDaysHint": "0 bewaart alles; anders 30 tot 3650. Gespreksgegevens zijn persoonsgegevens: let op de AVG.",
+    "auditDays": "Auditlog bewaren (dagen)",
+    "auditDaysHint": "0 bewaart alles; anders minimaal 90.",
     "journeyDaysHint": "Hoe lang het stap-voor-stap verloop van elk gesprek (keuzes in het keuzemenu, wachttijd in de wachtrij, wie opnam) bewaard blijft voor het gesprekslog. 0 registreert geen verloop; let op de bewaarregels van de AVG."
   },
   "codes": {

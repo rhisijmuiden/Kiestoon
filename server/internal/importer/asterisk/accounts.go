@@ -83,7 +83,6 @@ type device struct {
 // accounts reads the phones and trunks of pjsip.conf, pjsip_wizard.conf, sip.conf and users.conf.
 type accounts struct {
 	devices []*device
-	notes   []importer.Note
 }
 
 func (a *accounts) byName(n string) *device {

@@ -321,7 +321,7 @@ export type FraudSettings = {
   premiumPrefixes: string[]; blockedCountries: string[]; maxOutbound: number; alertEmail: string; alertOutboundPerHour: number
   alertInternationalPerHour: number; blockOnAlert: boolean
 }
-export type FeatureSettings = { parkingSlots: number; parkingTimeout: number; recordingDays: number; recordingBeep: boolean; journeyDays: number; fraud: FraudSettings }
+export type FeatureSettings = { parkingSlots: number; parkingTimeout: number; recordingDays: number; recordingBeep: boolean; journeyDays: number; cdrDays: number; auditDays: number; fraud: FraudSettings }
 export type FeatureCode = { code: string; key: string }
 
 export type Recording = {

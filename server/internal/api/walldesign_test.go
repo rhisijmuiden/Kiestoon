@@ -27,7 +27,7 @@ func TestWallScreenOwnAddress(t *testing.T) {
 
 	// Open access: the own address works; bad addresses and duplicates are refused.
 	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "Bad Slug!", "access": "open"}, 400)
-	sc = mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "open"}, 200)
+	mustDo(t, c, "PUT", fmt.Sprintf("/api/wallboard/screens/%v", id), map[string]any{"name": "Receptie TV", "slug": "receptie", "access": "open"}, 200)
 	if code, d := anon.do("GET", "/api/wall/receptie", nil); code != 200 || d["screen"].(map[string]any)["name"] != "Receptie TV" {
 		t.Fatalf("open slug: %d %v", code, d)
 	}

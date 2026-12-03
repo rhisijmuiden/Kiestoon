@@ -16,6 +16,12 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	reProvServer = regexp.MustCompile(`^[A-Za-z0-9.:\[\]-]{1,255}$`)
+	reNTPServer  = regexp.MustCompile(`^[A-Za-z0-9.-]{1,255}$`)
+)
+
 // SettingsKey is the settings row with Settings as JSON.
 const SettingsKey = "provisioning"
 
@@ -122,10 +128,10 @@ func (s *Settings) Validate() error {
 	if len(s.AdminPassword) < 8 || strings.ContainsAny(s.AdminPassword, "\n\r\"<>&") {
 		return fmt.Errorf("adminPassword")
 	}
-	if s.Server != "" && !regexp.MustCompile(`^[A-Za-z0-9.:\[\]-]{1,255}$`).MatchString(s.Server) {
+	if s.Server != "" && !reProvServer.MatchString(s.Server) {
 		return fmt.Errorf("server")
 	}
-	if s.NTPServer == "" || !regexp.MustCompile(`^[A-Za-z0-9.-]{1,255}$`).MatchString(s.NTPServer) {
+	if s.NTPServer == "" || !reNTPServer.MatchString(s.NTPServer) {
 		return fmt.Errorf("ntpServer")
 	}
 	if s.Language != "en" && s.Language != "nl" && s.Language != LangSystem {

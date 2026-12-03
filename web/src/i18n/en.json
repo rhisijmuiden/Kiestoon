@@ -2311,6 +2311,11 @@
     "action": "What it does",
     "journey": "Call journey",
     "journeyDays": "Keep call journeys (days)",
+    "retention": "Retention",
+    "cdrDays": "Keep call history (days)",
+    "cdrDaysHint": "0 keeps it forever; otherwise 30 to 3650. Call history holds personal data: mind the GDPR (AVG).",
+    "auditDays": "Keep audit log (days)",
+    "auditDaysHint": "0 keeps it forever; otherwise at least 90.",
     "journeyDaysHint": "How long the step-by-step journey of each call (IVR choices, queue waits, who answered) is kept for the call history. 0 records no journeys; mind the GDPR (AVG) retention rules."
   },
   "codes": {

@@ -24,6 +24,11 @@ import (
 	"time"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	reBucket = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
+)
+
 // Target is a remote backup location.
 type Target struct {
 	ID           int64  `json:"id"`
@@ -179,7 +184,7 @@ func (t *Target) validateObject() error {
 		}
 		// bucket/prefix: the bucket name rules of S3.
 		bucket, _, _ := strings.Cut(strings.Trim(t.Path, "/"), "/")
-		if !regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`).MatchString(bucket) || !rePath.MatchString(t.Path) {
+		if !reBucket.MatchString(bucket) || !rePath.MatchString(t.Path) {
 			return errors.New("path")
 		}
 	case "webdav":

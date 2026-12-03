@@ -160,8 +160,6 @@ type resolver struct {
 	memo    map[string]*importer.Target
 	busy    map[string]bool
 	skipped map[string]bool
-	groups  int
-	times   int
 	menus   int
 }
 

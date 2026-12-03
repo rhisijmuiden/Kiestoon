@@ -48,7 +48,7 @@ func (s *Server) elevenRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) h
 
 func (s *Server) secretBox() *secrets.Box {
 	s.el.once.Do(func() {
-		s.el.box = &secrets.Box{Path: filepath.Join(s.Cfg.DataDir, "secrets", "secrets.key")}
+		s.el.box = &secrets.Box{Path: SecretsKeyPath(s.Cfg.DataDir)}
 	})
 	return s.el.box
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 	"github.com/rhisijmuiden/kiestoon/server/internal/provision"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
@@ -112,7 +113,7 @@ func (s *Server) mailSaveSettings(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, err.Error())
 		return
 	}
-	if err := store.SetJSON(r.Context(), s.DB, mail.SettingsKey, m); err != nil {
+	if err := mail.Save(r.Context(), s.DB, m); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
@@ -382,9 +383,14 @@ func scanTarget(row interface{ Scan(...any) error }) (*backup.Target, error) {
 	}
 	_ = json.Unmarshal([]byte(extra), &t.Extra)
 	t.ImplicitTLS, t.Enabled = tls == 1, en == 1
+	t.Password = secrets.Open("backup_targets.password", t.Password)
+	t.PrivateKey = secrets.Open("backup_targets.private_key", t.PrivateKey)
+	t.RepoPassword = secrets.Open("backup_targets.repo_password", t.RepoPassword)
 	if t.Kind == "onedrive" {
 		t.OneDrive = &backup.OneDrive{}
 		_ = json.Unmarshal([]byte(od), t.OneDrive)
+		t.OneDrive.ClientSecret = secrets.Open("backup_targets.onedrive.client_secret", t.OneDrive.ClientSecret)
+		t.OneDrive.RefreshToken = secrets.Open("backup_targets.onedrive.refresh_token", t.OneDrive.RefreshToken)
 	}
 	return &t, nil
 }
@@ -432,6 +438,8 @@ func oneDriveJSON(t backup.Target) string {
 	}
 	o := *t.OneDrive
 	o.AccessToken, o.Expiry = "", time.Time{}
+	o.ClientSecret = secrets.Seal("backup_targets.onedrive.client_secret", o.ClientSecret)
+	o.RefreshToken = secrets.Seal("backup_targets.onedrive.refresh_token", o.RefreshToken)
 	b, _ := json.Marshal(o)
 	return string(b)
 }
@@ -507,7 +515,9 @@ func (s *Server) backupSaveTarget(w http.ResponseWriter, r *http.Request) {
 		}
 		cancel()
 	}
-	args := []any{t.Name, t.Kind, t.Host, t.Port, t.Username, t.Password, t.PrivateKey, t.Path, b2i(t.ImplicitTLS), t.RepoPassword, b2i(t.Enabled), oneDriveJSON(t), extraJSON(t)}
+	args := []any{t.Name, t.Kind, t.Host, t.Port, t.Username, secrets.Seal("backup_targets.password", t.Password),
+		secrets.Seal("backup_targets.private_key", t.PrivateKey), t.Path, b2i(t.ImplicitTLS),
+		secrets.Seal("backup_targets.repo_password", t.RepoPassword), b2i(t.Enabled), oneDriveJSON(t), extraJSON(t)}
 	if t.ID == 0 {
 		res, err := s.DB.ExecContext(r.Context(), `INSERT INTO backup_targets(name, kind, host, port, username, password, private_key,
 			path, implicit_tls, repo_password, enabled, onedrive, extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, args...)
@@ -840,7 +850,7 @@ func (s *Server) provSaveSettings(w http.ResponseWriter, r *http.Request) {
 		fieldErr(w, err.Error())
 		return
 	}
-	if err := store.SetJSON(r.Context(), s.DB, provision.SettingsKey, p); err != nil {
+	if err := provision.Save(r.Context(), s.DB, p); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}

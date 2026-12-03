@@ -22,6 +22,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/helper"
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 	"github.com/rhisijmuiden/kiestoon/server/internal/version"
 	"github.com/rhisijmuiden/kiestoon/server/internal/web"
@@ -82,7 +83,12 @@ func serve(log *slog.Logger) error {
 	}
 	defer db.Close()
 
+	// Passwords, keys and tokens are stored sealed with the key in <data>/secrets.
+	secrets.SetDefault(&secrets.Box{Path: api.SecretsKeyPath(cfg.DataDir)})
 	srv := api.New(cfg, db, log)
+	if err := srv.SealStoredSecrets(ctx); err != nil {
+		log.Warn("seal stored secrets", "err", err)
+	}
 	if err := srv.EnsureInitialAdmin(ctx); err != nil {
 		log.Warn("first administrator", "err", err)
 	}

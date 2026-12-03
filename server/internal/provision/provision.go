@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
@@ -73,6 +74,8 @@ func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 	if err := store.GetJSON(ctx, db, SettingsKey, &s); err != nil {
 		return s, err
 	}
+	s.Password = secrets.Open("provisioning.password", s.Password)
+	s.AdminPassword = secrets.Open("provisioning.admin_password", s.AdminPassword)
 	if st, err := pbx.LoadSettings(ctx, db); err == nil {
 		s.systemLanguage = st.Language
 	}
@@ -89,11 +92,18 @@ func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 		if s.AdminPassword == "" {
 			s.AdminPassword = pbx.GenerateSecret(12)
 		}
-		if err := store.SetJSON(ctx, db, SettingsKey, s); err != nil {
+		if err := Save(ctx, db, s); err != nil {
 			return s, err
 		}
 	}
 	return s, nil
+}
+
+// Save stores the settings with the provisioning and admin passwords sealed.
+func Save(ctx context.Context, db *sql.DB, s Settings) error {
+	s.Password = secrets.Seal("provisioning.password", s.Password)
+	s.AdminPassword = secrets.Seal("provisioning.admin_password", s.AdminPassword)
+	return store.SetJSON(ctx, db, SettingsKey, s)
 }
 
 var reSafe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)

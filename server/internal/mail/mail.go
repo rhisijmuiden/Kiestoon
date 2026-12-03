@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
@@ -70,7 +71,18 @@ type Settings struct {
 func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 	s := Settings{Port: 587, Security: "starttls", Auth: "password", FromName: "Kiestoon"}
 	err := store.GetJSON(ctx, db, SettingsKey, &s)
+	s.Password = secrets.Open("mail.password", s.Password)
+	s.ClientSecret = secrets.Open("mail.client_secret", s.ClientSecret)
+	s.RefreshToken = secrets.Open("mail.refresh_token", s.RefreshToken)
 	return s, err
+}
+
+// Save stores the settings with the password, client secret and refresh token sealed.
+func Save(ctx context.Context, db *sql.DB, s Settings) error {
+	s.Password = secrets.Seal("mail.password", s.Password)
+	s.ClientSecret = secrets.Seal("mail.client_secret", s.ClientSecret)
+	s.RefreshToken = secrets.Seal("mail.refresh_token", s.RefreshToken)
+	return store.SetJSON(ctx, db, SettingsKey, s)
 }
 
 // Public returns a copy without secrets, for the UI.

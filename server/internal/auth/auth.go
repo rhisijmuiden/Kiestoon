@@ -10,12 +10,15 @@ import (
 	"encoding/base32"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 )
 
 // SessionTTL is how long a session stays valid without logging in again.
@@ -157,6 +160,9 @@ func (s *Service) CreateUser(ctx context.Context, username, displayName, passwor
 const userCols = `id, username, display_name, role, totp_enabled, language, theme, totp_secret, password_hash, email, extension_id,
 	sso_provider, enabled, last_login_at, created_at`
 
+// TOTPSecretName binds a sealed TOTP secret to its account.
+func TOTPSecretName(id int64) string { return fmt.Sprintf("users.totp_secret:%d", id) }
+
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u := &User{}
 	var totp, enabled int
@@ -166,6 +172,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		return nil, err
 	}
 	u.TOTPEnabled, u.Enabled = totp == 1, enabled == 1
+	u.totpSecret = secrets.Open(TOTPSecretName(u.ID), u.totpSecret)
 	if ext.Valid {
 		u.ExtensionID = &ext.Int64
 	}
@@ -344,7 +351,8 @@ func (s *Service) BeginTOTPEnrollment(ctx context.Context, u *User) (secret, url
 	if err != nil {
 		return "", "", err
 	}
-	if _, err := s.DB.ExecContext(ctx, `UPDATE users SET totp_secret = ? WHERE id = ? AND totp_enabled = 0`, key.Secret(), u.ID); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `UPDATE users SET totp_secret = ? WHERE id = ? AND totp_enabled = 0`,
+		secrets.Seal(TOTPSecretName(u.ID), key.Secret()), u.ID); err != nil {
 		return "", "", err
 	}
 	return key.Secret(), key.URL(), nil

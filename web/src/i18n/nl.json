@@ -4763,7 +4763,7 @@
       "link": "Het adres staat uit; alleen de lange geheime link werkt."
     },
     "pin": "Pincode",
-    "pinHint": "4 tot 10 cijfers.",
+    "pinHint": "6 tot 10 cijfers.",
     "pinKept": "Er is een pincode ingesteld. Typ een nieuwe om hem te wijzigen.",
     "yourAddress": "Adres voor de tv",
     "networks": "Alleen vanaf deze netwerken",

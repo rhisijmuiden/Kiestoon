@@ -297,11 +297,19 @@ func (s *Service) SessionFromToken(ctx context.Context, token string) (*Session,
 	return sess, nil
 }
 
-// MarkMFAPassed records that the session completed the second factor.
-func (s *Service) MarkMFAPassed(ctx context.Context, sess *Session) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE sessions SET mfa_passed = 1 WHERE token_hash = ?`, sess.tokenHash)
+// MarkMFAPassed records that the session completed the second factor. The session gets a new
+// token at the same time, so a token somebody saw before the second factor (a shared computer, a
+// planted cookie) is worth nothing afterwards. It returns the new raw token for the cookie.
+func (s *Service) MarkMFAPassed(ctx context.Context, sess *Session) (string, error) {
+	token := randomToken(32)
+	th := hashToken(token)
+	_, err := s.DB.ExecContext(ctx, `UPDATE sessions SET mfa_passed = 1, token_hash = ? WHERE token_hash = ?`, th, sess.tokenHash)
+	if err != nil {
+		return "", err
+	}
 	sess.MFAPassed = true
-	return err
+	sess.tokenHash = th
+	return token, nil
 }
 
 // RequireMFA takes a skipped second factor back: the session must pass MFA before it continues.

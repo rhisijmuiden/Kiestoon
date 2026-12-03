@@ -4763,7 +4763,7 @@
       "link": "The address is switched off; only the long secret link works."
     },
     "pin": "Pin code",
-    "pinHint": "4 to 10 digits.",
+    "pinHint": "6 to 10 digits.",
     "pinKept": "A pin code is set. Type a new one to change it.",
     "yourAddress": "Address for the tv",
     "networks": "Only from these networks",

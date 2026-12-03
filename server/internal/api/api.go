@@ -62,6 +62,11 @@ type Server struct {
 	SAMLFlow *sso.SAMLFlow
 	// loginLimit counts failed password and MFA attempts per IP.
 	loginLimit *auth.Limiter
+	// accountLimit counts failed passwords per user name, mfaLimit failed codes per user.
+	accountLimit *auth.Limiter
+	mfaLimit     *auth.Limiter
+	// wallPinLimit counts wrong pin codes per wallboard screen.
+	wallPinLimit *auth.Limiter
 	// provLimit counts failed provisioning requests per IP.
 	provLimit *auth.Limiter
 	// provUnknown counts requests for phones that are not configured, per IP. With the shared
@@ -114,26 +119,31 @@ type Server struct {
 // New wires up a server.
 func New(cfg config.Config, db *sql.DB, log *slog.Logger) *Server {
 	s := &Server{
-		Cfg:         cfg,
-		DB:          db,
-		Auth:        auth.New(db),
-		Updates:     updates.NewChecker(cfg.Repo, cfg.DataDir),
-		Log:         log,
-		PBX:         &pbx.Repo{DB: db},
-		CDR:         &cdr.Store{DB: db},
-		Mail:        &mail.Service{DB: db, QueueDir: mail.QueueDir(cfg.DataDir)},
-		Helper:      &helper.Client{Socket: cfg.HelperSocket},
-		Spool:       &media.Spool{Dir: cfg.SpoolDir()},
-		SSO:         &sso.Store{DB: db},
-		SSOFlow:     sso.NewFlow(),
-		SAMLFlow:    sso.NewSAMLFlow(),
-		loginLimit:  auth.NewLimiter(5, 10*time.Minute),
-		provLimit:   auth.NewLimiter(20, 10*time.Minute),
-		provUnknown: auth.NewLimiter(100, 10*time.Minute),
-		started:     time.Now(),
-		hooks:       &webhookQueue{},
-		Firmware:    &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
-		LangPacks:   &langpack.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "langpacks")},
+		Cfg:        cfg,
+		DB:         db,
+		Auth:       auth.New(db),
+		Updates:    updates.NewChecker(cfg.Repo, cfg.DataDir),
+		Log:        log,
+		PBX:        &pbx.Repo{DB: db},
+		CDR:        &cdr.Store{DB: db},
+		Mail:       &mail.Service{DB: db, QueueDir: mail.QueueDir(cfg.DataDir)},
+		Helper:     &helper.Client{Socket: cfg.HelperSocket},
+		Spool:      &media.Spool{Dir: cfg.SpoolDir()},
+		SSO:        &sso.Store{DB: db},
+		SSOFlow:    sso.NewFlow(),
+		SAMLFlow:   sso.NewSAMLFlow(),
+		loginLimit: auth.NewLimiter(5, 10*time.Minute),
+		// Per account, so guessing from many addresses is limited too. Higher than per address,
+		// so somebody else cannot lock a user out with a few tries.
+		accountLimit: auth.NewLimiter(20, 15*time.Minute),
+		mfaLimit:     auth.NewLimiter(10, 15*time.Minute),
+		wallPinLimit: auth.NewLimiter(30, time.Hour),
+		provLimit:    auth.NewLimiter(20, 10*time.Minute),
+		provUnknown:  auth.NewLimiter(100, 10*time.Minute),
+		started:      time.Now(),
+		hooks:        &webhookQueue{},
+		Firmware:     &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
+		LangPacks:    &langpack.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "langpacks")},
 	}
 	if cfg.PhoneWebListen != "" && cfg.PhoneWebListen != "off" {
 		s.PhoneWeb = phoneweb.New(log)
@@ -458,6 +468,16 @@ func (s *Server) setCookieTTL(w http.ResponseWriter, r *http.Request, token stri
 	})
 }
 
+// setSessionCookie sets the cookie for a session that got a new token, with the lifetime of its
+// kind of session.
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, sess *auth.Session, token string) {
+	if sess.Method == auth.MethodDesktop {
+		s.setCookieTTL(w, r, token, auth.DesktopTTL)
+		return
+	}
+	s.setCookie(w, r, token)
+}
+
 func (s *Server) clearCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", HttpOnly: true, Secure: s.secure(r), SameSite: http.SameSiteStrictMode, MaxAge: -1})
 }
@@ -473,15 +493,30 @@ func (s *Server) setupNeeded(ctx context.Context) (bool, error) {
 	return n == 0, err
 }
 
+// setupTokenOK checks the one-time setup token. Without a token file nothing is accepted: a
+// fresh installation always gets a generated administrator (EnsureInitialAdmin, again at every
+// start while there are no users), so an open setup form would only help an outsider.
+func (s *Server) setupTokenOK(token string) bool {
+	want, err := os.ReadFile(SetupTokenPath(s.Cfg.DataDir))
+	if err != nil {
+		return false
+	}
+	w := strings.TrimSpace(string(want))
+	return w != "" && subtle.ConstantTimeCompare([]byte(w), []byte(strings.TrimSpace(token))) == 1
+}
+
+// accountKey and userKey are the limiter keys for one account.
+func accountKey(username string) string { return "u:" + strings.ToLower(strings.TrimSpace(username)) }
+func userKey(id int64) string           { return fmt.Sprintf("id:%d", id) }
+
 func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) {
 	needed, err := s.setupNeeded(r.Context())
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
-	_, statErr := os.Stat(SetupTokenPath(s.Cfg.DataDir))
 	_, initial := LoadInitialAdmin(s.Cfg.DataDir)
-	writeJSON(w, http.StatusOK, map[string]any{"setupRequired": needed, "tokenRequired": needed && statErr == nil, "initialAdmin": initial})
+	writeJSON(w, http.StatusOK, map[string]any{"setupRequired": needed, "tokenRequired": needed, "initialAdmin": initial})
 }
 
 type setupReq struct {
@@ -513,12 +548,10 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "setup_done")
 		return
 	}
-	if want, err := os.ReadFile(SetupTokenPath(s.Cfg.DataDir)); err == nil {
-		if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(string(want))), []byte(strings.TrimSpace(req.Token))) != 1 {
-			s.loginLimit.Fail(ip)
-			writeErr(w, http.StatusForbidden, "invalid_setup_token")
-			return
-		}
+	if !s.setupTokenOK(req.Token) {
+		s.loginLimit.Fail(ip)
+		writeErr(w, http.StatusForbidden, "invalid_setup_token")
+		return
 	}
 	u, err := s.Auth.CreateUser(r.Context(), req.Username, req.DisplayName, req.Password, "superadmin", req.Language)
 	if errors.Is(err, auth.ErrWeakPassword) {
@@ -563,9 +596,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
+	account := accountKey(req.Username)
+	if s.accountLimit.Blocked(account) {
+		s.Log.Warn("login refused: too many failed attempts for this account", "ip", ip)
+		store.Audit(r.Context(), s.DB, 0, "login.account_limited", req.Username, ip)
+		writeErr(w, http.StatusTooManyRequests, "too_many_attempts")
+		return
+	}
 	u, err := s.Auth.CheckPassword(r.Context(), req.Username, req.Password)
 	if err != nil {
 		s.loginLimit.Fail(ip)
+		s.accountLimit.Fail(account)
 		s.Log.Warn("login failed", "ip", ip)
 		store.Audit(r.Context(), s.DB, 0, "login.failed", req.Username, ip)
 		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
@@ -585,6 +626,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
+	s.accountLimit.Reset(account)
 	if !mfaRequired {
 		s.loginLimit.Reset(ip)
 		if trustedNet {
@@ -615,18 +657,26 @@ func (s *Server) verifyMFA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess := sessionFrom(r)
+	if s.mfaLimit.Blocked(userKey(sess.User.ID)) {
+		writeErr(w, http.StatusTooManyRequests, "too_many_attempts")
+		return
+	}
 	if err := s.Auth.VerifySecondFactor(r.Context(), sess.User, req.Code); err != nil {
 		s.loginLimit.Fail(ip)
+		s.mfaLimit.Fail(userKey(sess.User.ID))
 		s.Log.Warn("mfa failed", "ip", ip)
 		store.Audit(r.Context(), s.DB, sess.User.ID, "mfa.failed", "", ip)
 		writeErr(w, http.StatusUnauthorized, "invalid_code")
 		return
 	}
-	if err := s.Auth.MarkMFAPassed(r.Context(), sess); err != nil {
+	token, err := s.Auth.MarkMFAPassed(r.Context(), sess)
+	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
+	s.setSessionCookie(w, r, sess, token)
 	s.loginLimit.Reset(ip)
+	s.mfaLimit.Reset(userKey(sess.User.ID))
 	store.Audit(r.Context(), s.DB, sess.User.ID, "login.success", "mfa", ip)
 	writeJSON(w, http.StatusOK, s.meBody(r, sess.User, true))
 }
@@ -704,7 +754,9 @@ func (s *Server) mfaConfirm(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_code")
 		return
 	}
-	_ = s.Auth.MarkMFAPassed(r.Context(), sess)
+	if token, err := s.Auth.MarkMFAPassed(r.Context(), sess); err == nil {
+		s.setSessionCookie(w, r, sess, token)
+	}
 	store.Audit(r.Context(), s.DB, sess.User.ID, "mfa.enabled", "totp", clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]any{"recoveryCodes": codes})
 }

@@ -223,7 +223,7 @@ function SwapForm({ view, stretch, me, users, now, onClose, onSaved }: {
 }) {
   const { t, i18n } = useTranslation()
   const team = view.team
-  const people = [...new Set([...team.members, team.leadUser, team.backupUser])].filter((id) => id && id !== me)
+  const people = [...new Set([...team.members, team.leadUser, team.backupUser])].filter((id) => id > 0 && id !== me) // external numbers have no portal to accept
   const startDefault = new Date(Math.max(new Date(stretch.start).getTime(), now.getTime()))
   const [kind, setKind] = useState<'handover' | 'swap'>('handover')
   const [whole, setWhole] = useState(true)

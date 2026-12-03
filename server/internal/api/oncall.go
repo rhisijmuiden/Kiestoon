@@ -29,6 +29,15 @@ func (s *Server) onCallRoutes(mux *http.ServeMux, admin, full func(http.HandlerF
 	mux.Handle("POST /api/oncall/teams/{id}/shifts", admin(s.onCallAddShift))
 	mux.Handle("GET /api/oncall/engineers", admin(s.onCallEngineers))
 	mux.Handle("PUT /api/oncall/engineers/{id}/mobile", admin(s.onCallSetMobile))
+	mux.Handle("GET /api/oncall/contacts", admin(s.onCallContacts))
+	mux.Handle("POST /api/oncall/contacts", admin(s.onCallContactSave))
+	mux.Handle("PUT /api/oncall/contacts/{id}", admin(s.onCallContactSave))
+	mux.Handle("DELETE /api/oncall/contacts/{id}", admin(s.onCallContactDelete))
+	mux.Handle("POST /api/oncall/contacts/{id}/test", admin(s.onCallContactTest))
+	mux.Handle("GET /api/oncall/teams/{id}/forwards", admin(s.onCallForwards))
+	mux.Handle("DELETE /api/oncall/teams/{id}/forwards", admin(s.onCallStopForwards))
+	mux.Handle("DELETE /api/oncall/teams/{id}/forwards/{ext}", admin(s.onCallStopForwards))
+	mux.Handle("PUT /api/oncall/teams/{id}/forwarding", admin(s.onCallSetForwarding))
 
 	mux.Handle("GET /api/portal/oncall", full(s.portalOnCall))
 	mux.Handle("PUT /api/portal/oncall/mobile", full(s.portalOnCallMobile))
@@ -48,14 +57,19 @@ type ocUser struct {
 	Mobile    string `json:"mobile"`
 	Extension string `json:"extension"`
 	Email     bool   `json:"email"`
+	// External is an external number (negative id): Numbers ring together or one after another.
+	External bool     `json:"external,omitempty"`
+	Numbers  []string `json:"numbers,omitempty"`
+	RingMode string   `json:"ringMode,omitempty"`
 }
 
 func ocUsers(m map[int64]pbx.Engineer, withMobile bool) []ocUser {
 	out := []ocUser{}
 	for _, e := range m {
-		u := ocUser{ID: e.ID, Name: e.Name, Extension: e.Extension, Email: e.Email != ""}
+		u := ocUser{ID: e.ID, Name: e.Name, Extension: e.Extension, Email: e.Email != "", External: e.External}
 		if withMobile {
 			u.Mobile = e.Mobile
+			u.Numbers, u.RingMode = e.Numbers, e.RingMode
 		}
 		out = append(out, u)
 	}
@@ -91,7 +105,172 @@ func (s *Server) onCallSave(w http.ResponseWriter, r *http.Request) {
 		s.saveErr(w, err)
 		return
 	}
+	if t.ForwardBlocked {
+		// Forwarding is off: phones that forward to the team stop doing so.
+		if n, err := s.PBX.StopOnCallForwards(r.Context(), &t, 0); err == nil && n > 0 {
+			s.audit(r, "oncall.forwards_stopped", fmt.Sprintf("%s %d", t.Number, n))
+			s.States.Invalidate()
+		}
+	}
 	s.saved(w, r, "oncall", t.Number, t)
+}
+
+// ---- external numbers ----
+
+func (s *Server) onCallContacts(w http.ResponseWriter, r *http.Request) {
+	list, err := s.PBX.OnCallContacts(r.Context())
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) onCallContactSave(w http.ResponseWriter, r *http.Request) {
+	var c pbx.OnCallContact
+	if err := decode(r, &c); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	c.ID = pathID(r)
+	if c.ID != 0 {
+		if _, err := s.PBX.OnCallContact(r.Context(), c.ID); err != nil {
+			s.saveErr(w, err)
+			return
+		}
+	}
+	if err := s.PBX.SaveOnCallContact(r.Context(), &c); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	s.saved(w, r, "oncall_contact", c.Name, c)
+}
+
+func (s *Server) onCallContactDelete(w http.ResponseWriter, r *http.Request) {
+	c, err := s.PBX.OnCallContact(r.Context(), pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	if err := s.PBX.DeleteOnCallContact(r.Context(), c.ID); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	s.audit(r, "oncall_contact.delete", c.Name)
+	s.Ast.Changed()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// onCallContactTest calls the numbers of an external number: who answers hears the alert prompt
+// and presses 1, which marks the test as passed (KiestoonOcTest event).
+func (s *Server) onCallContactTest(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	c, err := s.PBX.OnCallContact(ctx, pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	if s.AMI == nil {
+		writeErr(w, http.StatusServiceUnavailable, "asterisk_unavailable")
+		return
+	}
+	if err := s.PBX.SetOnCallContactTest(ctx, c.ID, false); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	nums := c.Numbers
+	if c.RingMode == "sequential" {
+		nums = nums[:1]
+	}
+	for _, n := range nums {
+		err = s.AMI.OriginateApp(ctx, "Local/"+n.Number+"@kiestoon-external/n", "kiestoon-octest", "s",
+			"Kiestoon", 30*time.Second, fmt.Sprintf("KT_OCC=%d", c.ID))
+		if err != nil {
+			s.Log.Warn("oncall test call", "contact", c.Name, "err", err)
+			writeErr(w, http.StatusBadGateway, "call_failed")
+			return
+		}
+	}
+	s.audit(r, "oncall_contact.test", c.Name)
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// onCallTestResult stores the answer of a test call (1: confirmed).
+func (s *Server) onCallTestResult(id, value string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	n, err := strconv.ParseInt(id, 10, 64)
+	if err != nil || n <= 0 {
+		return
+	}
+	if err := s.PBX.SetOnCallContactTest(ctx, n, value == "1"); err != nil {
+		s.Log.Warn("oncall test result", "err", err)
+	}
+}
+
+// ---- forwarding to a team ----
+
+func (s *Server) onCallForwards(w http.ResponseWriter, r *http.Request) {
+	t, err := s.PBX.OnCallTeam(r.Context(), pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	list, err := s.PBX.OnCallForwards(r.Context(), t)
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) onCallStopForwards(w http.ResponseWriter, r *http.Request) {
+	t, err := s.PBX.OnCallTeam(r.Context(), pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	var ext int64
+	if v := r.PathValue("ext"); v != "" {
+		ext, _ = strconv.ParseInt(v, 10, 64)
+	}
+	n, err := s.PBX.StopOnCallForwards(r.Context(), t, ext)
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	s.audit(r, "oncall.forwards_stopped", fmt.Sprintf("%s %d", t.Number, n))
+	s.Ast.Changed()
+	s.States.Invalidate()
+	writeJSON(w, http.StatusOK, map[string]int{"stopped": n})
+}
+
+// onCallSetForwarding switches forwarding to a team on or off (the switch on the overview).
+func (s *Server) onCallSetForwarding(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Allowed bool `json:"allowed"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	t, err := s.PBX.OnCallTeam(r.Context(), pathID(r))
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	t.ForwardBlocked = !in.Allowed
+	if err := s.PBX.SaveOnCallTeam(r.Context(), s.plan(r.Context()), t); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	if t.ForwardBlocked {
+		_, _ = s.PBX.StopOnCallForwards(r.Context(), t, 0)
+	}
+	s.audit(r, "oncall.forwarding", fmt.Sprintf("%s %v", t.Number, in.Allowed))
+	s.Ast.Changed()
+	s.States.Invalidate()
+	writeJSON(w, http.StatusOK, t)
 }
 
 func (s *Server) onCallNewToken(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +322,7 @@ type ocView struct {
 }
 
 type ocWarning struct {
-	Kind   string    `json:"kind"` // gap, nomobile
+	Kind   string    `json:"kind"` // gap, nomobile, noemail
 	Line   int       `json:"line,omitempty"`
 	UserID int64     `json:"userId,omitempty"`
 	Start  time.Time `json:"start,omitzero"`
@@ -178,6 +357,10 @@ func (s *Server) onCallView(ctx context.Context, t *pbx.OnCallTeam, users map[in
 		seen[id] = true
 		if e, ok := users[id]; ok && e.Mobile == "" && (e.Extension == "" || !t.RingExtension) {
 			v.Warnings = append(v.Warnings, ocWarning{Kind: "nomobile", UserID: id})
+		}
+		if e, ok := users[id]; ok && e.External && e.Email == "" && t.Reminders && t.Mode != "free" {
+			// An external number without email gets no reminder or calendar link.
+			v.Warnings = append(v.Warnings, ocWarning{Kind: "noemail", UserID: id})
 		}
 	}
 	return v, nil
@@ -367,7 +550,8 @@ func (s *Server) portalOnCallRequest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	if in.To == me.ID || (!slices.Contains(t.Members, in.To) && t.LeadUser != in.To && t.BackupUser != in.To) {
+	if in.To == me.ID || in.To < 0 || (!slices.Contains(t.Members, in.To) && t.LeadUser != in.To && t.BackupUser != in.To) {
+		// An external number has no portal to accept a swap: an admin plans a take-over instead.
 		s.saveErr(w, &pbx.ValidationError{Code: "unknown_member", Field: "to"})
 		return
 	}
@@ -826,7 +1010,7 @@ func (s *Server) ocSend(ctx context.Context, to pbx.Engineer, subject, body stri
 		return
 	}
 	link := ""
-	if base, _ := store.GetSetting(ctx, s.DB, "public_url", ""); base != "" {
+	if base, _ := store.GetSetting(ctx, s.DB, "public_url", ""); base != "" && !to.External {
 		link = "\n\n" + strings.TrimRight(base, "/") + "/me/oncall"
 	}
 	if err := s.Mail.SendText(ctx, "oncall", to.Email, subject, body+link+"\n\n-- \nKiestoon\n"); err != nil && !errors.Is(err, context.Canceled) {

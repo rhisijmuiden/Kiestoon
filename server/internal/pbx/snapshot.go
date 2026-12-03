@@ -45,6 +45,9 @@ type Snapshot struct {
 	OnCall []OnCallLive
 	// ForwardTargets are the numbers of the forward keys on phones (*74<ext>*<number> toggles).
 	ForwardTargets []string
+	// OnCallForwardDenied are, per extension number, the forward values that point at an on-call
+	// team it may not forward to (the *74 feature code refuses them).
+	OnCallForwardDenied map[string][]string
 	// Now decides which year's holidays go into the dialplan (it is regenerated every night).
 	Now time.Time
 }
@@ -98,6 +101,9 @@ func (r *Repo) Snapshot(ctx context.Context) (*Snapshot, error) {
 		return nil, err
 	}
 	s.ForwardTargets = ForwardTargets(phones)
+	if s.OnCallForwardDenied, err = r.OnCallForwardDenied(ctx, s.Extensions, phones); err != nil {
+		return nil, err
+	}
 
 	if s.RingGroups, err = r.RingGroups(ctx); err != nil {
 		return nil, err

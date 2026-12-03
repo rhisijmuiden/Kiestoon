@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BellOff, CalendarClock, PhoneForwarded, Smartphone, X } from 'lucide-react'
+import { BellOff, CalendarClock, PhoneForwarded, Siren, Smartphone, X } from 'lucide-react'
 import { Select, Toggle, useApi } from '../../components/kit'
 import { IconButton } from '../../components/pbx'
 import { Alert, Button, Card, ErrorMessage, Input, PageHeader } from '../../components/ui'
@@ -85,9 +85,21 @@ export function MyPhone() {
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card className="flex flex-col gap-4">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><PhoneForwarded className="size-5 text-accent" aria-hidden />{t('portal.forwarding')}</h2>
+          {(me.data.onCallTargets ?? []).length > 0 && !f.forwardAlways && (
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <span className="flex items-center gap-2 text-sm text-ink-2"><Siren className="size-4 text-accent" aria-hidden />{t('portal.forwardOnCall')}</span>
+              <div className="flex flex-wrap gap-2">
+                {me.data.onCallTargets!.map((o) => (
+                  <Button key={o.id} variant="secondary" disabled={busy} onClick={() => save({ ...f, forwardAlways: o.code })}><PhoneForwarded className="size-4" aria-hidden /> {o.name}</Button>
+                ))}
+              </div>
+            </div>
+          )}
           {forwardCodeType(f.forwardAlways) ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 p-3">
-              <span className="text-sm">{t('portal.forwardByKey', { type: t(`dest.types.${forwardCodeType(f.forwardAlways)}`) })}</span>
+              <span className="text-sm">{(me.data.onCallTargets ?? []).find((o) => o.code === f.forwardAlways)
+                ? t('portal.forwardedToOnCall', { name: me.data.onCallTargets!.find((o) => o.code === f.forwardAlways)!.name })
+                : t('portal.forwardByKey', { type: t(`dest.types.${forwardCodeType(f.forwardAlways)}`) })}</span>
               <Button variant="secondary" onClick={() => save({ ...f, forwardAlways: '' })} disabled={busy}>{t('portal.forwardStop')}</Button>
             </div>
           ) : (

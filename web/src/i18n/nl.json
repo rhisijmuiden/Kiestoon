@@ -200,6 +200,9 @@
     "phone_address_mismatch": "De telefoon haalde zijn configuratie op vanaf een ander adres dan waarvandaan hij aangemeld is. Kiestoon opent hem niet, omdat het adres mogelijk niet bij de telefoon hoort. Herstart de telefoon en probeer het opnieuw.",
     "too_many": "Te veel verschillende beltonen in gebruik (maximaal 10), of het maximum aantal eigen beltonen is bereikt.",
     "audio_too_long": "De beltoon is te lang (maximaal 30 seconden).",
+    "contact_in_use": "Dit externe nummer wordt nog gebruikt door een storingsdienst. Haal het daar eerst uit.",
+    "oncall_forward_off": "Doorschakelen naar deze storingsdienst staat uit.",
+    "oncall_forward_denied": "Je mag niet naar deze storingsdienst doorschakelen.",
     "mcp_disabled": "De MCP-server staat uit.",
     "mcp_users_not_allowed": "Gebruikers mogen op deze centrale geen AI-assistenten koppelen.",
     "oauth_invalid_client": "Onbekende client: voeg de connector opnieuw toe.",
@@ -1548,7 +1551,7 @@
   },
   "onCall": {
     "title": "Storingsdienst",
-    "subtitle": "Wie wanneer storingsdienst heeft, hoe de centrale de dienstdoende engineer op zijn eigen mobiel belt en wat er gebeurt als die niet opneemt.",
+    "subtitle": "Wie wanneer storingsdienst heeft, hoe de centrale de dienstdoende engineer of het externe nummer belt en wat er gebeurt als niemand opneemt.",
     "team": "Storingsdienst",
     "add": "Nieuwe storingsdienst",
     "addHint": "Geef de dienst een naam en een intern nummer. Daarna stel je het rooster en de escalatie in.",
@@ -1559,7 +1562,8 @@
       "overview": "Overzicht",
       "schedule": "Rooster",
       "escalation": "Escalatie",
-      "changes": "Ruilingen en wijzigingen"
+      "changes": "Ruilingen en wijzigingen",
+      "external": "Externe nummers"
     },
     "disabled": "Deze storingsdienst staat uit: gesprekken gaan direct naar de bestemming na de laatste stap.",
     "nowOnDuty": "Nu dienst",
@@ -1575,7 +1579,8 @@
     "modeHint": {
       "weekly": "wekelijks wisselen, overdracht op {{day}} om {{time}}",
       "daily": "dagelijks wisselen, overdracht om {{time}}",
-      "manual": "alleen ingeplande diensten"
+      "manual": "alleen ingeplande diensten",
+      "free": "niet tijdgebonden: gaat alleen over bij doorschakelen, in deze volgorde"
     },
     "days": {
       "0": "maandag",
@@ -1614,19 +1619,21 @@
     "modes": {
       "weekly": "Wekelijks wisselen",
       "daily": "Dagelijks wisselen",
-      "manual": "Ingeplande diensten"
+      "manual": "Ingeplande diensten",
+      "free": "Niet tijdgebonden"
     },
     "modeExplain": {
       "weekly": "De engineers wisselen per week, in de volgorde van de lijst. Losse diensten verander je met ruilingen en overnames.",
       "daily": "De engineers wisselen per dag, in de volgorde van de lijst.",
-      "manual": "Geen vast rooster: plan elke dienst zelf in via Overzicht, Tijdelijke overname."
+      "manual": "Geen vast rooster: plan elke dienst zelf in via Overzicht, Tijdelijke overname.",
+      "free": "Geen rooster of tijden: de dienst gaat alleen over als er naartoe wordt doorgeschakeld, of als een inkomend nummer, IVR-keuze of tijdschema hiernaar wijst. De lijst is de belvolgorde."
     },
     "handoverDay": "Overdrachtsdag",
     "handoverTime": "Overdrachtstijd",
     "startDate": "Startdatum",
     "startDateHint": "De eerste engineer in de lijst heeft dienst vanaf de overdracht op of voor deze datum.",
     "members": "Engineers",
-    "membersHint": "In de volgorde van het rooster. Elke engineer wordt gebeld op het mobiele nummer uit zijn eigen profiel; klik op het nummer om het te wijzigen.",
+    "membersHint": "In de volgorde van het rooster. Collega's worden gebeld op het mobiele nummer uit hun eigen profiel (klik op het nummer om het te wijzigen), externe nummers op hun eigen nummers. Een dienst kan ook alleen uit externe nummers bestaan.",
     "addMember": "Engineer toevoegen",
     "mobile": "Mobiel nummer",
     "backupLabel": "Back-up (2e lijn)",
@@ -1669,7 +1676,7 @@
       "backup": "Back-up (2e lijn)",
       "lead": "Teamleider",
       "all": "Alle engineers tegelijk",
-      "user": "Een vaste persoon",
+      "user": "Een vaste persoon of extern nummer",
       "number": "Een telefoonnummer"
     },
     "seconds": "Seconden",
@@ -1716,7 +1723,85 @@
     "legendRotation": "Regulier rooster",
     "legendChange": "Ruil of overname (gaat voor het rooster)",
     "legendGap": "Gat in het rooster",
-    "legendNow": "Nu"
+    "legendNow": "Nu",
+    "legendExternal": "Extern nummer",
+    "warnNoEmail": "{{name}} is een extern nummer zonder e-mailadres: geen herinnering of agenda-link voor de diensten.",
+    "ringOrder": "Belvolgorde",
+    "ringOrderHint": "Wie er gebeld wordt als er een oproep binnenkomt: de eerste is de 1e lijn, de tweede de back-up (bij \"volgende in het rooster\"). De escalatie bepaalt hoe lang en of er meer tegelijk overgaan.",
+    "colleagues": "Collega's",
+    "ext": {
+      "badge": "Extern",
+      "noAccount": "Externe nummers hebben geen account. Ze kunnen niet zelf ruilen in het portaal; een beheerder plant een overname in vanuit Overzicht. Herinneringen en meldingen van gemiste oproepen gaan naar het e-mailadres, als je dat invult.",
+      "new": "Nieuw extern nummer",
+      "edit": "Extern nummer bewerken",
+      "modalHint": "Voor een monteur, onderaannemer, meldkamer of een vaste storingslijn zonder Kiestoon-account.",
+      "namePlaceholder": "Jansen Installatietechniek",
+      "description": "Omschrijving (optioneel)",
+      "descriptionPlaceholder": "Onderaannemer cv en loodgieterswerk",
+      "numbers": "Telefoonnummers",
+      "label": "Label",
+      "labels": {
+        "mobile": "Mobiel",
+        "office": "Kantoor",
+        "standby": "Achterwacht"
+      },
+      "number": "Nummer {{n}}",
+      "addNumber": "Nummer toevoegen",
+      "numbersHint": "Eén tot vijf nummers. Met 0 of met +31 werkt allebei. Ze worden gebeld via de uitgaande routes.",
+      "ringMode": "Bellen",
+      "together": "Alle nummers tegelijk",
+      "sequential": "Na elkaar",
+      "togetherShort": "gaan tegelijk over",
+      "sequentialShort": "na elkaar",
+      "ringModeHint": {
+        "together": "Alle nummers gaan tegelijk over; wie het eerst opneemt (en op 1 drukt, als de dienst dat vraagt) krijgt het gesprek.",
+        "sequential": "De nummers gaan na elkaar over, in deze volgorde, binnen de tijd van de escalatiestap."
+      },
+      "email": "E-mail (optioneel)",
+      "emailHint": "Voor herinneringen de dag voor een dienst en meldingen van gemiste oproepen.",
+      "language": "Taal van berichten",
+      "title": "Externe nummers",
+      "hint": "Nummers die je in roosters, belvolgordes en escalaties gebruikt zonder er een gebruiker voor aan te maken. Eén lijst voor alle storingsdiensten.",
+      "usedIn": "Gebruikt in",
+      "lastTest": "Laatste test",
+      "emptyTitle": "Nog geen externe nummers",
+      "emptyText": "Voeg een meldkamer, onderaannemer of storingslijn toe die dienst heeft zonder gebruikersaccount.",
+      "unused": "Niet gebruikt",
+      "notTested": "Nog niet getest",
+      "testOk": "Bevestigd · {{when}}",
+      "testNotConfirmed": "Niet bevestigd · {{when}}",
+      "test": "Testoproep",
+      "testHint": "Een testoproep belt het nummer (of de nummers); wie opneemt drukt op 1 om te bevestigen. Het resultaat staat hier binnen een minuut.",
+      "nNumbers_one": "{{count}} nummer",
+      "nNumbers_other": "{{count}} nummers"
+    },
+    "fwd": {
+      "title": "Doorschakelen naar deze storingsdienst",
+      "hint": "Aan: toestellen kunnen naar deze dienst doorschakelen met een doorschakeltoets, de *74-code, het portaal of de beheerpagina. Uit: niemand kan er nog naartoe doorschakelen, en toestellen die dat doen stoppen ermee.",
+      "who": "Wie mag doorschakelen",
+      "whoModes": {
+        "admins": "Alleen beheerders",
+        "users": "Beheerders en gekozen gebruikers",
+        "all": "Alle gebruikers"
+      },
+      "whoHint": {
+        "admins": "Alleen beheerders zetten een doorschakeling naar deze dienst, of een doorschakeltoets die een beheerder op een toestel zette.",
+        "users": "Beheerders, doorschakeltoetsen en de gebruikers hieronder (portaal en *74-code).",
+        "all": "Elke gebruiker mag het eigen toestel hierheen doorschakelen via het portaal of de *74-code."
+      },
+      "addUser": "Gebruiker toevoegen",
+      "quick": "Snel aan- en uitzetten",
+      "key": "Doorschakeltoets op het toestel (toe te voegen bij de toestel-toetsen of in een toetsensjabloon); het lampje brandt zolang er doorgeschakeld is",
+      "code": "Functiecode vanaf elk toestel of de app; nogmaals bellen zet het weer uit",
+      "portal": "Knop in het portaal (Mijn toestel) en op dit overzicht",
+      "statusOn_one": "Doorschakeling aan · {{count}} toestel",
+      "statusOn_other": "Doorschakeling aan · {{count}} toestellen",
+      "statusOff": "Er schakelt nu geen toestel hierheen door",
+      "blocked": "Doorschakelen naar deze dienst staat uit.",
+      "allowed": "Doorschakelen toegestaan",
+      "stopAll": "Alles stoppen",
+      "stop": "Stoppen"
+    }
   },
   "myOnCall": {
     "title": "Mijn storingsdiensten",
@@ -2553,7 +2638,9 @@
     "lastSeen": "Laatst gezien {{at}}",
     "keysSaved": "Opgeslagen. Het toestel neemt de nieuwe toetsen over bij de volgende herstart of provisioningcontrole.",
     "noExtensionTitle": "Geen toestel gekoppeld",
-    "noExtensionText": "Je account is nog niet aan een toestel gekoppeld. Vraag je beheerder er een te koppelen onder Gebruikers & rollen."
+    "noExtensionText": "Je account is nog niet aan een toestel gekoppeld. Vraag je beheerder er een te koppelen onder Gebruikers & rollen.",
+    "forwardOnCall": "Mijn toestel doorschakelen naar een storingsdienst",
+    "forwardedToOnCall": "Je toestel schakelt door naar {{name}}."
   },
   "voicemail": {
     "title": "Voicemail",

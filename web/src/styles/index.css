@@ -19,6 +19,8 @@
   --color-grid-dot: rgb(255 255 255 / 0.05);
   --color-accent: #22D3EE;
   --color-accent-2: #818CF8;
+  --color-ext: #C084FC;
+  --color-ext-ink: #E9D5FF;
   --color-accent-ink: #A5F3FC;
   --color-on-accent: #06121F;
   --color-ok: #34D399;
@@ -78,6 +80,8 @@
   --color-grid-dot: rgb(15 23 42 / 0.08);
   --color-accent: #0891B2;
   --color-accent-2: #6366F1;
+  --color-ext: #9333EA;
+  --color-ext-ink: #7E22CE;
   --color-accent-ink: #0E7490;
   --color-on-accent: #FFFFFF;
   --color-ok: #059669;
@@ -258,6 +262,8 @@ body {
   --color-grid-dot: rgb(255 255 255 / 0.05);
   --color-accent: #22D3EE;
   --color-accent-2: #818CF8;
+  --color-ext: #C084FC;
+  --color-ext-ink: #E9D5FF;
   --color-accent-ink: #A5F3FC;
   --color-on-accent: #06121F;
   --color-ok: #34D399;
@@ -288,6 +294,8 @@ body {
   --color-grid-dot: rgb(15 23 42 / 0.08);
   --color-accent: #0891B2;
   --color-accent-2: #6366F1;
+  --color-ext: #9333EA;
+  --color-ext-ink: #7E22CE;
   --color-accent-ink: #0E7490;
   --color-on-accent: #FFFFFF;
   --color-ok: #059669;

@@ -35,7 +35,8 @@ type OnCallTeam struct {
 	Number  string `json:"number"`
 	Name    string `json:"name"`
 	Enabled bool   `json:"enabled"`
-	// Mode: weekly or daily rotation through Members, or manual (only planned shifts).
+	// Mode: weekly or daily rotation through Members, manual (only planned shifts) or free (not
+	// time-bound: no rotation, Members is the ring order, the first one is always on line 1).
 	Mode string `json:"mode"`
 	// HandoverDay is the weekday a weekly rotation hands over (0 Monday … 6 Sunday).
 	HandoverDay  int    `json:"handoverDay"`
@@ -62,6 +63,13 @@ type OnCallTeam struct {
 	SwapApproval string `json:"swapApproval"`
 	// Reminders mail engineers the day before their shift starts.
 	Reminders bool `json:"reminders"`
+	// ForwardBlocked stops phones forwarding to this team: it is no longer offered as a forward
+	// target and forwards that point at it are switched off.
+	ForwardBlocked bool `json:"forwardBlocked"`
+	// ForwardWho: who may forward a phone to this team from the portal or with a feature code:
+	// admins (only admins and forward keys an admin put on a phone), users (also ForwardUsers) or all.
+	ForwardWho   string  `json:"forwardWho"`
+	ForwardUsers []int64 `json:"forwardUsers"`
 	// ICalToken is the secret part of the calendar link.
 	ICalToken string `json:"icalToken,omitempty"`
 }
@@ -98,6 +106,12 @@ type Engineer struct {
 	Mobile    string `json:"mobile"`
 	Extension string `json:"extension"`
 	Enabled   bool   `json:"enabled"`
+	// External is an external number (no user account): its id is negative, Numbers are called
+	// together or one after another (RingMode), and it has no portal.
+	External    bool     `json:"external,omitempty"`
+	Numbers     []string `json:"numbers,omitempty"`
+	RingMode    string   `json:"ringMode,omitempty"`
+	Description string   `json:"description,omitempty"`
 }
 
 // OnCallSegment is a stretch of time with one engineer on a line.
@@ -148,6 +162,12 @@ func scanOnCall(row interface{ Scan(...any) error }) (*OnCallTeam, error) {
 	if t.Steps == nil {
 		t.Steps = []OnCallStep{}
 	}
+	if t.ForwardUsers == nil {
+		t.ForwardUsers = []int64{}
+	}
+	if t.ForwardWho == "" {
+		t.ForwardWho = "admins"
+	}
 	return &t, nil
 }
 
@@ -192,7 +212,7 @@ func (r *Repo) SaveOnCallTeam(ctx context.Context, plan NumberPlan, t *OnCallTea
 	switch t.Mode {
 	case "":
 		t.Mode = "weekly"
-	case "weekly", "daily", "manual":
+	case "weekly", "daily", "manual", "free":
 	default:
 		return invalid("invalid", "mode")
 	}
@@ -248,10 +268,31 @@ func (r *Repo) SaveOnCallTeam(ctx context.Context, plan NumberPlan, t *OnCallTea
 		t.BackupUser = 0
 	}
 	if t.LeadUser != 0 {
-		if _, ok := users[t.LeadUser]; !ok {
+		// The team lead approves swaps and gets the mails about gaps: a colleague, not an external number.
+		if e, ok := users[t.LeadUser]; !ok || e.External {
 			return invalid("invalid", "leadUser")
 		}
 	}
+	switch t.ForwardWho {
+	case "":
+		t.ForwardWho = "admins"
+	case "admins", "users", "all":
+	default:
+		return invalid("invalid", "forwardWho")
+	}
+	fu := []int64{}
+	for _, id := range t.ForwardUsers {
+		if e, ok := users[id]; !ok || e.External {
+			return invalid("unknown_member", "forwardUsers")
+		}
+		if !slices.Contains(fu, id) {
+			fu = append(fu, id)
+		}
+	}
+	if t.ForwardWho != "users" {
+		fu = []int64{}
+	}
+	t.ForwardUsers = fu
 	switch t.SwapApproval {
 	case "":
 		t.SwapApproval = "lead"
@@ -344,8 +385,20 @@ func (r *Repo) DeleteOnCallTeam(ctx context.Context, id int64) error {
 	return r.deleteWithRefs(ctx, "oncall_teams", DestOnCall, id)
 }
 
-// Engineers returns every enabled user with the fields the on-call module needs.
+// Engineers returns every enabled user with the fields the on-call module needs, and every
+// external number (under its negative id).
 func (r *Repo) Engineers(ctx context.Context) (map[int64]Engineer, error) {
+	out, err := r.userEngineers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.contactEngineers(ctx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (r *Repo) userEngineers(ctx context.Context) (map[int64]Engineer, error) {
 	rows, err := r.DB.QueryContext(ctx, `SELECT u.id, u.display_name, u.email, u.language, u.mobile, COALESCE(e.number, ''), u.enabled
 		FROM users u LEFT JOIN extensions e ON e.id = u.extension_id AND e.enabled = 1`)
 	if err != nil {
@@ -552,7 +605,15 @@ func (t *OnCallTeam) Timeline(shifts []OnCallShift, from, to time.Time, loc *tim
 			continue
 		}
 		segs := []OnCallSegment{}
-		if t.Mode == "manual" || len(t.Members) == 0 {
+		if t.Mode == "free" && len(t.Members) > 0 {
+			// Not time-bound: the ring order stands all the time.
+			u := t.rotationUser(0, line)
+			kind := "rotation"
+			if u == 0 {
+				kind = "gap"
+			}
+			segs = append(segs, OnCallSegment{Line: line, UserID: u, Start: from, End: to, Kind: kind})
+		} else if t.Mode == "manual" || len(t.Members) == 0 {
 			if line == 2 && t.Backup == "fixed" && t.BackupUser != 0 {
 				segs = append(segs, OnCallSegment{Line: line, UserID: t.BackupUser, Start: from, End: to, Kind: "rotation"})
 			} else {
@@ -723,7 +784,7 @@ func OnCallFingerprint(live []OnCallLive) string {
 		if e == nil {
 			return "0"
 		}
-		return strconv.FormatInt(e.ID, 10) + "/" + e.Mobile + "/" + e.Extension
+		return strconv.FormatInt(e.ID, 10) + "/" + e.Mobile + "/" + e.Extension + "/" + strings.Join(e.Numbers, "+") + e.RingMode
 	}
 	for _, l := range live {
 		b.WriteString(strconv.FormatInt(l.Team.ID, 10) + ":" + id(l.Primary) + "," + id(l.Backup) + ";")

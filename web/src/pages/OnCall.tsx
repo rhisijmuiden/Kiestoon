@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { AlertTriangle, ArrowDown, ArrowUp, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, Link2, Plus, RefreshCw, Siren, Smartphone, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, Link2, Mail, Pencil, Phone, PhoneForwarded, Plus, RefreshCw, Siren, Smartphone, Trash2, X } from 'lucide-react'
 import { Badge, Empty, Modal, Select, Table, Tabs, Toggle, td, useApi } from '../components/kit'
 import { DestinationPicker, IconButton, Segmented, nextNumber, resetDestinations, useSaver } from '../components/pbx'
 import { Button, Card, ErrorMessage, Input, PageHeader } from '../components/ui'
 import { Avatar, OnCallTimeline, fmtRange, fmtWhen, fromLocalInput, toLocalInput } from '../components/oncall'
 import { api } from '../lib/api'
-import type { OnCallShift, OnCallStep, OnCallTeam, OnCallUser, OnCallView, Prompt } from '../lib/types'
+import type { OnCallContact, OnCallForward, OnCallShift, OnCallStep, OnCallTeam, OnCallUser, OnCallView, Prompt } from '../lib/types'
+import { ContactModal, ExternalBadge, ExternalNote, ExternalNumbers, blankContact } from './OnCallExternal'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -17,10 +18,10 @@ export const blankTeam = (): OnCallTeam => ({
   members: [], backup: 'next', backupUser: 0, leadUser: 0,
   steps: [{ kind: 'primary', target: '', seconds: 25 }, { kind: 'primary', target: '', seconds: 20 }, { kind: 'backup', target: '', seconds: 25 }, { kind: 'lead', target: '', seconds: 30 }],
   repeat: 0, confirm: true, ringExtension: true, music: true, greetingPrompt: 0, cidPrefix: '', final: { type: 'hangup', target: '' },
-  swapApproval: 'lead', reminders: true,
+  swapApproval: 'lead', reminders: true, forwardBlocked: false, forwardWho: 'admins', forwardUsers: [],
 })
 
-type Tab = 'overview' | 'schedule' | 'escalation' | 'changes'
+type Tab = 'overview' | 'schedule' | 'escalation' | 'changes' | 'external'
 
 export function OnCall() {
   const { t } = useTranslation()
@@ -50,7 +51,7 @@ export function OnCall() {
       )}
       {team && (
         <>
-          <Tabs value={tab} onChange={setTab} tabs={(['overview', 'schedule', 'escalation', 'changes'] as const).map((k) => ({ key: k, label: t(`onCall.tabs.${k}`) }))} />
+          <Tabs value={tab} onChange={setTab} tabs={(['overview', 'schedule', 'escalation', 'changes', 'external'] as const).map((k) => ({ key: k, label: t(`onCall.tabs.${k}`) }))} />
           {tab === 'overview' && <Overview key={team.id} team={team} />}
           {(tab === 'schedule' || tab === 'escalation') && (
             <TeamEditor key={`${team.id}-${tab}`} value={team} part={tab}
@@ -58,6 +59,7 @@ export function OnCall() {
               onDeleted={() => { resetDestinations(); setSel(0); setTab('overview'); teams.reload() }} />
           )}
           {tab === 'changes' && <Changes key={team.id} team={team} />}
+          {tab === 'external' && <ExternalNumbers teams={teams.data ?? []} />}
         </>
       )}
       {adding && <NewTeam existing={teams.data ?? []} onClose={() => setAdding(false)} onSaved={(x) => { setAdding(false); resetDestinations(); teams.reload(); setSel(x.id); setTab('schedule') }} />}
@@ -124,7 +126,7 @@ function Overview({ team }: { team: OnCallTeam }) {
           <Avatar user={p} size="lg" />
           <div className="min-w-0">
             <div className="text-[11px] uppercase tracking-[0.1em] text-subtle">{t('onCall.nowOnDuty')}</div>
-            <div className="font-display text-2xl font-semibold">{p?.name ?? t('onCall.nobody')}</div>
+            <div className="flex flex-wrap items-center gap-2"><span className="font-display text-2xl font-semibold">{p?.name ?? t('onCall.nobody')}</span>{p?.external && <ExternalBadge />}</div>
             {p && <MobileLine u={p} />}
           </div>
         </div>
@@ -132,13 +134,16 @@ function Overview({ team }: { team: OnCallTeam }) {
           <div className="text-[11px] uppercase tracking-[0.1em] text-subtle">{t('onCall.backupNow')}</div>
           <div className="mt-1 flex items-center gap-2"><Avatar user={b} /><span className="text-ink">{b?.name ?? '–'}</span></div>
         </div>
-        <div className="min-w-40">
-          <div className="text-[11px] uppercase tracking-[0.1em] text-subtle">{t('onCall.until')}</div>
-          <div className="font-display text-xl font-semibold">{v?.until ? fmtWhen(v.until, i18n.language) : '–'}</div>
-        </div>
+        {team.mode !== 'free' && (
+          <div className="min-w-40">
+            <div className="text-[11px] uppercase tracking-[0.1em] text-subtle">{t('onCall.until')}</div>
+            <div className="font-display text-xl font-semibold">{v?.until ? fmtWhen(v.until, i18n.language) : '–'}</div>
+          </div>
+        )}
         <Button onClick={() => setOverride(true)}><CalendarPlus className="size-4" aria-hidden /> {t('onCall.override')}</Button>
       </Card>
-      <Card className="p-5">
+      <ForwardingCard team={team} />
+      {team.mode === 'free' ? <RingOrder team={team} users={users} /> : <Card className="p-5">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h2 className="font-display text-lg font-semibold">{t('onCall.nextDays', { n: days })}</h2>
           <span className="text-xs text-muted">{t(`onCall.modeHint.${team.mode}`, { day: t(`onCall.days.${team.handoverDay}`), time: team.handoverTime })}</span>
@@ -148,7 +153,7 @@ function Overview({ team }: { team: OnCallTeam }) {
           <IconButton label={t('onCall.later')} onClick={() => shift(7)}><ChevronRight className="size-4" aria-hidden /></IconButton>
         </div>
         {v && <OnCallTimeline segments={v.segments} users={users} from={from} days={days} now={new Date(tl.data!.now)} showBackup={team.backup !== 'none'} />}
-      </Card>
+      </Card>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h2 className="mb-2 font-display text-lg font-semibold">{t('onCall.requests')} {pending.length > 0 && <Badge tone="warn">{pending.length}</Badge>}</h2>
@@ -177,10 +182,11 @@ function Overview({ team }: { team: OnCallTeam }) {
           <div className="flex flex-col gap-2">
             {v?.warnings.map((w, i) => (
               <div key={i} className="flex gap-2.5 rounded-xl border border-warn/40 bg-warn/[0.07] px-3 py-2.5 text-sm text-ink-2">
-                {w.kind === 'gap' ? <AlertTriangle className="mt-0.5 size-4 flex-none text-warn" aria-hidden /> : <Smartphone className="mt-0.5 size-4 flex-none text-warn" aria-hidden />}
+                {w.kind === 'gap' ? <AlertTriangle className="mt-0.5 size-4 flex-none text-warn" aria-hidden /> : w.kind === 'noemail' ? <Mail className="mt-0.5 size-4 flex-none text-warn" aria-hidden /> : <Smartphone className="mt-0.5 size-4 flex-none text-warn" aria-hidden />}
                 <span>{w.kind === 'gap'
                   ? t('onCall.warnGap', { line: t(`onCall.line${w.line}`), when: fmtRange(w.start!, w.end!, i18n.language) })
-                  : t('onCall.warnMobile', { name: users.get(w.userId!)?.name ?? '' })}</span>
+                  : w.kind === 'noemail' ? t('onCall.warnNoEmail', { name: users.get(w.userId!)?.name ?? '' })
+                    : t('onCall.warnMobile', { name: users.get(w.userId!)?.name ?? '' })}</span>
               </div>
             ))}
           </div>
@@ -204,6 +210,15 @@ export function requestTitle(t: TFunction, s: OnCallShift, users: Map<number, On
 
 function MobileLine({ u }: { u: OnCallUser }) {
   const { t } = useTranslation()
+  if (u.external) {
+    return (
+      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <Phone className="size-3.5" aria-hidden />
+        <span className="font-mono">{(u.numbers ?? []).join(' · ')}</span>
+        {(u.numbers?.length ?? 0) > 1 && <span>· {t(`onCall.ext.${u.ringMode ?? 'together'}Short`)}</span>}
+      </div>
+    )
+  }
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
       <Smartphone className="size-3.5" aria-hidden />
@@ -241,7 +256,7 @@ function OverrideForm({ team, users, onClose, onSaved }: { team: OnCallTeam; use
       <Segmented label={t('onCall.lineLabel')} value={String(v.line)} onChange={(x) => setV({ ...v, line: Number(x) })}
         options={[{ key: '1', label: t('onCall.line1') }, { key: '2', label: t('onCall.line2') }]} />
       <Select name="userId" label={t('onCall.engineer')} value={v.userId} onChange={(e) => setV({ ...v, userId: Number(e.target.value) })}>
-        {people.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+        <PeopleOptions users={people} />
       </Select>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input name="start" type="datetime-local" label={t('onCall.from')} value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} />
@@ -286,6 +301,7 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
   const { t } = useTranslation()
   const byId = new Map(users.map((u) => [u.id, u]))
   const [pick, setPick] = useState(0)
+  const [contact, setContact] = useState<OnCallContact | null>(null)
   const [mobile, setMobile] = useState<{ id: number; value: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [token, setToken] = useState(v.icalToken ?? '')
@@ -297,6 +313,11 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
     set('members', m)
   }
   const ical = token ? `${window.location.origin}/api/oncall/ical/${token}.ics` : ''
+  async function openContact(id: number) {
+    const list = await api<OnCallContact[]>('GET', '/oncall/contacts')
+    const c = list.find((x) => -x.id === id)
+    if (c) setContact(c)
+  }
   async function saveMobile() {
     if (!mobile) return
     await api('PUT', `/oncall/engineers/${mobile.id}/mobile`, { mobile: mobile.value })
@@ -314,9 +335,9 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
         <Input name="name" label={t('common.name')} value={v.name} onChange={(e) => set('name', e.target.value)} />
       </div>
       <Segmented label={t('onCall.modeLabel')} value={v.mode} onChange={(x) => set('mode', x)}
-        options={(['weekly', 'daily', 'manual'] as const).map((k) => ({ key: k, label: t(`onCall.modes.${k}`) }))} />
+        options={(['weekly', 'daily', 'manual', 'free'] as const).map((k) => ({ key: k, label: t(`onCall.modes.${k}`) }))} />
       <p className="-mt-3 text-xs text-subtle">{t(`onCall.modeExplain.${v.mode}`)}</p>
-      {v.mode !== 'manual' && (
+      {v.mode !== 'manual' && v.mode !== 'free' && (
         <div className="grid gap-4 sm:grid-cols-3">
           {v.mode === 'weekly' && (
             <Select name="handoverDay" label={t('onCall.handoverDay')} value={v.handoverDay} onChange={(e) => set('handoverDay', Number(e.target.value))}>
@@ -328,18 +349,23 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-ink-2">{t('onCall.members')}</span>
-        <p className="text-xs text-subtle">{t('onCall.membersHint')}</p>
+        <span className="text-sm font-medium text-ink-2">{t(v.mode === 'free' ? 'onCall.ringOrder' : 'onCall.members')}</span>
+        <p className="text-xs text-subtle">{t(v.mode === 'free' ? 'onCall.ringOrderHint' : 'onCall.membersHint')}</p>
         {v.members.length > 0 && (
           <ol className="flex flex-col gap-1.5 rounded-xl border border-line p-2">
             {v.members.map((id, i) => {
               const u = byId.get(id)
               return (
-                <li key={id} className="flex flex-wrap items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-1.5 text-sm">
+                <li key={id} className={`flex flex-wrap items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-1.5 text-sm ${u?.external ? 'shadow-[inset_3px_0_0_var(--color-ext)]' : ''}`}>
                   <span className="w-5 font-mono text-xs text-subtle">{i + 1}</span>
                   <Avatar user={u} />
-                  <span className="min-w-32 flex-1 text-ink">{u?.name ?? `#${id}`}</span>
-                  {mobile?.id === id ? (
+                  <span className="flex min-w-32 flex-1 flex-wrap items-center gap-2 text-ink">{u?.name ?? `#${id}`}{u?.external && <ExternalBadge />}
+                    {u?.external && (u.numbers?.length ?? 0) > 1 && <span className="w-full text-xs text-subtle">{t('onCall.ext.nNumbers', { count: u.numbers!.length })} · {t(`onCall.ext.${u.ringMode ?? 'together'}Short`)}</span>}</span>
+                  {u?.external ? (
+                    <button type="button" onClick={() => openContact(id)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-muted hover:bg-tint/5 hover:text-ink">
+                      <Phone className="size-3.5" aria-hidden /><span className="font-mono">{u.numbers?.[0]}{(u.numbers?.length ?? 0) > 1 ? ` +${u.numbers!.length - 1}` : ''}</span><Pencil className="size-3.5" aria-hidden />
+                    </button>
+                  ) : mobile?.id === id ? (
                     <span className="flex items-center gap-1.5">
                       <input value={mobile.value} onChange={(e) => setMobile({ id, value: e.target.value })} inputMode="tel" aria-label={t('onCall.mobile')}
                         className="min-h-9 w-40 rounded-lg border border-line bg-field px-2 font-mono text-sm text-ink outline-none focus:border-accent/60" placeholder="0612345678" />
@@ -364,12 +390,19 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
           <div className="flex-1">
             <Select name="members" label={t('onCall.addMember')} value={pick} onChange={(e) => setPick(Number(e.target.value))}>
               <option value={0}>{t('dest.choose')}</option>
-              {users.filter((u) => !v.members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              <PeopleOptions users={users.filter((u) => !v.members.includes(u.id))} />
             </Select>
           </div>
           <Button variant="ghost" disabled={!pick} onClick={() => { set('members', [...v.members, pick]); setPick(0) }}><Plus className="size-4" aria-hidden /> {t('common.add')}</Button>
+          <Button variant="ghost" onClick={() => setContact(blankContact())}><Phone className="size-4 text-ext" aria-hidden /> {t('onCall.ext.new')}</Button>
         </div>
+        {v.members.some((id) => id < 0) && <ExternalNote />}
       </div>
+      {contact && <ContactModal value={contact} onClose={() => setContact(null)} onSaved={(c) => {
+        setContact(null)
+        reloadUsers()
+        if (!v.members.includes(-c.id)) set('members', [...v.members, -c.id])
+      }} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Select name="backup" label={t('onCall.backupLabel')} value={v.backup} onChange={(e) => set('backup', e.target.value as OnCallTeam['backup'])} hint={t(`onCall.backupHint.${v.backup}`)}>
           {(['next', 'fixed', 'none'] as const).map((k) => <option key={k} value={k}>{t(`onCall.backupModes.${k}`)}</option>)}
@@ -377,18 +410,19 @@ function ScheduleForm({ v, set, users, reloadUsers }: { v: OnCallTeam; set: SetF
         {v.backup === 'fixed' && (
           <Select name="backupUser" label={t('onCall.backupUser')} value={v.backupUser} onChange={(e) => set('backupUser', Number(e.target.value))}>
             <option value={0}>{t('dest.choose')}</option>
-            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            <PeopleOptions users={users} />
           </Select>
         )}
         <Select name="leadUser" label={t('onCall.lead')} value={v.leadUser} onChange={(e) => set('leadUser', Number(e.target.value))} hint={t('onCall.leadHint')}>
           <option value={0}>{t('onCall.noLead')}</option>
-          {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          {users.filter((u) => !u.external).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </Select>
         <Select name="swapApproval" label={t('onCall.swapApproval')} value={v.swapApproval} onChange={(e) => set('swapApproval', e.target.value as OnCallTeam['swapApproval'])} hint={t(`onCall.swapHint.${v.swapApproval}`)}>
           {(['lead', 'admin', 'none'] as const).map((k) => <option key={k} value={k} disabled={k === 'lead' && !v.leadUser}>{t(`onCall.swapModes.${k}`)}</option>)}
         </Select>
       </div>
-      <Toggle name="reminders" label={t('onCall.reminders')} hint={t('onCall.remindersHint')} checked={v.reminders} onChange={(x) => set('reminders', x)} />
+      {v.mode !== 'free' && <Toggle name="reminders" label={t('onCall.reminders')} hint={t('onCall.remindersHint')} checked={v.reminders} onChange={(x) => set('reminders', x)} />}
+      <ForwardSettings v={v} set={set} users={users} />
       <Toggle name="enabled" label={t('common.enabled')} hint={t('onCall.enabledHint')} checked={v.enabled} onChange={(x) => set('enabled', x)} />
       {v.id > 0 && ical && (
         <div className="flex flex-col gap-1.5">
@@ -436,7 +470,7 @@ function EscalationForm({ v, set, users }: { v: OnCallTeam; set: SetFn; users: O
               <div className="min-w-44">
                 <Select label={t('onCall.engineer')} value={s.target} onChange={(e) => setStep(i, { target: e.target.value })}>
                   <option value="">{t('dest.choose')}</option>
-                  {users.map((u) => <option key={u.id} value={String(u.id)}>{u.name}</option>)}
+                  <PeopleOptions users={users} />
                 </Select>
               </div>
             )}
@@ -507,6 +541,148 @@ function Changes({ team }: { team: OnCallTeam }) {
           </tr>
         ))}
       </Table>
+    </Card>
+  )
+}
+
+/** Colleagues and external numbers as two groups of a select. */
+function PeopleOptions({ users }: { users: OnCallUser[] }) {
+  const { t } = useTranslation()
+  const colleagues = users.filter((u) => !u.external)
+  const externals = users.filter((u) => u.external)
+  return (
+    <>
+      {colleagues.length > 0 && <optgroup label={t('onCall.colleagues')}>{colleagues.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</optgroup>}
+      {externals.length > 0 && <optgroup label={t('onCall.ext.title')}>{externals.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</optgroup>}
+    </>
+  )
+}
+
+/** Whether phones may forward to the team, who may, and the quick ways to switch it on and off. */
+function ForwardSettings({ v, set, users }: { v: OnCallTeam; set: SetFn; users: OnCallUser[] }) {
+  const { t } = useTranslation()
+  const [pick, setPick] = useState(0)
+  const colleagues = users.filter((u) => !u.external)
+  const byId = new Map(colleagues.map((u) => [u.id, u]))
+  return (
+    <div className="flex flex-col gap-3">
+      <Toggle name="forwardBlocked" label={t('onCall.fwd.title')} hint={t('onCall.fwd.hint')} checked={!v.forwardBlocked} onChange={(x) => set('forwardBlocked', !x)} />
+      {!v.forwardBlocked && (
+        <div className="ml-3.5 flex flex-col gap-3 border-l-2 border-accent/35 pl-4">
+          <Segmented label={t('onCall.fwd.who')} value={v.forwardWho} onChange={(x) => set('forwardWho', x)}
+            options={(['admins', 'users', 'all'] as const).map((k) => ({ key: k, label: t(`onCall.fwd.whoModes.${k}`) }))} />
+          <p className="-mt-1.5 text-xs text-subtle">{t(`onCall.fwd.whoHint.${v.forwardWho}`)}</p>
+          {v.forwardWho === 'users' && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {v.forwardUsers.map((id) => (
+                  <span key={id} className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-2">
+                    {byId.get(id)?.name ?? `#${id}`}
+                    <button type="button" aria-label={t('common.remove')} onClick={() => set('forwardUsers', v.forwardUsers.filter((x) => x !== id))} className="text-subtle hover:text-danger"><X className="size-3" aria-hidden /></button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Select name="forwardUsers" label={t('onCall.fwd.addUser')} value={pick} onChange={(e) => setPick(Number(e.target.value))}>
+                    <option value={0}>{t('dest.choose')}</option>
+                    {colleagues.filter((u) => !v.forwardUsers.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  </Select>
+                </div>
+                <Button variant="ghost" disabled={!pick} onClick={() => { set('forwardUsers', [...v.forwardUsers, pick]); setPick(0) }}><Plus className="size-4" aria-hidden /> {t('common.add')}</Button>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink-2">{t('onCall.fwd.quick')}</span>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              <li className="flex items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-2"><Smartphone className="size-4 flex-none text-accent" aria-hidden /><span className="flex-1">{t('onCall.fwd.key')}</span><Badge tone="ok">BLF</Badge></li>
+              <li className="flex items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-2"><PhoneForwarded className="size-4 flex-none text-accent" aria-hidden /><span className="flex-1">{t('onCall.fwd.code')}</span><code className="font-mono text-ink">*74{v.number || '…'}</code></li>
+              <li className="flex items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-2"><Siren className="size-4 flex-none text-accent" aria-hidden /><span className="flex-1">{t('onCall.fwd.portal')}</span></li>
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** On the overview: may phones forward here, and which ones do now. */
+function ForwardingCard({ team }: { team: OnCallTeam }) {
+  const { t } = useTranslation()
+  const fw = useApi<OnCallForward[]>(`/oncall/teams/${team.id}/forwards`, 30000)
+  const [allowed, setAllowed] = useState(!team.forwardBlocked)
+  const [error, setError] = useState<unknown>(null)
+  useEffect(() => setAllowed(!team.forwardBlocked), [team.forwardBlocked])
+  const list = fw.data ?? []
+  if (team.mode !== 'free' && list.length === 0 && allowed && team.forwardWho === 'admins') return null
+  async function toggle(x: boolean) {
+    setError(null)
+    try {
+      await api('PUT', `/oncall/teams/${team.id}/forwarding`, { allowed: x })
+      setAllowed(x)
+      fw.reload()
+    } catch (e) {
+      setError(e)
+    }
+  }
+  async function stop(ext?: number) {
+    setError(null)
+    try {
+      await api('DELETE', `/oncall/teams/${team.id}/forwards${ext ? `/${ext}` : ''}`)
+      fw.reload()
+    } catch (e) {
+      setError(e)
+    }
+  }
+  const on = list.length > 0
+  return (
+    <Card className={`flex flex-col gap-3 p-5 ${on ? 'shadow-[inset_0_0_0_1px_rgb(52_211_153_/_0.45)]' : ''}`}>
+      <ErrorMessage error={error ?? fw.error} />
+      <div className="flex flex-wrap items-center gap-4">
+        <span className={`flex size-11 flex-none items-center justify-center rounded-xl ${on ? 'bg-ok/15 text-ok' : 'bg-tint/5 text-muted'}`}><PhoneForwarded className="size-5" aria-hidden /></span>
+        <div className="min-w-48 flex-1">
+          <div className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${on ? 'text-ok-ink' : 'text-subtle'}`}>{on ? t('onCall.fwd.statusOn', { count: list.length }) : t('onCall.fwd.statusOff')}</div>
+          <div className="text-sm text-muted">{allowed ? t(`onCall.fwd.whoHint.${team.forwardWho}`) : t('onCall.fwd.blocked')}</div>
+        </div>
+        <div className="min-w-56"><Toggle label={t('onCall.fwd.allowed')} checked={allowed} onChange={toggle} /></div>
+        {on && <Button variant="ghost" onClick={() => stop()}><X className="size-4" aria-hidden /> {t('onCall.fwd.stopAll')}</Button>}
+      </div>
+      {on && (
+        <ul className="flex flex-col gap-1.5">
+          {list.map((f) => (
+            <li key={f.extensionId} className="flex flex-wrap items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-2 text-sm">
+              <PhoneForwarded className="size-4 flex-none text-ok" aria-hidden />
+              <span className="flex-1 text-ink"><span className="font-mono">{f.number}</span> {f.name} → {team.name}</span>
+              <Button variant="ghost" onClick={() => stop(f.extensionId)}><X className="size-4" aria-hidden /> {t('onCall.fwd.stop')}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+/** For a team that is not time-bound: who is called, in order. */
+function RingOrder({ team, users }: { team: OnCallTeam; users: Map<number, OnCallUser> }) {
+  const { t } = useTranslation()
+  return (
+    <Card className="p-5">
+      <h2 className="mb-1 font-display text-lg font-semibold">{t('onCall.ringOrder')}</h2>
+      <p className="mb-3 text-xs text-muted">{t('onCall.modeHint.free')}</p>
+      <ol className="flex flex-col gap-1.5">
+        {team.members.map((id, i) => {
+          const u = users.get(id)
+          return (
+            <li key={id} className="flex flex-wrap items-center gap-3 rounded-lg bg-tint/[0.03] px-3 py-2 text-sm">
+              <span className="w-5 font-mono text-xs text-subtle">{i + 1}</span>
+              <Avatar user={u} />
+              <span className="flex min-w-32 flex-1 flex-wrap items-center gap-2 text-ink">{u?.name ?? `#${id}`}{u?.external && <ExternalBadge />}</span>
+              {u && <MobileLine u={u} />}
+            </li>
+          )
+        })}
+      </ol>
     </Card>
   )
 }

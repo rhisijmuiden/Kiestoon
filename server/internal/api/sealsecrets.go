@@ -136,4 +136,3 @@ func plain(vs ...string) bool {
 	}
 	return false
 }
-

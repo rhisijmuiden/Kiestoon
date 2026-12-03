@@ -2,8 +2,8 @@
 # Installs a Kiestoon release that an administrator requested in the portal.
 #
 # Runs as root from kiestoon-updater.service when the portal writes update-request.json.
-# Steps: validate the request, download the .deb and SHA256SUMS from the GitHub release, verify the
-# checksum, stop the portal, back up the data directory, install the package (which restarts the
+# Steps: validate the request, download the .deb, SHA256SUMS and its signature from the GitHub
+# release, verify the signature and the checksum, stop the portal, back up the data directory, install the package (which restarts the
 # portal) and report progress in update-status.json, which the portal shows in "Info & updates".
 set -euo pipefail
 
@@ -55,6 +55,18 @@ BASE="${KIESTOON_DOWNLOAD_BASE:-https://github.com/$REPO/releases/download}/$VER
 log "downloading $DEB"
 curl -fsSL --retry 3 --max-time 600 -o "$WORK/$DEB" "$BASE/$DEB" || fail "download of $DEB failed"
 curl -fsSL --retry 3 --max-time 60 -o "$WORK/SHA256SUMS" "$BASE/SHA256SUMS" || fail "download of SHA256SUMS failed"
+# The checksums count only when they carry the release signature. The installed kiestoon binary
+# holds the trusted public keys; exit 2 means this version trusts no key yet (unsigned releases).
+curl -fsSL --retry 3 --max-time 60 -o "$WORK/SHA256SUMS.sig" "$BASE/SHA256SUMS.sig" 2>/dev/null || rm -f "$WORK/SHA256SUMS.sig"
+set +e
+/usr/bin/kiestoon verify-release "$WORK/SHA256SUMS" "$WORK/SHA256SUMS.sig" >/dev/null 2>&1
+SIG_RC=$?
+set -e
+case "$SIG_RC" in
+  0) log "release signature ok" ;;
+  2) log "release signing not configured in this version; checking checksums only" ;;
+  *) fail "the release signature of $VERSION is missing or not valid" ;;
+esac
 (cd "$WORK" && grep -E " [* ]?${DEB}\$" SHA256SUMS | sha256sum -c --status -) || fail "checksum of $DEB does not match"
 PKGS=("$WORK/$DEB")
 

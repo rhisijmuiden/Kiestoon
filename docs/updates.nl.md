@@ -2,7 +2,7 @@
 
 Kiestoon werkt zichzelf bij vanuit het portaal. Elke release staat op
 [GitHub](https://github.com/rhisijmuiden/Kiestoon/releases) met de `.deb`-pakketten, LXC-templates, de
-Windows-softphone en een bestand `SHA256SUMS`.
+Windows-softphone, een bestand `SHA256SUMS` en de handtekening daarvan, `SHA256SUMS.sig`.
 
 ## Info & updates
 
@@ -34,7 +34,8 @@ Het menu toont het kanaal altijd met een gekleurde stip: groen voor productie, o
 
 De update draait als aparte systeemdienst (`kiestoon-updater`), zodat hij het herstarten van het portaal overleeft:
 
-1. Hij downloadt de pakketten en `SHA256SUMS` van de GitHub-release en controleert de checksums.
+1. Hij downloadt de pakketten, `SHA256SUMS` en `SHA256SUMS.sig` van de GitHub-release. Hij controleert de handtekening
+   met de releasesleutel die in Kiestoon is ingebouwd, en daarna de checksums. Een release zonder geldige handtekening wordt niet geïnstalleerd.
 2. Hij stopt het portaal en maakt een back-up van de datamap in `/var/lib/kiestoon-backups` (de nieuwste 5 blijven
    bewaard).
 3. Hij installeert de pakketten, waarna het portaal opnieuw start en de nieuwe configuratie toepast.

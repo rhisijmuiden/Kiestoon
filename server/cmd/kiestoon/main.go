@@ -24,6 +24,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/phoneweb"
 	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
+	"github.com/rhisijmuiden/kiestoon/server/internal/updates"
 	"github.com/rhisijmuiden/kiestoon/server/internal/version"
 	"github.com/rhisijmuiden/kiestoon/server/internal/web"
 )
@@ -48,13 +49,37 @@ func main() {
 		err = sendmail()
 	case "cluster-notify":
 		err = clusterNotify()
+	case "verify-release":
+		os.Exit(verifyRelease(os.Args[2:]))
 	default:
-		fmt.Fprintf(os.Stderr, "usage: kiestoon [serve|version|initial-admin|helper|sendmail|cluster-notify]\n")
+		fmt.Fprintf(os.Stderr, "usage: kiestoon [serve|version|initial-admin|helper|sendmail|cluster-notify|verify-release]\n")
 		os.Exit(2)
 	}
 	if err != nil {
 		log.Error("kiestoon stopped", "err", err)
 		os.Exit(1)
+	}
+}
+
+// verifyRelease checks the signature of a release file for the updater and the release workflow:
+// kiestoon verify-release SHA256SUMS SHA256SUMS.sig. Exit 0: signed by a trusted key; 2: this build
+// trusts no key yet (nothing to check); 1: missing or wrong signature.
+func verifyRelease(args []string) int {
+	if len(args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: kiestoon verify-release <file> <signature>")
+		return 1
+	}
+	err := updates.VerifyReleaseFiles(args[0], args[1])
+	switch {
+	case err == nil:
+		fmt.Println("signature ok")
+		return 0
+	case errors.Is(err, updates.ErrSigningOff):
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	default:
+		fmt.Fprintln(os.Stderr, err)
+		return 1
 	}
 }
 

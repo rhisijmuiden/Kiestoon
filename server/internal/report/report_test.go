@@ -33,7 +33,9 @@ func insert(t *testing.T, db *sql.DB, rows ...cdrRow) {
 	}
 }
 
-func at(base time.Time, sec int) string { return base.Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339) }
+func at(base time.Time, sec int) string {
+	return base.Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339)
+}
 
 // seed adds a month of calls: inbound to two numbers (answered, missed, voicemail), outbound
 // and internal calls.

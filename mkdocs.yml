@@ -11,8 +11,7 @@ edit_uri: edit/testing/docs/
 copyright: Kiestoon is open source (GPL-3.0)
 
 docs_dir: docs
-exclude_docs: |
-  overrides/
+exclude_docs: |  security/
   security/
 |
   overrides/

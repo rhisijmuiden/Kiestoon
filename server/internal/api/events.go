@@ -46,6 +46,8 @@ func (s *Server) onAMIEvent(m asterisk.Message) {
 		switch m.Get("UserEvent") {
 		case "Kiestoon":
 			go s.featureCode(m.Get("Action"), m.Get("Ext"), m.Get("Value"), m.Get("Queue"), m.Get("Id"))
+		case "KiestoonOcTest":
+			go s.onCallTestResult(m.Get("Id"), m.Get("Value"))
 		case "KiestoonFax":
 			go s.onFax(m)
 		case "KiestoonFaxOut":
@@ -90,6 +92,11 @@ func (s *Server) featureCode(action, ext, value, queue, id string) {
 		e.Features.DND = value == "on"
 		err = s.PBX.SaveFeatures(ctx, e.ID, e.Features)
 	case "forward":
+		// The dialplan already refuses an on-call team this phone may not forward to.
+		if err = s.PBX.CheckOnCallForward(ctx, e, value, false); err != nil {
+			s.Ast.Changed()
+			break
+		}
 		e.Features.ForwardAlways = value
 		err = s.PBX.SaveFeatures(ctx, e.ID, e.Features)
 	case "queue":

@@ -281,6 +281,13 @@ func (s *Server) saveExtension(w http.ResponseWriter, r *http.Request) {
 		if e.VoicemailPIN == "" {
 			e.VoicemailPIN = old.VoicemailPIN
 		}
+		if err := s.PBX.CheckOnCallForward(r.Context(), old, e.Features.ForwardAlways, true); err != nil {
+			s.saveErr(w, err)
+			return
+		}
+	} else if err := s.PBX.CheckOnCallForward(r.Context(), &pbx.Extension{}, e.Features.ForwardAlways, true); err != nil {
+		s.saveErr(w, err)
+		return
 	}
 	if err := s.PBX.SaveExtension(r.Context(), s.plan(r.Context()), &e); err != nil {
 		s.saveErr(w, err)

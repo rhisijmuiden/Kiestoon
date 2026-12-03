@@ -83,7 +83,7 @@ func (s *Server) portalMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id": e.ID, "number": e.Number, "name": e.Name, "email": e.Email, "features": e.Features, "voicemail": e.Voicemail,
 		"voicemailEmail": e.VoicemailEmail, "webrtc": e.WebRTC, "recordMode": e.RecordMode, "outboundClass": e.OutboundClass,
-		"schedules": schedules, "codes": pbx.FeatureCodes,
+		"schedules": schedules, "codes": pbx.FeatureCodes, "onCallTargets": s.PBX.OnCallTargetsFor(r.Context(), e),
 	})
 }
 
@@ -95,6 +95,10 @@ func (s *Server) portalFeatures(w http.ResponseWriter, r *http.Request) {
 	var f pbx.Features
 	if err := decode(r, &f); err != nil {
 		writeBadBody(w, err)
+		return
+	}
+	if err := s.PBX.CheckOnCallForward(r.Context(), e, pbx.NormalizeDID(f.ForwardAlways), false); err != nil {
+		s.saveErr(w, err)
 		return
 	}
 	if err := s.PBX.SaveFeatures(r.Context(), e.ID, f); err != nil {

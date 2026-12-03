@@ -50,3 +50,28 @@ func TestGenerateOnCall(t *testing.T) {
 		t.Errorf("empty team:\n%s", sec)
 	}
 }
+
+func TestGenerateOnCallExternal(t *testing.T) {
+	s := sample()
+	ext := pbx.Engineer{ID: -2, Name: "Jansen", External: true, Mobile: "0612345678", Numbers: []string{"0612345678", "0205551234"}, RingMode: "together"}
+	seq := ext
+	seq.ID, seq.RingMode = -3, "sequential"
+	team := pbx.OnCallTeam{ID: 4, Number: "650", Name: "ICT", Enabled: true, RingExtension: true,
+		Steps: []pbx.OnCallStep{{Kind: "primary", Seconds: 25}, {Kind: "user", Target: "-3", Seconds: 40}}}
+	s.OnCall = []pbx.OnCallLive{{Team: team, Primary: &ext, Users: map[int64]pbx.Engineer{-2: ext, -3: seq}}}
+	s.OnCallForwardDenied = map[string][]string{"201": {"**084", "650"}}
+	dp := Generate(s, Options{})["extensions.conf"]
+	for _, want := range []string{
+		"Dial(Local/0612345678@kiestoon-followme/n&Local/0205551234@kiestoon-followme/n,25,",
+		"kind=primary&users=-2",
+		"Dial(Local/0612345678@kiestoon-followme/n,20,",
+		"Dial(Local/0205551234@kiestoon-followme/n,20,",
+		"[kiestoon-octest]",
+		`GotoIf($["${KT_TO}" = "**084"]?fwdno,1)`,
+		"exten => fwdno,1,Playback(pbx-invalid)",
+	} {
+		if !strings.Contains(dp, want) {
+			t.Errorf("extensions.conf misses %q", want)
+		}
+	}
+}

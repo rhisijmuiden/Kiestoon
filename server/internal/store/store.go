@@ -902,6 +902,48 @@ var migrations = []string{
 	);
 	CREATE INDEX extension_group_members_group ON extension_group_members(group_id);
 	ALTER TABLE outbound_routes ADD COLUMN group_ids TEXT NOT NULL DEFAULT '[]';`,
+	// On-call external numbers: a monitoring centre, subcontractor or service line that is on call
+	// without a user account. Rotations and shifts name one as its id made negative, so the shifts
+	// table loses its foreign key on users; a trigger still removes the shifts of a deleted user.
+	fkOff + `CREATE TABLE oncall_contacts (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		name         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		description  TEXT NOT NULL DEFAULT '',
+		numbers      TEXT NOT NULL DEFAULT '[]',
+		ring_mode    TEXT NOT NULL DEFAULT 'together',
+		email        TEXT NOT NULL DEFAULT '',
+		language     TEXT NOT NULL DEFAULT 'nl',
+		last_test_at TEXT NOT NULL DEFAULT '',
+		last_test_ok INTEGER NOT NULL DEFAULT 0
+	);
+	CREATE TABLE oncall_shifts_new (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		team_id      INTEGER NOT NULL REFERENCES oncall_teams(id) ON DELETE CASCADE,
+		line         INTEGER NOT NULL,
+		user_id      INTEGER NOT NULL,
+		start_at     TEXT NOT NULL,
+		end_at       TEXT NOT NULL,
+		kind         TEXT NOT NULL,
+		status       TEXT NOT NULL,
+		requested_by INTEGER NOT NULL DEFAULT 0,
+		from_user    INTEGER NOT NULL DEFAULT 0,
+		pair_id      INTEGER NOT NULL DEFAULT 0,
+		accepted     INTEGER NOT NULL DEFAULT 0,
+		note         TEXT NOT NULL DEFAULT '',
+		decided_by   INTEGER NOT NULL DEFAULT 0,
+		created_at   TEXT NOT NULL
+	);
+	INSERT INTO oncall_shifts_new SELECT id, team_id, line, user_id, start_at, end_at, kind, status, requested_by,
+		from_user, pair_id, accepted, note, decided_by, created_at FROM oncall_shifts;
+	DROP TABLE oncall_shifts;
+	ALTER TABLE oncall_shifts_new RENAME TO oncall_shifts;
+	CREATE INDEX oncall_shifts_end ON oncall_shifts(end_at);
+	CREATE TRIGGER oncall_shifts_user_gone AFTER DELETE ON users BEGIN
+		DELETE FROM oncall_shifts WHERE user_id = OLD.id;
+	END;
+	CREATE TRIGGER oncall_shifts_contact_gone AFTER DELETE ON oncall_contacts BEGIN
+		DELETE FROM oncall_shifts WHERE user_id = -OLD.id;
+	END;`,
 }
 
 // fkOff marks a migration that rebuilds tables: it runs with foreign key enforcement off, so

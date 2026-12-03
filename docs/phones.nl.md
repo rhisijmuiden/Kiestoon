@@ -44,6 +44,8 @@ De kaart toont daarna de **provisioning-URL's** om te kopiëren:
 Kies wat bij je netwerk past:
 
 - **DHCP-optie 66** op je router of DHCP-server, met de URL hierboven. Nieuwe telefoons vinden Kiestoon dan zelf.
+  Stap-voor-stap-uitleg voor MikroTik, Windows Server, UniFi, pfSense, OPNsense, FortiGate, DrayTek, FRITZ!Box en
+  Linux staat in [DHCP voor provisioning](dhcp.md), en op het tabblad **DHCP-instellingen** in het portaal.
 - **Met de hand** in de webinterface van de telefoon (*Auto provisioning* / *Setting server*).
 - **Zero-touch** via de redirectiedienst van de fabrikant, ook voor telefoons buiten kantoor. Zie hieronder.
 

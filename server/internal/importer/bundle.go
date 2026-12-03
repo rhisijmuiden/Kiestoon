@@ -258,15 +258,6 @@ func (b *Bundle) trunk(ref string) *Trunk {
 	return nil
 }
 
-func (b *Bundle) timeCondition(ref string) *TimeCondition {
-	for i := range b.TimeConditions {
-		if b.TimeConditions[i].Ref == ref {
-			return &b.TimeConditions[i]
-		}
-	}
-	return nil
-}
-
 // ---- adapters -----------------------------------------------------------------
 
 // Errors for the user (translated by the web app as import.errors.<code>).

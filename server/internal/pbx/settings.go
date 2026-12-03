@@ -14,6 +14,13 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	rePickupGroup  = regexp.MustCompile(`^[0-9]{1,2}$`)
+	reRoutePrefix  = regexp.MustCompile(`^[0-9*#]{1,10}$`)
+	reRoutePrepend = regexp.MustCompile(`^\+?[0-9*#]{1,10}$`)
+)
+
 // SettingsKey is the settings row that holds Settings as JSON.
 const SettingsKey = "pbx"
 
@@ -463,7 +470,7 @@ func (r *Repo) validateExtension(ctx context.Context, plan NumberPlan, e *Extens
 		return invalid("invalid", "recordMode")
 	}
 	e.PickupGroup = strings.TrimSpace(e.PickupGroup)
-	if e.PickupGroup != "" && !regexp.MustCompile(`^[0-9]{1,2}$`).MatchString(e.PickupGroup) {
+	if e.PickupGroup != "" && !rePickupGroup.MatchString(e.PickupGroup) {
 		return invalid("invalid", "pickupGroup")
 	}
 	switch e.OutboundClass {
@@ -627,8 +634,8 @@ func (r *Repo) validateOutbound(ctx context.Context, x *OutboundRoute) error {
 		if p.Match == "" || !rePattern.MatchString(p.Match) || strings.Count(p.Match, "[") != strings.Count(p.Match, "]") {
 			return invalid("invalid", "patterns")
 		}
-		if (p.Prefix != "" && !regexp.MustCompile(`^[0-9*#]{1,10}$`).MatchString(p.Prefix)) ||
-			(p.Prepend != "" && !regexp.MustCompile(`^\+?[0-9*#]{1,10}$`).MatchString(p.Prepend)) {
+		if (p.Prefix != "" && !reRoutePrefix.MatchString(p.Prefix)) ||
+			(p.Prepend != "" && !reRoutePrepend.MatchString(p.Prepend)) {
 			return invalid("invalid", "patterns")
 		}
 	}

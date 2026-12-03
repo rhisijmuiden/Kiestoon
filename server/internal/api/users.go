@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/crewjam/saml"
@@ -60,7 +59,7 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 	actor := sessionFrom(r).User
 	id := pathID(r)
 	if !mayManage(actor, in.Role) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden", "field": "role"})
 		return
 	}
 	if id != 0 {
@@ -74,7 +73,11 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if old.ID == actor.ID && (in.Role != old.Role || !in.Enabled) {
-			writeErr(w, http.StatusBadRequest, "cannot_change_self")
+			field := "role"
+			if in.Role == old.Role {
+				field = "enabled"
+			}
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "cannot_change_self", "field": field})
 			return
 		}
 	}
@@ -90,7 +93,11 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 		return
 	case errors.Is(err, auth.ErrLastSuperadmin):
-		writeErr(w, http.StatusBadRequest, "last_superadmin")
+		field := "role" // demoted; still a superadmin means the account was being disabled
+		if in.Role == "superadmin" {
+			field = "enabled"
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "last_superadmin", "field": field})
 		return
 	case err != nil && strings.Contains(err.Error(), "UNIQUE"):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "duplicate", "field": "username"})
@@ -413,10 +420,19 @@ func (s *Server) ssoComplete(w http.ResponseWriter, r *http.Request, p *sso.Prov
 	}
 	ctx := r.Context()
 	u, err := s.Auth.UserBySSO(ctx, p.ID, id.Subject)
-	if err != nil && id.Email != "" {
-		// First SSO sign-in of an existing account: link it by e-mail address or username.
+	if err != nil && id.Email != "" && !id.EmailUnverified {
+		// First SSO sign-in of an existing account: link it by e-mail address or username. Never on
+		// an address the provider itself calls unverified: anyone could have typed it.
 		if u, err = s.Auth.UserByEmailOrName(ctx, id.Email); err == nil {
+			// An administrator account is only linked when the provider's own group mapping makes
+			// this person an administrator too: an e-mail address alone is not enough for that.
+			if u.IsAdmin() && !auth.IsAdminRole(sso.GroupRole(p, id.Groups)) {
+				store.Audit(ctx, s.DB, u.ID, "login.sso_link_refused", p.Name+" "+id.Email+": administrator account, no administrator group", ip)
+				ssoFail(w, r, "sso_link_admin")
+				return
+			}
 			_ = s.Auth.LinkSSO(ctx, u.ID, p.ID, id.Subject)
+			store.Audit(ctx, s.DB, u.ID, "login.sso_linked", p.Name+" "+id.Email, ip)
 		}
 	}
 	if err != nil {
@@ -476,10 +492,5 @@ func (s *Server) ssoComplete(w http.ResponseWriter, r *http.Request, p *sso.Prov
 func (s *Server) superadmins(r *http.Request) int {
 	var n int
 	_ = s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE role = 'superadmin' AND enabled = 1`).Scan(&n)
-	return n
-}
-
-func atoi64(v string) int64 {
-	n, _ := strconv.ParseInt(v, 10, 64)
 	return n
 }

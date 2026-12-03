@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -55,5 +56,38 @@ func TestObjectTargets(t *testing.T) {
 	}
 	if !slices.Contains(Excludes, "/var/lib/kiestoon/speech") {
 		t.Fatal("speech models must not be backed up")
+	}
+}
+
+func TestSSHHostKeyPinned(t *testing.T) {
+	dir := t.TempDir()
+	r := &Runner{Rclone: "/bin/false", CacheDir: dir}
+	sftp := Target{Name: "nas", Kind: "sftp", Host: "nas.example.com", Port: 2222, Username: "backup",
+		PrivateKey: "-----BEGIN OPENSSH PRIVATE KEY-----\nx\n-----END OPENSSH PRIVATE KEY-----", Path: "kiestoon", RepoPassword: "0123456789abcdef"}
+	if _, err := r.Env(context.Background(), sftp); err != ErrHostKeyUnknown {
+		t.Fatalf("sftp without host key: %v", err)
+	}
+	sftp.HostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+	env, err := r.Env(context.Background(), sftp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kh := envMap(env)["RCLONE_CONFIG_KT_KNOWN_HOSTS_FILE"]
+	b, err := os.ReadFile(kh)
+	if err != nil || !strings.HasPrefix(string(b), "[nas.example.com]:2222 ssh-ed25519 ") {
+		t.Fatalf("known_hosts: %q %v", b, err)
+	}
+	if fp := Fingerprint(sftp.HostKey); !strings.HasPrefix(fp, "SHA256:") {
+		t.Fatalf("fingerprint %q", fp)
+	}
+	bad := sftp
+	bad.HostKey = "ssh-ed25519 nonsense"
+	if bad.Validate() == nil {
+		t.Fatal("bad host key accepted")
+	}
+	ftp := sftp
+	ftp.Kind, ftp.Password = "ftp", "pw"
+	if err := ftp.Validate(); err != nil || ftp.HostKey != "" {
+		t.Fatalf("ftp keeps no host key: %v", err)
 	}
 }

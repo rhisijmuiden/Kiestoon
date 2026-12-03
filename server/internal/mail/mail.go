@@ -1,7 +1,7 @@
 // Package mail sends e-mail through the SMTP server the administrator configured.
 //
 // Supported: implicit TLS (port 465), STARTTLS (587) or plain (25, only for a trusted relay),
-// authentication with username and password (PLAIN or LOGIN, only over TLS) or OAuth2 (XOAUTH2)
+// authentication with username and password (PLAIN or LOGIN, only over TLS or to a relay on this machine) or OAuth2 (XOAUTH2)
 // for Microsoft 365 (client credentials) and Google Workspace (refresh token).
 package mail
 
@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
@@ -70,7 +71,18 @@ type Settings struct {
 func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 	s := Settings{Port: 587, Security: "starttls", Auth: "password", FromName: "Kiestoon"}
 	err := store.GetJSON(ctx, db, SettingsKey, &s)
+	s.Password = secrets.Open("mail.password", s.Password)
+	s.ClientSecret = secrets.Open("mail.client_secret", s.ClientSecret)
+	s.RefreshToken = secrets.Open("mail.refresh_token", s.RefreshToken)
 	return s, err
+}
+
+// Save stores the settings with the password, client secret and refresh token sealed.
+func Save(ctx context.Context, db *sql.DB, s Settings) error {
+	s.Password = secrets.Seal("mail.password", s.Password)
+	s.ClientSecret = secrets.Seal("mail.client_secret", s.ClientSecret)
+	s.RefreshToken = secrets.Seal("mail.refresh_token", s.RefreshToken)
+	return store.SetJSON(ctx, db, SettingsKey, s)
 }
 
 // Public returns a copy without secrets, for the UI.
@@ -128,7 +140,7 @@ func (s *Settings) Validate() error {
 	default:
 		return errors.New("auth")
 	}
-	if s.Auth != "none" && s.Security == "none" {
+	if s.Auth != "none" && s.Security == "none" && !loopbackHost(s.Host) {
 		return errors.New("auth_needs_tls")
 	}
 	if a, err := mail.ParseAddress(s.FromAddress); err != nil || a.Address != s.FromAddress {
@@ -244,6 +256,18 @@ func (a loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
 	return nil, fmt.Errorf("unexpected LOGIN challenge %q", fromServer)
 }
 
+// ErrAuthNeedsTLS is returned instead of signing in over an unencrypted connection.
+var ErrAuthNeedsTLS = errors.New("sign-in needs an encrypted connection (TLS or STARTTLS)")
+
+// loopbackHost tells whether host is this machine (a local relay), where no password crosses the network.
+func loopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 // plainAuth is PLAIN without net/smtp's check for TLS; Send only offers it over TLS.
 type plainAuth struct{ user, pass string }
 
@@ -258,6 +282,11 @@ func (a plainAuth) Next([]byte, bool) ([]byte, error) { return nil, nil }
 func Send(ctx context.Context, s Settings, from string, to []string, msg []byte) error {
 	if !s.Enabled {
 		return errors.New("mail server is not configured")
+	}
+	// Never send a password or token over an unencrypted connection, also not for settings
+	// saved by an older version or restored from a backup (Validate refuses them for new ones).
+	if s.Auth != "none" && s.Security != "tls" && s.Security != "starttls" && !loopbackHost(s.Host) {
+		return ErrAuthNeedsTLS
 	}
 	addr := net.JoinHostPort(s.Host, strconv.Itoa(s.Port))
 	tlsCfg := &tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12, InsecureSkipVerify: s.SkipVerify} //nolint:gosec // opt-in for self-signed relays

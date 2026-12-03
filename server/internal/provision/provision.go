@@ -12,7 +12,14 @@ import (
 	"strings"
 
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
+)
+
+// Patterns compiled once instead of at every call.
+var (
+	reProvServer = regexp.MustCompile(`^[A-Za-z0-9.:\[\]-]{1,255}$`)
+	reNTPServer  = regexp.MustCompile(`^[A-Za-z0-9.-]{1,255}$`)
 )
 
 // SettingsKey is the settings row with Settings as JSON.
@@ -73,6 +80,8 @@ func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 	if err := store.GetJSON(ctx, db, SettingsKey, &s); err != nil {
 		return s, err
 	}
+	s.Password = secrets.Open("provisioning.password", s.Password)
+	s.AdminPassword = secrets.Open("provisioning.admin_password", s.AdminPassword)
 	if st, err := pbx.LoadSettings(ctx, db); err == nil {
 		s.systemLanguage = st.Language
 	}
@@ -89,11 +98,18 @@ func Load(ctx context.Context, db *sql.DB) (Settings, error) {
 		if s.AdminPassword == "" {
 			s.AdminPassword = pbx.GenerateSecret(12)
 		}
-		if err := store.SetJSON(ctx, db, SettingsKey, s); err != nil {
+		if err := Save(ctx, db, s); err != nil {
 			return s, err
 		}
 	}
 	return s, nil
+}
+
+// Save stores the settings with the provisioning and admin passwords sealed.
+func Save(ctx context.Context, db *sql.DB, s Settings) error {
+	s.Password = secrets.Seal("provisioning.password", s.Password)
+	s.AdminPassword = secrets.Seal("provisioning.admin_password", s.AdminPassword)
+	return store.SetJSON(ctx, db, SettingsKey, s)
 }
 
 var reSafe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
@@ -112,10 +128,10 @@ func (s *Settings) Validate() error {
 	if len(s.AdminPassword) < 8 || strings.ContainsAny(s.AdminPassword, "\n\r\"<>&") {
 		return fmt.Errorf("adminPassword")
 	}
-	if s.Server != "" && !regexp.MustCompile(`^[A-Za-z0-9.:\[\]-]{1,255}$`).MatchString(s.Server) {
+	if s.Server != "" && !reProvServer.MatchString(s.Server) {
 		return fmt.Errorf("server")
 	}
-	if s.NTPServer == "" || !regexp.MustCompile(`^[A-Za-z0-9.-]{1,255}$`).MatchString(s.NTPServer) {
+	if s.NTPServer == "" || !reNTPServer.MatchString(s.NTPServer) {
 		return fmt.Errorf("ntpServer")
 	}
 	if s.Language != "en" && s.Language != "nl" && s.Language != LangSystem {

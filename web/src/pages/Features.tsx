@@ -72,6 +72,11 @@ export function Features() {
           <Toggle name="recordingBeep" label={t('features.recordingBeep')} hint={t('features.recordingBeepHint')} checked={f.recordingBeep} onChange={(v) => setF({ ...f, recordingBeep: v })} />
           <SectionTitle>{t('features.journey')}</SectionTitle>
           <Input name="journeyDays" label={t('features.journeyDays')} type="number" min={0} max={3650} value={f.journeyDays} onChange={(e) => setF({ ...f, journeyDays: Number(e.target.value) })} hint={t('features.journeyDaysHint')} />
+          <SectionTitle>{t('features.retention')}</SectionTitle>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input name="cdrDays" label={t('features.cdrDays')} type="number" min={0} max={3650} value={f.cdrDays ?? 0} onChange={(e) => setF({ ...f, cdrDays: Number(e.target.value) })} hint={t('features.cdrDaysHint')} />
+            <Input name="auditDays" label={t('features.auditDays')} type="number" min={0} max={3650} value={f.auditDays ?? 0} onChange={(e) => setF({ ...f, auditDays: Number(e.target.value) })} hint={t('features.auditDaysHint')} />
+          </div>
         </Card>
         <Card className="flex flex-col gap-4">
           <SectionTitle><span className="inline-flex items-center gap-2"><ShieldAlert className="size-5 text-warn" aria-hidden />{t('features.fraud')}</span></SectionTitle>

@@ -220,6 +220,20 @@ function TargetForm({ value, onClose, onSaved }: { value: BackupTarget; onClose:
   const [error, setError] = useState<unknown>(null)
   const set = <K extends keyof BackupTarget>(k: K, x: BackupTarget[K]) => setV((o) => ({ ...o, [k]: x }))
   const ssh = v.kind === 'sftp' || v.kind === 'scp'
+  const [forgetting, setForgetting] = useState(false)
+
+  async function forgetHostKey() {
+    setForgetting(true)
+    setError(null)
+    try {
+      const r = await api<BackupTarget>('POST', `/backups/targets/${v.id}/hostkey/reset`)
+      setV((o) => ({ ...o, hostKeyFingerprint: r.hostKeyFingerprint }))
+    } catch (e) {
+      setError(e)
+    } finally {
+      setForgetting(false)
+    }
+  }
 
   async function save() {
     setBusy(true)
@@ -307,6 +321,16 @@ function TargetForm({ value, onClose, onSaved }: { value: BackupTarget; onClose:
           <Input name="username" label={v.kind === 's3' ? t('backups.s3.accessKey') : t('backups.username')} value={v.username} onChange={(e) => set('username', e.target.value)} autoComplete="off" className={v.kind === 's3' ? 'font-mono' : undefined} />
           <Input name="password" label={v.kind === 's3' ? t('backups.s3.secretKey') : t('backups.password')} type="password" value={v.password ?? ''} onChange={(e) => set('password', e.target.value)}
             placeholder={v.passwordSet ? t('common.keepSecret') : ''} autoComplete="new-password" hint={ssh ? t('backups.passwordOrKey') : undefined} />
+        </div>
+      )}
+      {ssh && v.id > 0 && value.kind === v.kind && value.host === v.host && (
+        <div className="rounded-lg border border-line p-3 text-xs">
+          <div className="font-medium">{t('backups.hostKey')}</div>
+          <div className="mt-1 break-all font-mono text-subtle">{v.hostKeyFingerprint || t('backups.hostKeyNone')}</div>
+          <p className="mt-1 text-subtle">{t('backups.hostKeyHint')}</p>
+          {v.hostKeyFingerprint && (
+            <Button variant="ghost" className="mt-2" busy={forgetting} onClick={forgetHostKey}>{t('backups.hostKeyForget')}</Button>
+          )}
         </div>
       )}
       {ssh && (

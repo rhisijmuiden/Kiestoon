@@ -10,12 +10,15 @@ import (
 	"encoding/base32"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 )
 
 // SessionTTL is how long a session stays valid without logging in again.
@@ -83,7 +86,10 @@ func RoleRank(role string) int {
 }
 
 // IsAdmin reports whether the user may manage the system. Admins must use MFA.
-func (u *User) IsAdmin() bool { return u.Role == "admin" || u.Role == "superadmin" }
+func (u *User) IsAdmin() bool { return IsAdminRole(u.Role) }
+
+// IsAdminRole reports whether role is an administrator role.
+func IsAdminRole(role string) bool { return role == "admin" || role == "superadmin" }
 
 // IsReception reports whether the user may see and steer live calls, queues and the day/night switch.
 func (u *User) IsReception() bool { return RoleRank(u.Role) >= 2 }
@@ -154,6 +160,9 @@ func (s *Service) CreateUser(ctx context.Context, username, displayName, passwor
 const userCols = `id, username, display_name, role, totp_enabled, language, theme, totp_secret, password_hash, email, extension_id,
 	sso_provider, enabled, last_login_at, created_at`
 
+// TOTPSecretName binds a sealed TOTP secret to its account.
+func TOTPSecretName(id int64) string { return fmt.Sprintf("users.totp_secret:%d", id) }
+
 func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u := &User{}
 	var totp, enabled int
@@ -163,6 +172,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		return nil, err
 	}
 	u.TOTPEnabled, u.Enabled = totp == 1, enabled == 1
+	u.totpSecret = secrets.Open(TOTPSecretName(u.ID), u.totpSecret)
 	if ext.Valid {
 		u.ExtensionID = &ext.Int64
 	}
@@ -294,11 +304,19 @@ func (s *Service) SessionFromToken(ctx context.Context, token string) (*Session,
 	return sess, nil
 }
 
-// MarkMFAPassed records that the session completed the second factor.
-func (s *Service) MarkMFAPassed(ctx context.Context, sess *Session) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE sessions SET mfa_passed = 1 WHERE token_hash = ?`, sess.tokenHash)
+// MarkMFAPassed records that the session completed the second factor. The session gets a new
+// token at the same time, so a token somebody saw before the second factor (a shared computer, a
+// planted cookie) is worth nothing afterwards. It returns the new raw token for the cookie.
+func (s *Service) MarkMFAPassed(ctx context.Context, sess *Session) (string, error) {
+	token := randomToken(32)
+	th := hashToken(token)
+	_, err := s.DB.ExecContext(ctx, `UPDATE sessions SET mfa_passed = 1, token_hash = ? WHERE token_hash = ?`, th, sess.tokenHash)
+	if err != nil {
+		return "", err
+	}
 	sess.MFAPassed = true
-	return err
+	sess.tokenHash = th
+	return token, nil
 }
 
 // RequireMFA takes a skipped second factor back: the session must pass MFA before it continues.
@@ -306,6 +324,13 @@ func (s *Service) RequireMFA(ctx context.Context, sess *Session) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE sessions SET mfa_passed = 0, method = 'password' WHERE token_hash = ?`, sess.tokenHash)
 	sess.MFAPassed = false
 	sess.Method = "password"
+	return err
+}
+
+// EndOtherSessions signs the user out everywhere except in this session (after a password change,
+// so a session somebody else may have keeps no access).
+func (s *Service) EndOtherSessions(ctx context.Context, sess *Session) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, sess.User.ID, sess.tokenHash)
 	return err
 }
 
@@ -326,7 +351,8 @@ func (s *Service) BeginTOTPEnrollment(ctx context.Context, u *User) (secret, url
 	if err != nil {
 		return "", "", err
 	}
-	if _, err := s.DB.ExecContext(ctx, `UPDATE users SET totp_secret = ? WHERE id = ? AND totp_enabled = 0`, key.Secret(), u.ID); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `UPDATE users SET totp_secret = ? WHERE id = ? AND totp_enabled = 0`,
+		secrets.Seal(TOTPSecretName(u.ID), key.Secret()), u.ID); err != nil {
 		return "", "", err
 	}
 	return key.Secret(), key.URL(), nil

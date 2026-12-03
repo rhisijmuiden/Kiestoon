@@ -81,6 +81,9 @@ func (s *Server) saveErr(w http.ResponseWriter, err error) {
 	}
 }
 
+// minSIPSecret is the shortest SIP password that can be set by hand.
+const minSIPSecret = 12
+
 func fieldErr(w http.ResponseWriter, field string) {
 	writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": field})
 }
@@ -266,6 +269,9 @@ func (s *Server) saveExtension(w http.ResponseWriter, r *http.Request) {
 	e.ID = pathID(r)
 	created := e.ID == 0
 	oldGroup := int64(0)
+	// A SIP password set by hand (through the API) needs at least 12 characters. Generated ones
+	// have 24; imported ones from another PBX keep working as they are.
+	newSecret := e.SIPSecret
 	if e.ID != 0 {
 		old, err := s.PBX.Extension(r.Context(), e.ID)
 		if err != nil {
@@ -275,12 +281,16 @@ func (s *Server) saveExtension(w http.ResponseWriter, r *http.Request) {
 		if old.GroupID != nil {
 			oldGroup = *old.GroupID
 		}
-		if e.SIPSecret == "" {
-			e.SIPSecret = old.SIPSecret
+		if e.SIPSecret == "" || e.SIPSecret == old.SIPSecret {
+			e.SIPSecret, newSecret = old.SIPSecret, ""
 		}
 		if e.VoicemailPIN == "" {
 			e.VoicemailPIN = old.VoicemailPIN
 		}
+	}
+	if newSecret != "" && len(newSecret) < minSIPSecret {
+		fieldErr(w, "sipSecret")
+		return
 	}
 	if err := s.PBX.SaveExtension(r.Context(), s.plan(r.Context()), &e); err != nil {
 		s.saveErr(w, err)

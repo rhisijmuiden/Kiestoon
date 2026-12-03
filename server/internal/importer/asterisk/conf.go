@@ -241,9 +241,7 @@ func splitKV(line string) (KV, bool) {
 	}
 	k := strings.TrimSpace(line[:i])
 	v := line[i+1:]
-	if strings.HasPrefix(v, ">") {
-		v = v[1:]
-	}
+	v = strings.TrimPrefix(v, ">")
 	k = strings.TrimSuffix(k, "+") // key += value
 	return KV{Key: strings.ToLower(strings.TrimSpace(k)), Value: strings.TrimSpace(strings.ReplaceAll(v, `\;`, ";"))}, true
 }

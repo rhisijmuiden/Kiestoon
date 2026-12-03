@@ -14,6 +14,12 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	reConfCallerID = regexp.MustCompile(`^\+?[0-9]{3,20}$`)
+	reMusicClass   = regexp.MustCompile(`^[a-z0-9_-]{1,30}$`)
+)
+
 // ---- destinations -----------------------------------------------------------
 
 // Destination types: where a call can be sent by an inbound route, IVR option, time condition,
@@ -42,7 +48,7 @@ type Destination struct {
 	Target string `json:"target"`
 }
 
-var reExternal = regexp.MustCompile(`^\+?[0-9]{3,20}$`)
+var reExternal = reConfCallerID
 
 // ValidateDestination checks that the destination exists.
 func (r *Repo) ValidateDestination(ctx context.Context, d *Destination, field string) error {
@@ -574,7 +580,7 @@ type ExternalMember struct {
 // MaxExternalMembers limits the external numbers of one queue.
 const MaxExternalMembers = 20
 
-var reExternalNumber = regexp.MustCompile(`^\+?[0-9]{3,20}$`)
+var reExternalNumber = reConfCallerID
 
 // CallbackOptions configure the queue callback: a waiting caller presses 1, hangs up and keeps their
 // place; when an agent is free the agent is connected first and then the caller is called back.
@@ -644,7 +650,7 @@ func (o *QueueOptions) normalize() error {
 		return err
 	}
 	c.CallerID = strings.TrimSpace(c.CallerID)
-	if c.CallerID != "" && !regexp.MustCompile(`^\+?[0-9]{3,20}$`).MatchString(c.CallerID) {
+	if c.CallerID != "" && !reConfCallerID.MatchString(c.CallerID) {
 		return invalid("invalid", "options.callback.callerId")
 	}
 	return nil
@@ -755,7 +761,7 @@ func (r *Repo) SaveQueue(ctx context.Context, plan NumberPlan, q *Queue) error {
 	if q.Music == "" {
 		q.Music = "default"
 	}
-	if !regexp.MustCompile(`^[a-z0-9_-]{1,30}$`).MatchString(q.Music) {
+	if !reMusicClass.MatchString(q.Music) {
 		return invalid("invalid", "music")
 	}
 	checks := []struct {
@@ -1422,8 +1428,11 @@ type FeatureSettings struct {
 	RecordingDays  int  `json:"recordingDays"`
 	RecordingBeep  bool `json:"recordingBeep"`
 	// JourneyDays is how long the call journey (the steps of each call) is kept; 0 records none.
-	JourneyDays int           `json:"journeyDays"`
-	Fraud       FraudSettings `json:"fraud"`
+	JourneyDays int `json:"journeyDays"`
+	// CDRDays and AuditDays are how long the call history and the audit log are kept; 0 keeps them.
+	CDRDays   int           `json:"cdrDays"`
+	AuditDays int           `json:"auditDays"`
+	Fraud     FraudSettings `json:"fraud"`
 }
 
 // DefaultFeatureSettings are used on a fresh install. The premium list fits the Netherlands.
@@ -1466,6 +1475,13 @@ func (f *FeatureSettings) Validate() error {
 	}
 	if f.JourneyDays < 0 || f.JourneyDays > 3650 {
 		return invalid("invalid", "journeyDays")
+	}
+	if f.CDRDays != 0 && (f.CDRDays < 30 || f.CDRDays > 3650) {
+		return invalid("invalid", "cdrDays")
+	}
+	// The audit log is the trail of who changed what: at least 90 days.
+	if f.AuditDays != 0 && (f.AuditDays < 90 || f.AuditDays > 3650) {
+		return invalid("invalid", "auditDays")
 	}
 	clean := func(list []string, max int, field string) ([]string, error) {
 		out := []string{}

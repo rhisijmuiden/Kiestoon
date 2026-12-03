@@ -192,6 +192,7 @@ func (s *Server) RunMaintenance(ctx context.Context) {
 			s.purgeJourneys(ctx)
 			s.purgeQueueStats(ctx)
 			s.purgeQuality(ctx)
+			s.purgeHistory(ctx, f)
 			day = today
 		}
 		s.syncDeviceStates(ctx)
@@ -229,5 +230,26 @@ func (s *Server) syncDeviceStates(ctx context.Context) {
 			state = "INUSE"
 		}
 		s.AMI.SetDeviceState(ctx, fmt.Sprintf("Custom:kt-tc-%d", t.ID), state)
+	}
+}
+
+// purgeHistory removes call history and audit log entries older than their retention (0 keeps them).
+func (s *Server) purgeHistory(ctx context.Context, f pbx.FeatureSettings) {
+	for _, p := range []struct {
+		days       int
+		table, col string
+	}{{f.CDRDays, "cdr", "start_at"}, {f.AuditDays, "audit_log", "at"}} {
+		if p.days <= 0 {
+			continue
+		}
+		cutoff := time.Now().UTC().AddDate(0, 0, -p.days).Format(time.RFC3339)
+		res, err := s.DB.ExecContext(ctx, `DELETE FROM `+p.table+` WHERE `+p.col+` < ?`, cutoff)
+		if err != nil {
+			s.Log.Warn("purge "+p.table, "err", err)
+			continue
+		}
+		if n, _ := res.RowsAffected(); n > 0 {
+			s.Log.Info("old "+p.table+" entries removed", "count", n)
+		}
 	}
 }

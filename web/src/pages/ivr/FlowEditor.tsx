@@ -13,6 +13,7 @@ import { api } from '../../lib/api'
 import { useSession } from '../../lib/session'
 import { useTheme } from '../../lib/theme'
 import type { Extension, InboundRoute, IVR, IvrLive, Prompt, TimeCondition } from '../../lib/types'
+import { NameEditor, ivrNameError } from './NameEditor'
 import { NodePanel } from './NodePanel'
 import { branchOf, makeClip, pasteClip, readClip, writeClip, type Clip } from './clipboard'
 import {
@@ -86,6 +87,7 @@ function Editor({ value, onClose, onSaved }: { value: IVR; onClose: () => void; 
   const lastCommit = useRef(0)
   const wrapper = useRef<HTMLDivElement>(null)
 
+  const allIvrs = useApi<IVR[]>('/pbx/ivrs')
   const { busy, error, save } = useSaver<IVR>('/pbx/ivrs', (v) => {
     setIvr(v)
     setDirty(false)
@@ -402,6 +404,10 @@ function Editor({ value, onClose, onSaved }: { value: IVR; onClose: () => void; 
 
   const sel = selected ? byId.get(selected) : undefined
 
+  const otherNames = useMemo(() => (allIvrs.data ?? []).filter((v) => v.id !== ivr.id).map((v) => v.name), [allIvrs.data, ivr.id])
+  // A menu that keeps the name it was saved with may always be saved (older duplicates).
+  const nameError = ivr.id && ivr.name === value.name && ivr.name.trim() ? '' : ivrNameError(ivr.name, otherNames)
+
   function doSave() {
     save({ ...ivr, flow: { ...toFlow(nodes, edges), language: ivr.flow?.language } })
   }
@@ -417,8 +423,9 @@ function Editor({ value, onClose, onSaved }: { value: IVR; onClose: () => void; 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" onClick={back}><ArrowLeft className="size-4" aria-hidden /> {t('common.back')}</Button>
-            <h1 className="min-w-0 truncate font-display text-[24px] font-semibold tracking-tight">{ivr.name || t('ivr.untitled')}</h1>
-            {dirty && <Badge tone="warn" dot>{t('ivr.unsaved')}</Badge>}
+            <NameEditor value={ivr.name} others={otherNames} startEditing={!value.id && !value.name}
+              onChange={(name) => { setIvr((v) => ({ ...v, name })); setDirty(true) }} />
+            {dirty && <span className="shrink-0"><Badge tone="warn" dot>{t('ivr.unsaved')}</Badge></span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={undo} disabled={!past.length} aria-label={t('ivr.undo')} title={t('ivr.undo')}
@@ -429,7 +436,7 @@ function Editor({ value, onClose, onSaved }: { value: IVR; onClose: () => void; 
             <Button variant="ghost" onClick={() => setTesting(true)} disabled={!ivr.id || dirty} title={!ivr.id || dirty ? t('ivr.test.saveFirst') : undefined}>
               <PhoneCall className="size-4" aria-hidden />{t('ivr.test.button')}
             </Button>
-            <Button busy={busy} onClick={doSave} disabled={!ivr.name.trim()} title={!ivr.name.trim() ? t('ivr.nameFirst') : undefined}>{t('common.save')}</Button>
+            <Button busy={busy} onClick={doSave} disabled={!!nameError} title={nameError ? t(nameError === 'ivr.rename.required' ? 'ivr.nameFirst' : nameError) : undefined}>{t('common.save')}</Button>
           </div>
         </div>
         <ErrorMessage error={error} />

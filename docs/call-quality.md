@@ -1,6 +1,6 @@
 # Call quality
 
-**Call quality** (Telephony menu) shows how calls sound: MOS, jitter, packet loss and round trip, per call, per trunk
+**Call quality** (Monitor & insights menu) shows how calls sound: MOS, jitter, packet loss and round trip, per call, per trunk
 and per phone. When a trunk or phone goes wrong, Kiestoon mails you, and you see on which side of the connection the
 problem is.
 

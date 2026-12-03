@@ -20,8 +20,12 @@ overdragen aan collega's. Een ruiling gaat alleen voor die periode om het reguli
       de overdracht op of vóór die datum.
     - **Dagelijks wisselen**: hetzelfde, per dag.
     - **Geplande diensten**: geen rotatie; je plant elke dienst op het overzicht met **Tijdelijke overname**.
+    - **Niet tijdgebonden**: geen rooster of tijden. De lijst engineers is de belvolgorde, en de dienst krijgt alleen
+      gesprekken als een toestel ernaar doorschakelt (of een inkomende route, keuzemenu-toets of tijdconditie ernaar
+      wijst). Zie [Doorschakelen naar een storingsdienst](#doorschakelen-naar-een-storingsdienst).
 3. Voeg de **engineers** toe in de volgorde van de rotatie. Elke engineer wordt gebeld op het mobiele nummer in zijn
-   eigen profiel. Ontbreekt het nummer, dan zie je een waarschuwing; klik op het nummer om het te wijzigen.
+   eigen profiel. Ontbreekt het nummer, dan zie je een waarschuwing; klik op het nummer om het te wijzigen. Je kunt
+   ook [externe nummers](#externe-nummers) toevoegen, of er direct een maken met **Nieuw extern nummer**.
 4. **Back-up (2e lijn)**: de volgende in de rotatie, een vaste persoon of niemand.
 5. **Teamleider**: wordt gebeld in de stap teamleider, krijgt mail over gaten in het rooster en keurt ruilingen goed.
 6. **Ruilen en overdragen**: direct geregeld zodra de collega akkoord geeft, of pas na goedkeuring door de
@@ -34,6 +38,51 @@ Om bellers bij de storingsdienst te laten uitkomen kies je **Storingsdienst** al
 [inkomende route](routes.md), een [tijdconditie](time-conditions.md) (bijvoorbeeld buiten kantoortijd) of een toets
 in een [keuzemenu](ivr.md).
 
+## Externe nummers
+
+Een **extern nummer** heeft dienst zonder gebruikersaccount: een meldkamer, een onderaannemer of een servicelijn. Je
+beheert ze op het tabblad **Externe nummers**, één lijst voor alle storingsdiensten. Per extern nummer stel je in:
+
+- een **naam** en een optionele **omschrijving**;
+- één tot vijf **telefoonnummers**, elk met een label (mobiel, kantoor, piket);
+- bij meer nummers of ze **tegelijk** of **na elkaar** overgaan (de tijd van de stap wordt verdeeld);
+- een optioneel **e-mailadres** voor herinneringen, de agenda-link en gemiste oproepen, en de **taal**.
+
+Een extern nummer kan in het rooster staan tussen collega's (of een dienst bestaat alleen uit externe nummers), de
+back-up of vaste back-up zijn, en gekozen worden in de escalatiestap *Een gebruiker*. Het kan geen teamleider zijn.
+Het overzicht en de tijdlijn tonen externe nummers paars met het label **Extern**, en **Aandachtspunten** waarschuwt
+voor een extern nummer zonder e-mailadres als herinneringen aan staan.
+
+**Testoproep** belt het nummer of de nummers; wie opneemt drukt op 1. De lijst toont het resultaat van de laatste
+test. Externe nummers hebben geen portaal: een beheerder regelt hun ruilingen met **Tijdelijke overname**, waarin je
+ook een extern nummer kunt kiezen. Een extern nummer dat een dienst nog gebruikt kun je niet verwijderen.
+
+![Externe nummers](shot:on-call-external)
+
+## Doorschakelen naar een storingsdienst
+
+Per dienst bepaalt **Doorschakelen naar deze storingsdienst** of toestellen al hun gesprekken ernaartoe mogen
+doorschakelen. Zet je het uit, dan verdwijnt de dienst als doorschakelbestemming en stoppen alle toestellen die er nu
+naartoe doorschakelen.
+
+**Wie mag doorschakelen** bepaalt wie de doorschakeling aan kan zetten:
+
+- **Alleen beheerders**: vanaf de toestelpagina, of met een doorschakeltoets die een beheerder op het toestel zette;
+- **Beheerders en gekozen gebruikers**: ook de gebruikers die je toevoegt, vanuit het portaal (**Mijn toestel**) en
+  met de functiecode;
+- **Alle gebruikers**.
+
+Snel aan en uit:
+
+- een **doorschakeltoets** op het toestel (toets van het type doorschakelen met de dienst als bestemming), die brandt
+  zolang er doorgeschakeld is;
+- de functiecode **\*74** gevolgd door het nummer van de dienst (bijvoorbeeld `*74651`); nogmaals bellen zet hem uit;
+- de knop in het portaal onder **Mijn toestel**, en **Stoppen** of **Alles stoppen** op het overzicht van de dienst.
+
+Het overzicht van een dienst toont **Doorschakeling aan** met de toestellen die ernaartoe doorschakelen, en wie er
+gebeld wordt. Bij een niet-tijdgebonden dienst is dat de belvolgorde; bij een dienst met rooster de dienstdoende
+engineer.
+
 ## Escalatie
 
 Op het tabblad **Escalatie** staan de stappen die van boven naar beneden lopen tot iemand opneemt. Per stap kies je
@@ -45,7 +94,7 @@ wie er wordt gebeld en hoeveel seconden:
 | Back-up (2e lijn) | De back-up op dit moment |
 | Teamleider | De teamleider van de dienst |
 | Iedereen | Alle engineers van de dienst tegelijk |
-| Een gebruiker | Eén vaste persoon |
+| Een gebruiker | Eén vaste collega of extern nummer |
 | Een nummer | Een vast telefoonnummer, bijvoorbeeld een externe servicedesk |
 
 Een stap zonder iemand om te bellen (geen back-up, of een gat in het rooster) wordt overgeslagen. **Stappen

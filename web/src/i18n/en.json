@@ -200,6 +200,9 @@
     "phone_address_mismatch": "The phone asked for its configuration from another address than the one it is registered from. Kiestoon does not open it, as the address may not belong to the phone. Restart the phone and try again.",
     "too_many": "Too many different ringtones in use (at most 10), or the maximum of own ringtones is reached.",
     "audio_too_long": "The ringtone is too long (at most 30 seconds).",
+    "contact_in_use": "This external number is still used by an on-call team. Take it out of the team first.",
+    "oncall_forward_off": "Forwarding to this on-call team is switched off.",
+    "oncall_forward_denied": "You may not forward to this on-call team.",
     "mcp_disabled": "The MCP server is switched off.",
     "mcp_users_not_allowed": "Users may not connect AI assistants on this phone system.",
     "oauth_invalid_client": "Unknown client: add the connector again.",
@@ -207,7 +210,8 @@
     "oauth_invalid_request": "Invalid sign-in request.",
     "oauth_unsupported_response_type": "Invalid sign-in request.",
     "password_required": "Fill in a password or use Generate password.",
-    "email_needed": "Fill in an e-mail address to send the link to."
+    "email_needed": "Fill in an e-mail address to send the link to.",
+    "report_failed": "The report could not be made."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -272,14 +276,13 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "telephony": "Telephony",
     "extensions": "Extensions",
-    "ringGroups": "Ring groups",
+    "ringGroups": "Ring groups & paging",
     "queues": "Call queues",
-    "ivr": "IVR builder",
-    "timeConditions": "Time conditions",
+    "ivr": "IVR menus",
+    "timeConditions": "Opening hours",
     "trunks": "Trunks & routes",
-    "phones": "Phones & provisioning",
+    "phones": "Desk phones",
     "history": "Call history",
     "system": "System",
     "firewall": "Firewall",
@@ -287,7 +290,7 @@
     "mail": "Mail server",
     "sso": "Single sign-on",
     "audit": "Audit log",
-    "settings": "Settings",
+    "settings": "General",
     "account": "My account",
     "menu": "Menu",
     "openMenu": "Open menu",
@@ -298,8 +301,7 @@
     "myQueues": "Queues & groups",
     "colleagues": "Colleagues",
     "myCalls": "My calls",
-    "devices": "Softphone & devices",
-    "reception": "Reception",
+    "devices": "My devices",
     "switchboard": "Switchboard",
     "recordings": "Recordings",
     "conferences": "Conference rooms",
@@ -311,8 +313,7 @@
     "fax": "Fax",
     "internet": "Internet access",
     "integrations": "Integrations",
-    "speech": "Speech",
-    "multisite": "Sites",
+    "speech": "Voices & speech",
     "sites": "Branch offices",
     "federation": "Linked systems",
     "sunRoutes": "Follow the sun",
@@ -329,7 +330,24 @@
     "logs": "Logs",
     "import": "Import",
     "mcp": "MCP server",
-    "myAssistants": "AI assistants"
+    "myAssistants": "AI assistants",
+    "monitor": "Monitor & insights",
+    "callFlow": "Call flow",
+    "people": "People & devices",
+    "connections": "Connections",
+    "integrationsAi": "Integrations & AI",
+    "security": "Security",
+    "modeWorkspace": "My workspace",
+    "modeAdmin": "Admin",
+    "modeLabel": "Menu",
+    "favourites": "Favourites",
+    "addFavourite": "Add {{name}} to favourites",
+    "removeFavourite": "Remove {{name}} from favourites",
+    "toggleGroup": "Show or hide {{name}}",
+    "telephony": "Telephony",
+    "reception": "Reception",
+    "multisite": "Sites",
+    "reports": "Reports"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -632,7 +650,13 @@
     "numbers": "phone numbers",
     "scopes": "scopes",
     "allowedIps": "allowed addresses",
-    "days": "validity"
+    "days": "validity",
+    "range": "Period",
+    "from": "From",
+    "extensions": "Employees",
+    "subject": "Subject",
+    "attachPdf": "Attachments",
+    "logo": "Company logo"
   },
   "extensions": {
     "title": "Extensions",
@@ -1015,7 +1039,7 @@
     "noGroups": "There are no extension groups yet. Create them under Extensions › Extension groups."
   },
   "phones": {
-    "title": "Phones & provisioning",
+    "title": "Desk phones",
     "subtitle": "Desk phones that configure themselves",
     "provisioning": "Automatic provisioning",
     "settings": "Provisioning settings",
@@ -1371,7 +1395,7 @@
     "existingKeyHint": "Only when this folder already holds Kiestoon backups, for example to restore them on a new server. Leave empty for a new backup store."
   },
   "settings": {
-    "title": "Settings",
+    "title": "General settings",
     "subtitle": "Number plan, emergency calls, network and phone engine",
     "asteriskDown": "Phone engine offline",
     "restart": "Restart phone engine",
@@ -1493,7 +1517,7 @@
     "dnd": "Do not disturb"
   },
   "ringGroups": {
-    "title": "Ring groups",
+    "title": "Ring groups & paging",
     "subtitle": "Ring several phones at once or one after another, for example for sales or support.",
     "add": "New ring group",
     "edit": "Edit {{name}}",
@@ -1527,7 +1551,7 @@
   },
   "onCall": {
     "title": "On-call",
-    "subtitle": "Who is on call when, how the phone system calls the engineer on duty on their own mobile, and what happens when they do not answer.",
+    "subtitle": "Who is on call when, how the PBX rings the engineer or external number on duty, and what happens when nobody answers.",
     "team": "On-call team",
     "add": "New on-call team",
     "addHint": "Give the team a name and an internal number. You set up the schedule and the escalation next.",
@@ -1538,7 +1562,8 @@
       "overview": "Overview",
       "schedule": "Schedule",
       "escalation": "Escalation",
-      "changes": "Swaps and changes"
+      "changes": "Swaps and changes",
+      "external": "External numbers"
     },
     "disabled": "This on-call team is switched off: calls to it go straight to the destination after the last step.",
     "nowOnDuty": "On call now",
@@ -1554,7 +1579,8 @@
     "modeHint": {
       "weekly": "weekly rotation, hand-over on {{day}} at {{time}}",
       "daily": "daily rotation, hand-over at {{time}}",
-      "manual": "planned shifts only"
+      "manual": "planned shifts only",
+      "free": "not time-bound: rings only when forwarded to, in this order"
     },
     "days": {
       "0": "Monday",
@@ -1593,19 +1619,21 @@
     "modes": {
       "weekly": "Weekly rotation",
       "daily": "Daily rotation",
-      "manual": "Planned shifts"
+      "manual": "Planned shifts",
+      "free": "Not time-bound"
     },
     "modeExplain": {
       "weekly": "The engineers take turns per week, in the order of the list. You change single shifts with swaps and overrides.",
       "daily": "The engineers take turns per day, in the order of the list.",
-      "manual": "No rotation: plan every shift yourself under Overview, Temporary override."
+      "manual": "No rotation: plan every shift yourself under Overview, Temporary override.",
+      "free": "No rotation or times: the team only rings when calls are forwarded to it, or when an inbound number, IVR choice or time condition points here. The list is the ring order."
     },
     "handoverDay": "Hand-over day",
     "handoverTime": "Hand-over time",
     "startDate": "Start date",
     "startDateHint": "The first engineer in the list is on call from the hand-over on or before this date.",
     "members": "Engineers",
-    "membersHint": "In the order of the rotation. Each engineer is called on the mobile number in their own profile; click the number to change it.",
+    "membersHint": "In the order of the rotation. Colleagues are called on the mobile number in their own profile (click the number to change it), external numbers on their own numbers. A team can also consist of external numbers only.",
     "addMember": "Add engineer",
     "mobile": "Mobile number",
     "backupLabel": "Backup (2nd line)",
@@ -1648,7 +1676,7 @@
       "backup": "Backup (2nd line)",
       "lead": "Team lead",
       "all": "All engineers at once",
-      "user": "A fixed person",
+      "user": "A fixed person or external number",
       "number": "A phone number"
     },
     "seconds": "Seconds",
@@ -1695,7 +1723,85 @@
     "legendRotation": "Regular schedule",
     "legendChange": "Swap or override (beats the schedule)",
     "legendGap": "Gap in the schedule",
-    "legendNow": "Now"
+    "legendNow": "Now",
+    "legendExternal": "External number",
+    "warnNoEmail": "{{name}} is an external number without email: no reminder or calendar link for their shifts.",
+    "ringOrder": "Ring order",
+    "ringOrderHint": "Who is called when a call comes in: the first is the 1st line, the second the backup (with \"next in the rotation\"). The escalation sets how long, and whether more of them ring.",
+    "colleagues": "Colleagues",
+    "ext": {
+      "badge": "External",
+      "noAccount": "External numbers have no account. They cannot swap shifts in the portal; an admin plans a take-over from Overview. Reminders and missed-call mails go to the email address, if you enter one.",
+      "new": "New external number",
+      "edit": "Edit external number",
+      "modalHint": "For an engineer, subcontractor, monitoring centre or a fixed service line without a Kiestoon account.",
+      "namePlaceholder": "Jansen Installatietechniek",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Subcontractor heating and plumbing",
+      "numbers": "Phone numbers",
+      "label": "Label",
+      "labels": {
+        "mobile": "Mobile",
+        "office": "Office",
+        "standby": "Standby"
+      },
+      "number": "Number {{n}}",
+      "addNumber": "Add number",
+      "numbersHint": "One to five numbers. National or +31 format both work. They are called through the outbound routes.",
+      "ringMode": "Ringing",
+      "together": "All numbers together",
+      "sequential": "One after another",
+      "togetherShort": "ring together",
+      "sequentialShort": "one after another",
+      "ringModeHint": {
+        "together": "All numbers ring at the same time; the first to answer (and press 1, if the team asks for it) gets the call.",
+        "sequential": "The numbers ring one after another, in this order, sharing the time of the escalation step."
+      },
+      "email": "Email (optional)",
+      "emailHint": "For reminders the day before a shift and for missed-call mails.",
+      "language": "Language of messages",
+      "title": "External numbers",
+      "hint": "Numbers you can use in schedules, ring orders and escalations without creating a user. One list for all on-call teams.",
+      "usedIn": "Used in",
+      "lastTest": "Last test",
+      "emptyTitle": "No external numbers yet",
+      "emptyText": "Add a monitoring centre, subcontractor or service line that should be on call without a user account.",
+      "unused": "Not used",
+      "notTested": "Not tested yet",
+      "testOk": "Confirmed · {{when}}",
+      "testNotConfirmed": "Not confirmed · {{when}}",
+      "test": "Test call",
+      "testHint": "A test call rings the number(s); whoever answers presses 1 to confirm. The result shows here within a minute.",
+      "nNumbers_one": "{{count}} number",
+      "nNumbers_other": "{{count}} numbers"
+    },
+    "fwd": {
+      "title": "Forwarding to this on-call team",
+      "hint": "On: phones can forward to this team with a forward key, the *74 code, the portal or the admin page. Off: nobody can forward here any more, and phones that do stop forwarding.",
+      "who": "Who may forward",
+      "whoModes": {
+        "admins": "Admins only",
+        "users": "Admins and selected users",
+        "all": "All users"
+      },
+      "whoHint": {
+        "admins": "Only admins set forwarding to this team, or a forward key an admin put on a phone.",
+        "users": "Admins, forward keys, and the users below (portal and *74 code).",
+        "all": "Every user may forward their phone here from the portal or with the *74 code."
+      },
+      "addUser": "Add a user",
+      "quick": "Quick on and off",
+      "key": "Forward key on the phone (add it in the phone keys or a key template); its LED is lit while forwarding is on",
+      "code": "Feature code from any phone or the app; dial it again to switch it off",
+      "portal": "Button in the portal (My phone) and on this overview",
+      "statusOn_one": "Forwarding on · {{count}} phone",
+      "statusOn_other": "Forwarding on · {{count}} phones",
+      "statusOff": "No phone forwards here now",
+      "blocked": "Forwarding to this team is switched off.",
+      "allowed": "Forwarding allowed",
+      "stopAll": "Stop all",
+      "stop": "Stop"
+    }
   },
   "myOnCall": {
     "title": "My on-call shifts",
@@ -1856,7 +1962,19 @@
     "undo": "Undo",
     "redo": "Redo",
     "tidy": "Tidy up",
-    "nameFirst": "Give the menu a name first (click the incoming call).",
+    "nameFirst": "Give the menu a name first (click the name at the top).",
+    "rename": {
+      "title": "Rename menu",
+      "subtitle": "Only the name changes. Steps, numbers and links to this menu stay as they are.",
+      "button": "Rename",
+      "click": "Click to rename",
+      "label": "Menu name",
+      "placeholder": "Name of this menu",
+      "keep": "Keep name",
+      "hint": "Shown in lists and when choosing a destination.",
+      "required": "Give the menu a name.",
+      "taken": "Another menu already has this name."
+    },
     "palette": "Building blocks",
     "paletteHint": "Drag onto the canvas:",
     "paletteClick": "Drag onto the canvas, or click to add",
@@ -2083,7 +2201,7 @@
     }
   },
   "timeConditions": {
-    "title": "Time conditions",
+    "title": "Opening hours",
     "subtitle": "Route calls by opening hours and holidays, with a day/night switch.",
     "schedules": "Opening hours",
     "holidays": "Holidays",
@@ -2520,7 +2638,9 @@
     "lastSeen": "Last seen {{at}}",
     "keysSaved": "Saved. The phone picks up the new keys at its next restart or provisioning check.",
     "noExtensionTitle": "No extension linked",
-    "noExtensionText": "Your account is not linked to an extension yet. Ask your administrator to link one under Users & roles."
+    "noExtensionText": "Your account is not linked to an extension yet. Ask your administrator to link one under Users & roles.",
+    "forwardOnCall": "Forward my phone to an on-call team",
+    "forwardedToOnCall": "Your phone forwards to {{name}}."
   },
   "voicemail": {
     "title": "Voicemail",
@@ -3805,20 +3925,20 @@
     }
   },
   "reports": {
-    "title": "Scheduled reports",
+    "title": "Reports",
     "intro": "An overview by e-mail with the figures compared with the period before, and the figures per day and agent as a CSV attachment.",
     "new": "New report",
-    "none": "No reports yet",
+    "none": "No saved reports yet.",
     "noneText": "For example a weekly overview every Monday morning.",
     "when": "When",
     "recipients": "Recipients",
-    "language": "Language",
+    "language": "Report language",
     "paused": "Paused",
     "preview": "Preview",
-    "previewHint": "With today's figures, as the mail looks.",
-    "sendMe": "Send now to me",
+    "previewHint": "Updates when you change the report.",
+    "sendMe": "Send to me now",
     "sentTo": "Sent to {{to}}.",
-    "namePlaceholder": "Weekly overview support",
+    "namePlaceholder": "Monthly management report",
     "period": "Period",
     "weekday": "Day",
     "time": "Time",
@@ -3831,20 +3951,59 @@
       "monthly": "Monthly"
     },
     "covers": {
-      "daily": "Covers that day, compared with the same day a week earlier.",
-      "weekly": "Covers the previous week, Monday to Sunday, compared with the week before.",
-      "monthly": "Sent on the 1st; covers the previous month, compared with the month before."
+      "daily": "Covers that day up to the send time, compared with the same day a week earlier.",
+      "weekly": "Covers the previous week, Monday to Sunday.",
+      "monthly": "Sent on the 1st, covers the previous month."
     },
     "section": {
-      "queues": "Per queue",
+      "queues": {
+        "title": "Per queue and service level",
+        "text": "Service level, wait time, hung up, called back"
+      },
       "agents": "Per agent",
       "hours": "Per hour",
-      "trend": "Change vs. the period before"
+      "trend": "Change vs. the period before",
+      "summary": {
+        "title": "Summary",
+        "text": "Total calls, answered, not answered, avg. wait and talk time"
+      },
+      "perDay": {
+        "title": "Calls per day",
+        "text": "Answered and not answered per day, as a bar chart"
+      },
+      "heatmap": {
+        "title": "Busiest moments",
+        "text": "Per weekday and hour, as a heatmap"
+      },
+      "direction": {
+        "title": "Inbound, outbound and internal",
+        "text": "Split and talk time per direction"
+      },
+      "numbers": {
+        "title": "Per incoming number",
+        "text": "How often each number was called and how many were answered"
+      },
+      "employees": {
+        "title": "Per employee",
+        "text": "Received, answered, missed, outbound, avg. call and talk time"
+      },
+      "missed": {
+        "title": "Missed calls",
+        "text": "List with number, time and whether they were called back"
+      },
+      "quality": {
+        "title": "Call quality",
+        "text": "MOS per trunk and the weakest phones"
+      },
+      "oncall": {
+        "title": "On-call",
+        "text": "Who was on call, calls to the on-call number"
+      }
     },
-    "whenDaily": "every day {{time}}",
-    "whenWorkdays": "every workday {{time}}",
-    "whenWeekly": "{{day}} {{time}}, previous week",
-    "whenMonthly": "1st of the month {{time}}, previous month",
+    "whenDaily": "Daily {{time}}",
+    "whenWorkdays": "Workdays {{time}}",
+    "whenWeekly": "{{day}} {{time}}",
+    "whenMonthly": "1st of the month {{time}}",
     "day": {
       "1": "Monday",
       "2": "Tuesday",
@@ -3853,7 +4012,82 @@
       "5": "Friday",
       "6": "Saturday",
       "7": "Sunday"
-    }
+    },
+    "subtitle": "Put a report together, download it as a PDF or have it mailed automatically.",
+    "saved": "Saved reports",
+    "untitled": "New report",
+    "scheduled": "{{when}} · {{count}} recipient",
+    "scheduled_other": "{{when}} · {{count}} recipients",
+    "notScheduled": "Not scheduled",
+    "name": "Name",
+    "from": "From",
+    "to": "Up to and including",
+    "ranges": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "custom": "Custom"
+    },
+    "compare": "Compare with the period before",
+    "which": "Which calls",
+    "allNumbers": "All numbers",
+    "allQueues": "All queues",
+    "allEmployees": "All employees",
+    "numbersN": "Numbers: {{list}}",
+    "queuesN": "Queues: {{list}}",
+    "employeesN": "Employees: {{list}}",
+    "search": "Search…",
+    "clear": "Clear",
+    "sections": "Sections in the report",
+    "sectionsHint": "Tick what goes in. Drag to change the order.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "previewBusy": "Making the PDF…",
+    "openTab": "Open in a new tab",
+    "previewFailed": "The preview could not be made.",
+    "noPreview": "Your browser does not show PDFs here. Use Download PDF.",
+    "layout": "Layout",
+    "company": "Company name",
+    "companyHint": "Shown above the title, for example Example Ltd.",
+    "logo": "Company logo",
+    "logoHint": "PNG or JPEG, at most 512 KB. Shown at the top of the first page.",
+    "logoUpload": "Upload logo",
+    "logoRemove": "Remove logo",
+    "logoSaved": "Layout saved.",
+    "saveLayout": "Save layout",
+    "schedule": "Schedule",
+    "save": "Save",
+    "download": "Download PDF",
+    "csv": "CSV",
+    "saved_ok": "Report saved.",
+    "deleted": "Report deleted.",
+    "delete": "Delete report",
+    "duplicate": "Duplicate",
+    "sT": "Schedule report",
+    "sS": "Kiestoon makes the report at the chosen moment and mails it through your own mail server.",
+    "freq": "How often",
+    "freqs": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "recipientsHint": "E-mail addresses, separated by commas.",
+    "subject": "Subject",
+    "subjectHint": "{period} is replaced by the period. Empty: the name and the period.",
+    "attachments": "Attachments",
+    "attachPdf": "PDF report",
+    "attachCsv": "Also the figures per call as CSV",
+    "skipEmpty": "Do not send when there were no calls",
+    "next": "Next time: {{when}}, about {{covers}}.",
+    "sendSaveFirst": "Save the report first.",
+    "scheduleOn": "Schedule",
+    "scheduleOff": "Stop schedule",
+    "cancel": "Cancel",
+    "moved": "Scheduled reports are now under Reports, with PDF and more sections.",
+    "goReports": "Open Reports"
   },
   "mobile": {
     "title": "Mobile app",
@@ -5487,6 +5721,28 @@
           "Pi-hole v6 reads `/etc/dnsmasq.d` only with **misc.etc_dnsmasq_d** switched on. Or add the lines under **Settings › All settings › misc.dnsmasq_lines**."
         ]
       }
+    }
+  },
+  "search": {
+    "button": "Search…",
+    "label": "Search",
+    "placeholder": "Search pages, settings, extensions, queues…",
+    "noResults": "Nothing found for “{{q}}”.",
+    "pages": "Pages",
+    "tabs": "Sections",
+    "records": "Items",
+    "recent": "Recent",
+    "hint": "Enter to open, ↑ ↓ to move, Esc to close",
+    "close": "Close search",
+    "kind": {
+      "extension": "Extension",
+      "queue": "Queue",
+      "ringgroup": "Ring group",
+      "ivr": "IVR menu",
+      "trunk": "Trunk",
+      "phone": "Desk phone",
+      "conference": "Conference room",
+      "user": "User"
     }
   }
 }

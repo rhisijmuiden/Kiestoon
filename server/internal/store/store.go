@@ -943,6 +943,68 @@ var migrations = []string{
 		ip        TEXT NOT NULL DEFAULT ''
 	);
 	CREATE INDEX mcp_calls_at ON mcp_calls(at);`,
+	// Reports module: a report is put together from sections, filtered on numbers, queues and
+	// extensions, downloaded as a PDF or mailed on a schedule. The scheduled queue reports of the
+	// wallboard become reports of this module with the matching sections.
+	`ALTER TABLE wallboard_reports ADD COLUMN range_kind TEXT NOT NULL DEFAULT 'lastMonth';
+	ALTER TABLE wallboard_reports ADD COLUMN range_from TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN range_to TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN compare INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE wallboard_reports ADD COLUMN numbers TEXT NOT NULL DEFAULT '[]';
+	ALTER TABLE wallboard_reports ADD COLUMN extensions TEXT NOT NULL DEFAULT '[]';
+	ALTER TABLE wallboard_reports ADD COLUMN subject TEXT NOT NULL DEFAULT '';
+	ALTER TABLE wallboard_reports ADD COLUMN attach_pdf INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE wallboard_reports ADD COLUMN attach_csv INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE wallboard_reports ADD COLUMN skip_empty INTEGER NOT NULL DEFAULT 0;
+	UPDATE wallboard_reports SET attach_csv = 1,
+		compare = CASE WHEN sections LIKE '%"trend"%' THEN 1 ELSE 0 END,
+		range_kind = CASE period WHEN 'daily' THEN 'today' WHEN 'weekly' THEN 'lastWeek' ELSE 'lastMonth' END,
+		sections = CASE WHEN sections = '[]' OR sections = '' THEN '["summary","queues"]'
+			ELSE '["summary",' || substr(replace(replace(replace(replace(sections, '"trend",', ''), ',"trend"', ''),
+				'"agents"', '"employees"'), '"hours"', '"heatmap"'), 2) END;
+	UPDATE wallboard_reports SET sections = '["summary"]' WHERE sections = '["summary",]' OR sections = '["summary","trend"]';`,
+	// On-call external numbers: a monitoring centre, subcontractor or service line that is on call
+	// without a user account. Rotations and shifts name one as its id made negative, so the shifts
+	// table loses its foreign key on users; a trigger still removes the shifts of a deleted user.
+	fkOff + `CREATE TABLE oncall_contacts (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		name         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		description  TEXT NOT NULL DEFAULT '',
+		numbers      TEXT NOT NULL DEFAULT '[]',
+		ring_mode    TEXT NOT NULL DEFAULT 'together',
+		email        TEXT NOT NULL DEFAULT '',
+		language     TEXT NOT NULL DEFAULT 'nl',
+		last_test_at TEXT NOT NULL DEFAULT '',
+		last_test_ok INTEGER NOT NULL DEFAULT 0
+	);
+	CREATE TABLE oncall_shifts_new (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		team_id      INTEGER NOT NULL REFERENCES oncall_teams(id) ON DELETE CASCADE,
+		line         INTEGER NOT NULL,
+		user_id      INTEGER NOT NULL,
+		start_at     TEXT NOT NULL,
+		end_at       TEXT NOT NULL,
+		kind         TEXT NOT NULL,
+		status       TEXT NOT NULL,
+		requested_by INTEGER NOT NULL DEFAULT 0,
+		from_user    INTEGER NOT NULL DEFAULT 0,
+		pair_id      INTEGER NOT NULL DEFAULT 0,
+		accepted     INTEGER NOT NULL DEFAULT 0,
+		note         TEXT NOT NULL DEFAULT '',
+		decided_by   INTEGER NOT NULL DEFAULT 0,
+		created_at   TEXT NOT NULL
+	);
+	INSERT INTO oncall_shifts_new SELECT id, team_id, line, user_id, start_at, end_at, kind, status, requested_by,
+		from_user, pair_id, accepted, note, decided_by, created_at FROM oncall_shifts;
+	DROP TABLE oncall_shifts;
+	ALTER TABLE oncall_shifts_new RENAME TO oncall_shifts;
+	CREATE INDEX oncall_shifts_end ON oncall_shifts(end_at);
+	CREATE TRIGGER oncall_shifts_user_gone AFTER DELETE ON users BEGIN
+		DELETE FROM oncall_shifts WHERE user_id = OLD.id;
+	END;
+	CREATE TRIGGER oncall_shifts_contact_gone AFTER DELETE ON oncall_contacts BEGIN
+		DELETE FROM oncall_shifts WHERE user_id = -OLD.id;
+	END;`,
 }
 
 // fkOff marks a migration that rebuilds tables: it runs with foreign key enforcement off, so

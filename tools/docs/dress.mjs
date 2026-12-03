@@ -118,8 +118,35 @@ for (const [ago, caller, name, pages, status, err] of [
   let seed = 7
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
   const agents = { 1: [['201', 'Sanne Bakker'], ['202', 'Thomas Jansen'], ['204', 'Emma de Boer'], ['209', 'Milan Vos'], ['205', 'Noor Hendriks']], 2: [['203', 'Daan Visser'], ['207', 'Lotte Smit']] }
-  const ins = db.prepare(`INSERT INTO queue_calls(queue_id, uniqueid, caller, joined_at, result, hold, talk, agent, agent_name, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+  const ins = db.prepare(`INSERT INTO queue_calls(queue_id, uniqueid, linkedid, caller, joined_at, result, hold, talk, agent, agent_name, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
   const stamp = (d) => d.toISOString().replace(/\.\d+Z$/, 'Z')
+  // Call records behind the queue calls (for the reports module), with some outbound and internal
+  // calls, voicemail on the direct number and call-backs of missed callers. Today's call history
+  // comes from the fake manager, so this stops at yesterday.
+  const cdr = db.prepare(`INSERT INTO cdr(uniqueid, linkedid, start_at, answer_at, end_at, duration, billsec, src, dst, src_channel, dst_channel,
+    last_app, disposition, direction, trunk) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+  const staff = ['201', '202', '203', '204', '205', '207', '209']
+  const record = (id, start, answerAfter, talk, src, dst, srcCh, dstCh, app, dir, trunk = '') => {
+    const ans = answerAfter >= 0 ? new Date(start.getTime() + answerAfter * 1000) : null
+    const end = new Date(start.getTime() + (Math.max(answerAfter, 0) + talk) * 1000 + (ans ? 0 : 25000))
+    cdr.run(`${id}.${Math.floor(rnd() * 1e6)}`, id, stamp(start), ans ? stamp(ans) : '', stamp(end), Math.round((end - start) / 1000), ans ? talk : 0,
+      src, dst, srcCh, dstCh, app, ans ? 'ANSWERED' : 'NO ANSWER', dir, trunk)
+  }
+  const queueCdr = (id, q, at, result, hold, talk, agent, caller, back) => {
+    if (back === 0) return
+    const did = q === 1 ? '0507001240' : '0507001234'
+    if (result === 'answered') {
+      record(id, at, 1, hold + talk, caller, did, `PJSIP/trunk-1-${id}a`, `Local/${agent}@kiestoon-ring-${id};1`, 'Queue', 'inbound')
+      record(id, new Date(at.getTime() + 1000), hold, talk, caller, agent, `Local/${agent}@kiestoon-ring-${id};2`, `PJSIP/${agent}-00${id}b`, 'Dial', 'internal')
+    } else {
+      record(id, at, -1, 0, caller, did, `PJSIP/trunk-1-${id}a`, `Local/201@kiestoon-ring-${id};1`, 'Queue', 'inbound')
+      // Most missed callers are called back within the hour.
+      if (rnd() < 0.7) {
+        const cb = new Date(at.getTime() + (5 + rnd() * 50) * 60000)
+        record(`${id}cb`, cb, 6, Math.round(60 + rnd() * 200), agent || '201', caller, `PJSIP/${agent || '201'}-00${id}c`, `PJSIP/trunk-1-${id}d`, 'Dial', 'outbound', 'Voys')
+      }
+    }
+  }
   let n = 0
   db.exec('BEGIN')
   for (let back = 35; back >= 0; back--) {
@@ -144,8 +171,25 @@ for (const [ago, caller, name, pages, status, err] of [
         const hold = result === 'answered' ? Math.round(4 + rnd() ** 8 * (q === 1 ? 80 + extra * 200 : 45)) : Math.round(20 + rnd() * 120)
         const [ag, name] = result === 'answered' ? agents[q][Math.floor(rnd() * agents[q].length)] : ['', '']
         const at = new Date(t + rnd() * 50000)
-        ins.run(q, `demo.${n++}`, '06' + String(10000000 + Math.floor(rnd() * 89999999)), stamp(at), result, hold,
-          result === 'answered' ? Math.round(60 + rnd() * 400) : 0, ag, name, stamp(new Date(at.getTime() + 300000)))
+        const id = `demo.${n++}`
+        const caller = '06' + String(10000000 + Math.floor(rnd() * 89999999))
+        const talk = result === 'answered' ? Math.round(60 + rnd() * 400) : 0
+        ins.run(q, id, id, caller, stamp(at), result, hold, talk, ag, name, stamp(new Date(at.getTime() + 300000)))
+        queueCdr(id, q, at, result, hold, talk, ag, caller, back)
+      }
+      // Outbound and internal calls, and the direct number of Sanne (voicemail when she is busy).
+      if (back > 0 && rnd() < busy * 0.35) {
+        const at = new Date(t + rnd() * 50000), ext = staff[Math.floor(rnd() * staff.length)], id = `demo.o${n++}`
+        record(id, at, 8, Math.round(40 + rnd() * 380), ext, '06' + String(20000000 + Math.floor(rnd() * 79999999)), `PJSIP/${ext}-00${n}a`, `PJSIP/trunk-1-00${n}b`, 'Dial', 'outbound', 'Voys')
+      }
+      if (back > 0 && rnd() < busy * 0.12) {
+        const at = new Date(t + rnd() * 50000), a = staff[Math.floor(rnd() * staff.length)], b = staff[Math.floor(rnd() * staff.length)], id = `demo.i${n++}`
+        if (a !== b) record(id, at, 4, Math.round(20 + rnd() * 160), a, b, `PJSIP/${a}-00${n}a`, `PJSIP/${b}-00${n}b`, 'Dial', 'internal')
+      }
+      if (back > 0 && rnd() < busy * 0.05) {
+        const at = new Date(t + rnd() * 50000), id = `demo.d${n++}`, caller = '0' + String(100000000 + Math.floor(rnd() * 899999999))
+        if (rnd() < 0.75) record(id, at, 9, Math.round(60 + rnd() * 300), caller, '0507001201', `PJSIP/trunk-1-00${n}a`, `PJSIP/201-00${n}b`, 'Dial', 'inbound')
+        else cdr.run(`${id}.1`, id, stamp(at), stamp(new Date(at.getTime() + 20000)), stamp(new Date(at.getTime() + 55000)), 55, 35, caller, '0507001201', `PJSIP/trunk-1-00${n}a`, '', 'VoiceMail', 'ANSWERED', 'inbound', '')
       }
     }
   }
@@ -160,15 +204,22 @@ for (const [ago, caller, name, pages, status, err] of [
   db.exec('COMMIT')
 }
 
-// Scheduled reports.
-for (const [name, period, time, weekday, workdays, queues, sections, rcpt, lang] of [
-  ['Weekly overview support', 'weekly', '08:00', 1, 0, '[1,2]', '["queues","agents","hours","trend"]', '["teamlead@example.com"]', 'en'],
-  ['Daily summary', 'daily', '18:00', 1, 1, '[]', '["queues","trend"]', '["ops@example.com"]', 'en'],
-  ['Maandrapport directie', 'monthly', '07:00', 1, 0, '[]', '["queues","trend"]', '["directie@example.com"]', 'nl'],
+// Saved reports of the reports module, three of them mailed on a schedule.
+for (const [name, period, time, weekday, workdays, queues, sections, rcpt, lang, range, enabled, csv] of [
+  ['Monthly management report', 'monthly', '07:00', 1, 0, '[]', '["summary","perDay","heatmap","numbers","employees","queues","missed"]', '["management@example.com","finance@example.com","sanne@example.com"]', 'en', 'lastMonth', 1, 0],
+  ['Weekly overview support', 'weekly', '08:00', 1, 0, '[1,2]', '["summary","queues","employees","heatmap"]', '["teamlead@example.com","support@example.com"]', 'en', 'lastWeek', 1, 1],
+  ['Missed calls', 'daily', '17:30', 1, 1, '[]', '["summary","missed"]', '["reception@example.com"]', 'en', 'today', 1, 0],
+  ['Call quality per quarter', 'monthly', '08:00', 1, 0, '[]', '["summary","direction","quality","oncall"]', '[]', 'en', 'custom', 0, 0],
 ]) {
-  db.prepare(`INSERT INTO wallboard_reports(name, period, time, weekday, workdays, queues, sections, recipients, language, enabled, last_sent)
-    VALUES (?,?,?,?,?,?,?,?,?,1,?)`).run(name, period, time, weekday, workdays, queues, sections, rcpt, lang, iso(3600000))
+  const custom = range === 'custom'
+  const from = new Date(); from.setMonth(from.getMonth() - 3, 1)
+  const to = new Date(); to.setDate(0)
+  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  db.prepare(`INSERT INTO wallboard_reports(name, period, time, weekday, workdays, queues, sections, recipients, language, enabled, last_sent,
+    range_kind, range_from, range_to, compare, attach_pdf, attach_csv) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?)`)
+    .run(name, period, time, weekday, workdays, queues, sections, rcpt, lang, enabled, iso(3600000), range, custom ? day(from) : '', custom ? day(to) : '', csv)
 }
+db.prepare(`INSERT INTO settings(key, value) VALUES ('report_company', 'Noordkade Installatietechniek') ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run()
 
 // Wallboard tv links and who gets SLA alerts.
 db.prepare(`INSERT INTO wallboard_screens(name, key, queues, layouts, rotate, theme, hide_names, last_seen) VALUES (?,?,?,?,?,?,?,?)`)

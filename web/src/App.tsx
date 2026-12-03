@@ -23,6 +23,7 @@ import { Wallboard } from './pages/Wallboard'
 import { WallboardSettings } from './pages/WallboardSettings'
 import { WallDesigner } from './pages/wallboard/Designer'
 import { Quality } from './pages/Quality'
+import { Reports } from './pages/Reports'
 import { QualitySettings } from './pages/QualitySettings'
 import { WallScreen } from './pages/WallScreen'
 import { Features } from './pages/Features'
@@ -78,7 +79,7 @@ const pages: Record<string, ReactElement> = {
   features: <Features />, firewall: <Firewall />, backups: <Backups />, import: <Import />, mail: <Mail />, audit: <Audit />, logs: <Logs />, settings: <Settings />,
   phonebook: <Phonebook />, wallboard: <Wallboard />, fax: <Fax />, internet: <Internet />, integrations: <Integrations />, speech: <Speech />, ai: <AI />, mobileApp: <MobileApp />, windowsSoftphone: <Softphone />,
   sites: <Sites />, federation: <Federation />, sunRoutes: <SunRoutes />, cluster: <Cluster />, quality: <Quality />,
-  mcp: <Mcp />, myAssistants: <Mcp mine />,
+  mcp: <Mcp />, myAssistants: <Mcp mine />, reports: <Reports />,
 }
 
 function NoExtension() {

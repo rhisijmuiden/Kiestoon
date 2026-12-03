@@ -11,6 +11,7 @@ const dialog = 'dialog[open]'
 
 export const shots = [
   { name: 'dashboard', path: '/' },
+  { name: 'search', path: '/queues', run: async (p) => { await p.keyboard.press('Control+k'); await p.waitForTimeout(300); await p.keyboard.type('firm') }, selector: '[role=dialog]' },
   { name: 'extensions', path: '/extensions' },
   { name: 'extension-edit', path: '/extensions', run: (p) => editRow(p, 'Sanne Bakker'), selector: dialog },
   { name: 'extension-locked', path: '/extensions', run: (p) => editRow(p, 'Noor Hendriks'), selector: dialog },
@@ -31,6 +32,7 @@ export const shots = [
   { name: 'prompts', path: '/prompts' },
   { name: 'on-call', path: '/on-call', full: true, wait: 1000 },
   { name: 'on-call-schedule', path: '/on-call', run: (p) => tab(p, 'Schedule', 'Rooster'), full: true, wait: 600 },
+  { name: 'on-call-external', path: '/on-call', run: (p) => tab(p, 'External numbers', 'Externe nummers'), full: true, wait: 600 },
   { name: 'on-call-escalation', path: '/on-call', run: (p) => tab(p, 'Escalation', 'Escalatie'), full: true, wait: 600 },
   { name: 'trunks', path: '/trunks' },
   { name: 'trunk-edit', path: '/trunks', run: (p) => editRow(p, 'Voys'), selector: dialog },
@@ -57,7 +59,8 @@ export const shots = [
   { name: 'wallboard-tv', path: '/wall/k7Q2m-X9vLr-3e8sW-dPz4a', viewport: { width: 1600, height: 900 }, wait: 6000 },
   { name: 'wallboard-tv-light', path: '/wall/Lb8vR-2qPxN-7mWc4-ZtK9e', viewport: { width: 1600, height: 900 }, wait: 2500 },
   { name: 'wallboard-settings', path: '/wallboard/settings', full: true, wait: 1200 },
-  { name: 'report-preview', path: '/wallboard/settings', run: async (p) => { await p.waitForTimeout(800); await p.getByRole('row').filter({ hasText: 'Weekly overview support' }).getByRole('button', { name: /^(Preview|Voorbeeld)$/ }).click() }, selector: dialog, wait: 1200 },
+  { name: 'reports', path: '/reports', full: true, wait: 3500 },
+  { name: 'report-schedule', path: '/reports', run: (p) => click(p, 'Schedule', 'Inplannen'), selector: dialog, wait: 800 },
   { name: 'fax', path: '/fax' },
   { name: 'history', path: '/history' },
   { name: 'call-journey', path: '/history?call=1731644.1', wait: 1200, full: true },

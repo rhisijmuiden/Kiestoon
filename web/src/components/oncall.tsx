@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Phone } from 'lucide-react'
 import type { OnCallSegment, OnCallUser } from '../lib/types'
 
 /** Every engineer gets their own colour in the schedule. */
@@ -14,6 +15,14 @@ export function initials(name: string) {
 export function Avatar({ user, size = 'sm' }: { user?: OnCallUser; size?: 'sm' | 'lg' }) {
   const c = user ? userColor(user.id) : '#64748B'
   const cls = size === 'lg' ? 'size-12 rounded-[13px] text-base' : 'size-8 rounded-[9px] text-xs'
+  if (user?.external) {
+    // An external number: a phone in a dashed violet tile instead of initials.
+    return (
+      <span className={`inline-flex flex-none items-center justify-center border border-dashed border-ext/60 bg-ext/15 text-ext ${cls}`} aria-hidden>
+        <Phone className={size === 'lg' ? 'size-5' : 'size-3.5'} />
+      </span>
+    )
+  }
   return (
     <span className={`inline-flex flex-none items-center justify-center font-display font-semibold ${cls}`} style={{ background: `${c}26`, color: c }} aria-hidden>
       {user ? initials(user.name) : '?'}
@@ -86,10 +95,12 @@ export function OnCallTimeline({ segments, users, from, days, now, showBackup = 
                     className={`absolute top-2 flex h-7 items-center overflow-hidden whitespace-nowrap rounded-[7px] border px-1.5 text-[11px] font-medium ${gap ? 'border-dashed border-danger bg-danger/15 text-danger-ink' : 'text-ink'}`}
                     style={{
                       left: `${l}%`, width: `calc(${w}% - 2px)`,
-                      ...(gap ? {} : { background: `${c}2e`, borderColor: `${c}80` }),
+                      ...(gap ? {} : u?.external
+                        ? { background: 'repeating-linear-gradient(135deg, rgb(from var(--color-ext) r g b / 0.2) 0 8px, rgb(from var(--color-ext) r g b / 0.08) 8px 16px)', borderColor: 'var(--color-ext)', borderStyle: 'dashed' }
+                        : { background: `${c}2e`, borderColor: `${c}80` }),
                       ...(changed ? { backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 6px, rgb(from var(--color-tint) r g b / 0.14) 6px 9px)' } : {}),
                     }}>
-                    {gap ? '!' : u?.name.split(' ')[0]}
+                    {gap ? '!' : u?.external ? <><Phone className="mr-1 size-3 flex-none text-ext" aria-hidden />{u.name}</> : u?.name.split(' ')[0]}
                   </span>
                 )
               })}
@@ -99,6 +110,7 @@ export function OnCallTimeline({ segments, users, from, days, now, showBackup = 
         ))}
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-accent bg-accent/25" />{t('onCall.legendRotation')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-dashed border-ext bg-ext/20" />{t('onCall.legendExternal')}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-[#F472B680] bg-[#F472B62e]" style={{ backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.25) 3px 5px)' }} />{t('onCall.legendChange')}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-dashed border-danger bg-danger/15" />{t('onCall.legendGap')}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-0.5 bg-accent" />{t('onCall.legendNow')}</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Download, Inbox, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { Badge, Empty, Modal, Table, Tabs, Toggle, formatBytes, formatDate, td, useApi } from '../components/kit'
@@ -15,7 +16,7 @@ export function Fax() {
   const { t } = useTranslation()
   const { state } = useSession()
   const admin = state.kind === 'ready' && isAdmin(state.me.user)
-  const [tab, setTab] = useState<'received' | 'send' | 'boxes' | 'mail'>('received')
+  const [tab, setTab] = useTab(['received', 'send', 'boxes', 'mail'] as const)
   const tabs: { key: typeof tab; label: string }[] = [{ key: 'received', label: t('fax.received') }, { key: 'send', label: t('fax.send.tab') }]
   if (admin) tabs.push({ key: 'boxes', label: t('fax.boxes') }, { key: 'mail', label: t('fax.mail.tab') })
   return (

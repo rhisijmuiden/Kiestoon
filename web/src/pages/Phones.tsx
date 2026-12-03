@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useOpenParam, useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Eye, KeyRound, Link2, LogIn, LogOut, Network, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, Select, SectionTitle, Table, Tabs, Toggle, formatDate, td, useApi } from '../components/kit'
@@ -32,11 +32,10 @@ export function Phones() {
   const [notice, setNotice] = useState<LinkNotice | null>(null)
   const changed = (n?: LinkNotice) => { if (n) setNotice(n); list.reload(); discovered.reload() }
   const [edit, setEdit] = useState<Phone | null>(null)
+  useOpenParam(list.data, setEdit)
   const [adminPw, setAdminPw] = useState<Phone | null>(null)
   const [preview, setPreview] = useState<{ phone: Phone; body: string } | null>(null)
-  const [params, setParams] = useSearchParams()
-  const tab: PhonesTab = phoneTabs.find((k) => k === params.get('tab')) ?? 'phones'
-  const setTab = (v: PhonesTab) => setParams(v === 'phones' ? {} : { tab: v }, { replace: true })
+  const [tab, setTab] = useTab<PhonesTab>(phoneTabs)
   const ztp = useApi<{ settings: { yealink: { enabled: boolean } } }>('/provisioning/ztp')
   const rps = !!ztp.data?.settings.yealink.enabled
   const web = usePhoneWeb()

@@ -346,6 +346,8 @@ export type SsoProvider = {
 export type PortalMe = {
   id: number; number: string; name: string; email: string; features: Features; voicemail: boolean; voicemailEmail: boolean
   webrtc: boolean; recordMode: string; outboundClass: string; schedules: { id: number; name: string }[]; codes: FeatureCode[]
+  /** On-call teams this user may forward their phone to. */
+  onCallTargets?: OnCallTarget[]
 }
 export type VoicemailMessage = { folder: string; id: number; callerId: string; date: string; duration: number; transcript?: string; summary?: AISummary }
 export type RingGroupStatus = { id: number; number: string; name: string; strategy: string; members: { number: string; name: string; state: string }[] }
@@ -539,11 +541,18 @@ export type Journey = {
 }
 
 export type ReportPeriod = 'daily' | 'weekly' | 'monthly'
-export type ReportSection = 'queues' | 'agents' | 'hours' | 'trend'
+export type ReportSection = 'summary' | 'perDay' | 'heatmap' | 'direction' | 'numbers' | 'employees' | 'queues' | 'missed' | 'quality' | 'oncall'
+export type ReportRange = 'today' | 'yesterday' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom'
 export type Report = {
-  id: number; name: string; period: ReportPeriod; time: string; weekday: number; workdays: boolean; queues: number[]
-  sections: ReportSection[]; recipients: string[]; language: 'en' | 'nl'; enabled: boolean; lastSent: string
+  id: number; name: string; range: ReportRange; from: string; to: string; compare: boolean; sections: ReportSection[]
+  numbers: string[]; queues: number[]; extensions: string[]; language: 'en' | 'nl'
+  enabled: boolean; period: ReportPeriod; time: string; weekday: number; workdays: boolean; recipients: string[]; subject: string
+  attachPdf: boolean; attachCsv: boolean; skipEmpty: boolean; lastSent: string
+  nextSend?: string; covers?: string
 }
+export type ReportList = { reports: Report[]; company: string; hasLogo: boolean }
+export type ReportOption = { value: string; label: string }
+export type ReportOptions = { numbers: ReportOption[]; queues: ReportOption[]; extensions: ReportOption[]; sections: ReportSection[] }
 
 export type MobileDevice = {
   id: number; userId: number; user: string; userName: string; extension: string; name: string
@@ -590,11 +599,12 @@ export type OnCallStepKind = 'primary' | 'backup' | 'lead' | 'all' | 'user' | 'n
 export type OnCallStep = { kind: OnCallStepKind; target: string; seconds: number }
 export type OnCallTeam = {
   id: number; number: string; name: string; enabled: boolean
-  mode: 'weekly' | 'daily' | 'manual'; handoverDay: number; handoverTime: string; startDate: string
+  mode: 'weekly' | 'daily' | 'manual' | 'free'; handoverDay: number; handoverTime: string; startDate: string
   members: number[]; backup: 'next' | 'fixed' | 'none'; backupUser: number; leadUser: number
   steps: OnCallStep[]; repeat: number; confirm: boolean; ringExtension: boolean; music: boolean
   greetingPrompt: number; cidPrefix: string; final: Destination
   swapApproval: 'none' | 'lead' | 'admin'; reminders: boolean; icalToken?: string
+  forwardBlocked: boolean; forwardWho: 'admins' | 'users' | 'all'; forwardUsers: number[]
 }
 export type OnCallShift = {
   id: number; teamId: number; line: 1 | 2; userId: number; start: string; end: string
@@ -602,11 +612,22 @@ export type OnCallShift = {
   requestedBy: number; fromUser: number; pairId: number; accepted: boolean; note: string; decidedBy: number; createdAt: string
 }
 export type OnCallSegment = { line: 1 | 2; userId: number; start: string; end: string; kind: string; shiftId?: number }
-export type OnCallWarning = { kind: 'gap' | 'nomobile'; line?: number; userId?: number; start?: string; end?: string }
+export type OnCallWarning = { kind: 'gap' | 'nomobile' | 'noemail'; line?: number; userId?: number; start?: string; end?: string }
 export type OnCallView = {
   team: OnCallTeam; segments: OnCallSegment[]; shifts: OnCallShift[]; primary: number; backup: number; until: string; warnings: OnCallWarning[]
 }
-export type OnCallUser = { id: number; name: string; mobile: string; extension: string; email: boolean }
+export type OnCallUser = {
+  id: number; name: string; mobile: string; extension: string; email: boolean
+  /** An external number (negative id): no account, its numbers ring together or one after another. */
+  external?: boolean; numbers?: string[]; ringMode?: 'together' | 'sequential'
+}
+export type OnCallNumber = { label: string; number: string }
+export type OnCallContact = {
+  id: number; name: string; description: string; numbers: OnCallNumber[]; ringMode: 'together' | 'sequential'
+  email: string; language: string; lastTestAt: string; lastTestOk: boolean; usedIn: number[]
+}
+export type OnCallForward = { extensionId: number; number: string; name: string }
+export type OnCallTarget = { id: number; name: string; number: string; code: string }
 
 // ---- MCP server ---------------------------------------------------------------
 

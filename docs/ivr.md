@@ -9,7 +9,7 @@ audio.
 ## Create a menu
 
 1. Open **IVR builder** and click **New IVR menu**. The canvas opens with one step: **Incoming call**.
-2. Click **Incoming call** and give the menu a **name** in the side panel. Set:
+2. Type the **name** of the menu at the top (or click **Incoming call** and use the side panel). Set, in the side panel of **Incoming call**:
     - **Wait for a key**: seconds the menu waits after the announcement,
     - **Repeat menu**: how many times the menu plays again before giving up,
     - **Allow dialing an extension**: callers who know an extension can dial it directly,
@@ -25,6 +25,14 @@ whether an extension is available. The buttons at the right of the bar switch be
 turn the moving dots on the lines (the direction of the call) on or off.
 
 ![The list of IVR menus](shot:ivr-list)
+
+## Rename a menu
+
+Click the name at the top of the builder, or the pencil next to it, type the new name and press **Enter** (or the tick).
+**Escape** puts the old name back. Click **Save** to keep it. From the list you can also use **Rename** next to a menu:
+only the name changes, so phone numbers, keys and other menus that send calls to it keep working.
+
+Two menus cannot have the same name (upper and lower case count as the same).
 
 ## Building blocks
 

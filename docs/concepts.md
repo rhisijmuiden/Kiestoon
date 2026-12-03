@@ -74,6 +74,21 @@ up their new number by themselves.
 A user (of any role) who is linked to an extension also gets the **My workspace** menu: the user portal. See
 [Users, roles and sign-in](users.md).
 
+## Finding your way: menu and search
+
+The left menu is grouped by task: **Monitor & insights**, **Call flow**, **People & devices**, **Connections**,
+**Integrations & AI**, **Security** and **System**. Click a group name to fold it away; the group of the page you are on
+always stays open. Hover over a page and click the star to pin it under **Favourites** at the top.
+
+If you have your own extension as well as admin or reception rights, the switch at the top of the menu changes between
+**My workspace** (your phone, voicemail, calls) and **Admin**.
+
+Press **Ctrl K** (or **Cmd K** on a Mac, or **/**) anywhere to search. Search finds pages, sections inside pages
+(for example *firmware* or *outbound routes*) and, for admins, extensions, queues, ring groups, IVR menus, trunks, desk phones,
+conference rooms and users by name or number. With an empty search box you see the pages you opened last.
+
+![Search finds pages, sections and records](shot:search)
+
 ## Live state
 
 The portal keeps a connection to Asterisk (AMI). Dashboards, the switchboard, the wallboard, colleague presence and

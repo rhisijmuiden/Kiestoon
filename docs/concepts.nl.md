@@ -76,6 +76,22 @@ geprovisionde telefoons nemen hun nieuwe nummer vanzelf over.
 Een gebruiker (met welke rol ook) die aan een toestel gekoppeld is, krijgt ook het menu **Mijn werkplek**: het
 gebruikersportaal. Zie [Gebruikers, rollen en inloggen](users.md).
 
+## Je weg vinden: menu en zoeken
+
+Het linkermenu is ingedeeld per taak: **Monitoren & inzicht**, **Gespreksafhandeling**, **Mensen & apparaten**,
+**Verbindingen**, **Integraties & AI**, **Beveiliging** en **Systeem**. Klik op een groepsnaam om hem in te klappen; de groep
+van de pagina waar je bent blijft altijd open. Ga met de muis over een pagina en klik op de ster om hem bovenaan onder
+**Favorieten** te zetten.
+
+Heb je een eigen toestel én beheer- of receptierechten, dan wissel je met de schakelaar bovenaan het menu tussen
+**Mijn werkplek** (je toestel, voicemail, gesprekken) en **Beheer**.
+
+Druk overal op **Ctrl K** (of **Cmd K** op een Mac, of **/**) om te zoeken. Zoeken vindt pagina's, onderdelen binnen pagina's
+(bijvoorbeeld *firmware* of *uitgaande routes*) en, voor beheerders, toestelnummers, wachtrijen, belgroepen, keuzemenu's, trunks,
+bureautelefoons, vergaderruimtes en gebruikers op naam of nummer. Met een leeg zoekveld zie je de pagina's die je het laatst opende.
+
+![Zoeken vindt pagina's, onderdelen en items](shot:search)
+
 ## Live status
 
 Het portaal houdt een verbinding met Asterisk (AMI). Dashboard, schakelbord, wallboard, beschikbaarheid van

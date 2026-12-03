@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, BellRing, KeyRound, MonitorPlay, Palette, Pencil, Plus, Trash2, Tv } from 'lucide-react'
+import { ArrowLeft, BellRing, FileChartColumn, KeyRound, MonitorPlay, Palette, Pencil, Plus, Trash2, Tv } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, SectionTitle, Select, Table, Textarea, Toggle, td, useApi } from '../components/kit'
 import { Alert, Button, Card, ErrorMessage, Input, PageHeader } from '../components/ui'
 import { IconButton } from '../components/pbx'
 import { api } from '../lib/api'
-import { ReportsCard } from './wallboard/Reports'
 import { wallAddress } from './wallboard/Designer'
 import type { AlertSettings, SLAOptions, WallLayout, WallScreen, WallSettings } from '../lib/types'
 
@@ -89,7 +88,14 @@ export function WallboardSettings() {
       </Card>
       <AlertsCard data={data} onSaved={d.reload} />
       <ThresholdsCard data={data} onSaved={d.reload} />
-      <ReportsCard data={data} />
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-ink-2">{t('reports.moved')}</p>
+          <Link to="/reports" className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-accent/45 bg-accent/10 px-4 text-sm font-medium text-accent-ink hover:bg-accent/15">
+            <FileChartColumn className="size-4" aria-hidden />{t('reports.goReports')}
+          </Link>
+        </div>
+      </Card>
       {edit && <ScreenEditor screen={edit} data={data} onClose={() => setEdit(null)} onSaved={(sc) => { const isNew = !edit.id; setEdit(null); if (isNew && sc) nav(`/wallboard/designer/${sc.id}`); else d.reload() }} />}
     </>
   )

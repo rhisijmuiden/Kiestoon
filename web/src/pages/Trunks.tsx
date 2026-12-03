@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOpenParam, useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, BookOpen, ExternalLink, FileText, Hash, Pencil, Plus, RefreshCw, Route, Trash2, Waypoints, X } from 'lucide-react'
 import { Badge, Empty, Modal, Select, Table, Tabs, Textarea, Toggle, td, useApi } from '../components/kit'
@@ -16,7 +17,7 @@ type Tab = 'trunks' | 'inbound' | 'outbound'
 
 export function Trunks() {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<Tab>('trunks')
+  const [tab, setTab] = useTab<Tab>(['trunks', 'inbound', 'outbound'])
   return (
     <>
       <PageHeader title={t('trunks.title')} subtitle={t('trunks.subtitle')} />
@@ -60,6 +61,7 @@ function TrunkList() {
   const list = useApi<Trunk[]>('/pbx/trunks')
   const live = useApi<Live>('/live', 5000)
   const [edit, setEdit] = useState<Trunk | null>(null)
+  useOpenParam(list.data, setEdit)
   const [refreshing, setRefreshing] = useState<Record<number, boolean>>({})
   const [result, setResult] = useState<Record<number, { status?: string; error?: unknown }>>({})
   const state = (id: number) => live.data?.trunks.find((x) => x.id === id)?.status ?? 'unknown'

@@ -10,7 +10,7 @@ stap eigen audio.
 
 1. Open **Keuzemenu's (IVR)** en klik **Nieuw keuzemenu**. Het canvas opent met één stap: **Binnenkomend
    gesprek**.
-2. Klik **Binnenkomend gesprek** en geef het menu een **naam** in het zijpaneel. Stel in:
+2. Typ bovenaan de **naam** van het menu (of klik **Binnenkomend gesprek** en gebruik het zijpaneel). Stel in het zijpaneel van **Binnenkomend gesprek** in:
     - **Wachten op een toets**: seconden dat het menu wacht na de aankondiging,
     - **Menu herhalen**: hoe vaak het menu opnieuw speelt voordat het stopt,
     - **Toestelnummer intoetsen toestaan**: bellers die een toestelnummer kennen, kunnen het direct kiezen,
@@ -26,6 +26,15 @@ toestel beschikbaar is. Met de knoppen rechts in de balk wissel je tussen vloeie
 bewegende stipjes op de lijnen (de richting van het gesprek) aan of uit.
 
 ![De lijst met keuzemenu's](shot:ivr-list)
+
+## Een menu hernoemen
+
+Klik bovenaan de bouwer op de naam, of op het potloodje ernaast, typ de nieuwe naam en druk op **Enter** (of het vinkje).
+**Escape** zet de oude naam terug. Klik op **Opslaan** om hem te bewaren. In de lijst kun je ook **Naam wijzigen** naast een
+menu gebruiken: alleen de naam verandert, dus telefoonnummers, toetsen en andere menu's die naar dit menu doorsturen
+blijven gewoon werken.
+
+Twee menu's kunnen niet dezelfde naam hebben (hoofdletters en kleine letters tellen als hetzelfde).
 
 ## Bouwstenen
 

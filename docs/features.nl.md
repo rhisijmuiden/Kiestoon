@@ -137,11 +137,12 @@ Wachtrijcijfers en agents live op een tv, met een ontwerper en een eigen adres p
 
 ![Wallboard en tv-schermen](shot:wallboard-tv)
 
-### [Meldingen en geplande rapporten](wallboard.md)
+### [Rapportages](reports.md)
 
-Meldingen als het serviceniveau zakt, en rapporten per e-mail.
+Stel een rapport samen uit de onderdelen die je nodig hebt, download het als PDF in je eigen huisstijl of laat het
+volgens een schema mailen.
 
-![Meldingen en geplande rapporten](shot:report-preview)
+![Rapportages](shot:reports)
 
 ### [Telefoonboek](phonebook.md)
 

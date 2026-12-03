@@ -15,11 +15,18 @@ import (
 
 // engineerDial returns the channels that ring one engineer: their own mobile number (out through
 // the outbound routes) and, if the team wants it, their extension (desk phone, softphone, app).
+// An external number rings all its numbers.
 func engineerDial(e *pbx.Engineer, withExt bool) []string {
 	if e == nil {
 		return nil
 	}
 	out := []string{}
+	if e.External {
+		for _, n := range e.Numbers {
+			out = append(out, "Local/"+n+"@kiestoon-followme/n")
+		}
+		return out
+	}
 	if e.Mobile != "" {
 		out = append(out, "Local/"+e.Mobile+"@kiestoon-followme/n")
 	}
@@ -29,8 +36,16 @@ func engineerDial(e *pbx.Engineer, withExt bool) []string {
 	return out
 }
 
-// onCallStepDial returns the channels a step rings and the user ids it rings.
-func onCallStepDial(l pbx.OnCallLive, st pbx.OnCallStep) ([]string, []string) {
+// ocDial is one Dial of an escalation step.
+type ocDial struct {
+	chans []string
+	secs  int
+}
+
+// onCallStepDial returns the Dials a step makes and the engineer ids it rings. A step rings
+// everyone at once, except a step that rings one external number whose numbers ring one after
+// another: that gets a Dial per number, sharing the time of the step.
+func onCallStepDial(l pbx.OnCallLive, st pbx.OnCallStep) ([]ocDial, []string) {
 	withExt := l.Team.RingExtension
 	var who []*pbx.Engineer
 	switch st.Kind {
@@ -50,7 +65,16 @@ func onCallStepDial(l pbx.OnCallLive, st pbx.OnCallStep) ([]string, []string) {
 			who = []*pbx.Engineer{&e}
 		}
 	case "number":
-		return []string{"Local/" + st.Target + "@kiestoon-followme/n"}, []string{"n" + st.Target}
+		return []ocDial{{[]string{"Local/" + st.Target + "@kiestoon-followme/n"}, st.Seconds}}, []string{"n" + st.Target}
+	}
+	if len(who) == 1 && who[0] != nil && who[0].External && who[0].RingMode == "sequential" && len(who[0].Numbers) > 1 {
+		e := who[0]
+		secs := max(5, st.Seconds/len(e.Numbers))
+		out := []ocDial{}
+		for _, c := range engineerDial(e, false) {
+			out = append(out, ocDial{[]string{c}, secs})
+		}
+		return out, []string{strconv.FormatInt(e.ID, 10)}
 	}
 	chans, ids := []string{}, []string{}
 	for _, e := range who {
@@ -63,7 +87,10 @@ func onCallStepDial(l pbx.OnCallLive, st pbx.OnCallStep) ([]string, []string) {
 			ids = append(ids, strconv.FormatInt(e.ID, 10))
 		}
 	}
-	return chans, ids
+	if len(chans) == 0 {
+		return nil, ids
+	}
+	return []ocDial{{chans, st.Seconds}}, ids
 }
 
 func genOnCall(x *w, s *pbx.Snapshot, o Options) {
@@ -99,15 +126,17 @@ func genOnCall(x *w, s *pbx.Snapshot, o Options) {
 		x.f(" same => n(loop),NoOp(Escalation round ${KT_OCR})")
 		rang := false
 		for i, st := range t.Steps {
-			chans, ids := onCallStepDial(l, st)
-			if len(chans) == 0 {
+			dials, ids := onCallStepDial(l, st)
+			if len(dials) == 0 {
 				mark(x, "ocstep", fmt.Sprintf("id=%d", t.ID), fmt.Sprintf("step=%d", i+1), "kind="+st.Kind, "users=", "skip=1")
 				continue
 			}
 			rang = true
 			mark(x, "ocstep", fmt.Sprintf("id=%d", t.ID), fmt.Sprintf("step=%d", i+1), "kind="+st.Kind, "users="+strings.Join(ids, "-"))
-			x.f(" same => n,Dial(%s,%d,%s)", strings.Join(chans, "&"), st.Seconds, opts)
-			x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)`)
+			for _, d := range dials {
+				x.f(" same => n,Dial(%s,%d,%s)", strings.Join(d.chans, "&"), d.secs, opts)
+				x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)`)
+			}
 		}
 		if rang && t.Repeat > 0 {
 			x.f(" same => n,Set(KT_OCR=$[0${KT_OCR} + 1])")
@@ -123,6 +152,15 @@ func genOnCall(x *w, s *pbx.Snapshot, o Options) {
 		x.f(" same => n(done),Hangup()")
 		x.nl()
 	}
+	// A test call to an external number: who answers presses 1 to confirm (KT_OCC: its id).
+	x.f("[kiestoon-octest]")
+	x.f("exten => s,1,Answer()")
+	x.f(" same => n,Wait(1)")
+	x.f(" same => n,Read(KT_OK,followme/options,1,,2,6)")
+	x.f(" same => n,UserEvent(KiestoonOcTest,Id: ${KT_OCC},Value: ${KT_OK})")
+	x.f(` same => n,ExecIf($["${KT_OK}" = "1"]?Playback(auth-thankyou))`)
+	x.f(" same => n,Hangup()")
+	x.nl()
 	if len(s.OnCall) == 0 {
 		return
 	}

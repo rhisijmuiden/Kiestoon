@@ -118,6 +118,7 @@ plugins:
             Reception and users: Receptie en gebruikers
             Switchboard and wallboard: Schakelbord en wallboard
             Wallboard, alerts and reports: Wallboard, meldingen en rapportages
+            Reports: Rapportages
             Phone book: Telefoonboek
             User portal: Gebruikersportaal
             Windows softphone: Windows-softphone
@@ -185,6 +186,7 @@ nav:
   - Reception and users:
       - Switchboard and wallboard: switchboard.md
       - Wallboard, alerts and reports: wallboard.md
+      - Reports: reports.md
       - Phone book: phonebook.md
       - User portal: portal.md
       - Windows softphone: softphone.md

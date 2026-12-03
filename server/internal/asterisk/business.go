@@ -1294,10 +1294,18 @@ func genFeatureCodes(x *w, s *pbx.Snapshot, o Options) {
 		x.f(" same => n,Playback(call-fwd-cancelled)")
 		x.f(" same => n,Hangup()")
 		x.f("exten => fwdon,1,Answer()")
+		// Forwarding to an on-call team that blocks it, or does not allow this phone, is refused.
+		for _, v := range s.OnCallForwardDenied[e.Number] {
+			x.f(` same => n,GotoIf($["${KT_TO}" = "%s"]?fwdno,1)`, v)
+		}
 		x.f(" same => n,UserEvent(Kiestoon,Action: forward,Ext: %s,Value: ${KT_TO})", e.Number)
 		x.f(" same => n,Playback(call-fwd-unconditional)")
 		x.f(` same => n,ExecIf($["${KT_TO:0:2}" != "**"]?SayDigits(${KT_TO}))`)
 		x.f(" same => n,Hangup()")
+		if len(s.OnCallForwardDenied[e.Number]) > 0 {
+			x.f("exten => fwdno,1,Playback(pbx-invalid)")
+			x.f(" same => n,Hangup()")
+		}
 		if e.Features.ForwardAlways != "" {
 			x.f("exten => fwdtoggle,1,Goto(fwdoff,1)")
 		} else {

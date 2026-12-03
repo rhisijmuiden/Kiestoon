@@ -60,7 +60,7 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 	actor := sessionFrom(r).User
 	id := pathID(r)
 	if !mayManage(actor, in.Role) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden", "field": "role"})
 		return
 	}
 	if id != 0 {
@@ -74,7 +74,11 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if old.ID == actor.ID && (in.Role != old.Role || !in.Enabled) {
-			writeErr(w, http.StatusBadRequest, "cannot_change_self")
+			field := "role"
+			if in.Role == old.Role {
+				field = "enabled"
+			}
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "cannot_change_self", "field": field})
 			return
 		}
 	}
@@ -90,7 +94,11 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 		return
 	case errors.Is(err, auth.ErrLastSuperadmin):
-		writeErr(w, http.StatusBadRequest, "last_superadmin")
+		field := "role" // demoted; still a superadmin means the account was being disabled
+		if in.Role == "superadmin" {
+			field = "enabled"
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "last_superadmin", "field": field})
 		return
 	case err != nil && strings.Contains(err.Error(), "UNIQUE"):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "duplicate", "field": "username"})

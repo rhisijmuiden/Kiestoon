@@ -195,7 +195,9 @@
     "phone_never_seen": "Kiestoon kent het adres van deze telefoon nog niet. Dat leert het zodra de telefoon zijn configuratie ophaalt.",
     "phone_unreachable": "De webinterface van de telefoon antwoordt niet. Controleer of de telefoon aan staat en verbonden is met het netwerk.",
     "too_many": "Te veel verschillende beltonen in gebruik (maximaal 10), of het maximum aantal eigen beltonen is bereikt.",
-    "audio_too_long": "De beltoon is te lang (maximaal 30 seconden)."
+    "audio_too_long": "De beltoon is te lang (maximaal 30 seconden).",
+    "password_required": "Vul een wachtwoord in of gebruik Wachtwoord genereren.",
+    "email_needed": "Vul een e-mailadres in om de link naar te sturen."
   },
   "setup": {
     "title": "Welkom bij Kiestoon",
@@ -2205,10 +2207,27 @@
     "noExtension": "Geen toestel",
     "newPassword": "Nieuw wachtwoord",
     "newPasswordHint": "Laat leeg om het huidige wachtwoord te houden.",
-    "passwordHint": "Minstens 12 tekens. Laat leeg voor accounts die alleen single sign-on gebruiken.",
+    "passwordHint": "Minstens 12 tekens, of gebruik Wachtwoord genereren.",
     "enabledHint": "Een uitgeschakeld account kan niet inloggen.",
     "resetMfa": "MFA resetten",
-    "resetMfaConfirm": "Tweestapsverificatie van {{name}} resetten? Die stelt het bij de volgende aanmelding opnieuw in."
+    "resetMfaConfirm": "Tweestapsverificatie van {{name}} resetten? Die stelt het bij de volgende aanmelding opnieuw in.",
+    "addAdmin": "Nieuwe beheerder",
+    "create": "Account aanmaken",
+    "created": "Account {{username}} staat klaar. Geef deze inloggegevens aan de persoon; het wachtwoord is niet meer te zien nadat je dit sluit.",
+    "createdSso": "Account {{username}} staat klaar. Het meldt zich aan met single sign-on.",
+    "createdHint": "Tip: deel het wachtwoord via een ander kanaal dan de gebruikersnaam.",
+    "signInAt": "Inloggen op",
+    "usernameHint": "Letters, cijfers en . _ @ + - ; een e-mailadres kan ook.",
+    "passwordShort": "{{n}} van minstens {{min}} tekens.",
+    "passwordOk": "{{n}} tekens, lang genoeg.",
+    "generatePassword": "Wachtwoord genereren",
+    "signInTitle": "Aanmelden",
+    "signInPassword": "Wachtwoord instellen",
+    "signInInvite": "Link e-mailen",
+    "signInSso": "Alleen single sign-on",
+    "signInInviteText": "Na het aanmaken mailt Kiestoon een link (72 uur geldig) om zelf een wachtwoord in te stellen. Is er geen mailserver ingesteld, dan krijg je de link om zelf door te geven.",
+    "signInSsoText": "Het account heeft geen bruikbaar wachtwoord en meldt zich alleen aan via je identity provider. Het e-mailadres of de gebruikersnaam koppelt het bij de eerste aanmelding.",
+    "adminMfa": "Beheerders stellen bij hun eerste aanmelding tweestapsverificatie (MFA) in."
   },
   "sso": {
     "title": "Single sign-on",

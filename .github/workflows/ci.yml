@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo chown -R "$(id -u):$(id -g)" dist-asterisk
           dpkg-deb -I dist-asterisk/*.deb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: asterisk-amd64
           path: dist-asterisk/*.deb
@@ -56,7 +56,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" dist-sounds
           dpkg-deb -I dist-sounds/*.deb
           dpkg-deb -c dist-sounds/*.deb | grep -c '\.wav$'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sounds-nl
           path: dist-sounds/*.deb
@@ -80,7 +80,7 @@ jobs:
         run: |
           sudo chown -R "$(id -u):$(id -g)" dist-speech
           dpkg-deb -I dist-speech/*.deb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: speech-amd64
           path: dist-speech/*.deb
@@ -106,7 +106,7 @@ jobs:
       - name: Build the MSI
         shell: bash
         run: desktop/build-msi.sh "v$(tr -d '[:space:]' < VERSION | sed 's/^v//')" dist-softphone
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: softphone-msi
           path: dist-softphone/*.msi
@@ -163,7 +163,7 @@ jobs:
           GOARCH=arm64 make edge VERSION="v0.0.0-ci.${GITHUB_RUN_NUMBER}"
           for d in dist/*.deb; do dpkg-deb -I "$d"; dpkg-deb -c "$d"; done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kiestoon-amd64
           path: dist/*.deb

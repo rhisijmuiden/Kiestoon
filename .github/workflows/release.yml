@@ -36,7 +36,7 @@ jobs:
       - name: Build Asterisk in Debian 13
         if: steps.cache.outputs.cache-hit != 'true'
         run: docker run --rm -v "$PWD:/src" -w /src debian:trixie packaging/asterisk/build.sh dist-asterisk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: asterisk-${{ matrix.arch }}
           path: dist-asterisk/*.deb
@@ -56,7 +56,7 @@ jobs:
       - name: Speak the prompts in Debian 13
         if: steps.cache.outputs.cache-hit != 'true'
         run: docker run --rm -v "$PWD:/src" -w /src debian:trixie packaging/sounds-nl/build.sh dist-sounds
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sounds-nl
           path: dist-sounds/*.deb
@@ -83,7 +83,7 @@ jobs:
       - name: Build Piper and whisper.cpp in Debian 13
         if: steps.cache.outputs.cache-hit != 'true'
         run: docker run --rm -v "$PWD:/src" -w /src debian:trixie packaging/speech/build.sh dist-speech
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: speech-${{ matrix.arch }}
           path: dist-speech/*.deb
@@ -123,7 +123,7 @@ jobs:
           sudo apt-get install -y -qq parted e2fsprogs xz-utils
           sudo CACHE_DIR="$PWD/pi-cache" ./packaging/edge/pi-image.sh "dist/kiestoon-edge_${VERSION#v}_arm64.deb" dist-pi/
           sudo chown -R "$(id -u):$(id -g)" dist-pi pi-cache
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: edge-pi
           path: dist-pi/*.img.xz
@@ -155,7 +155,7 @@ jobs:
         run: |
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then TAG="$GITHUB_REF_NAME"; else TAG="$(tr -d '[:space:]' < VERSION)"; fi
           desktop/build-msi.sh "$TAG" dist-softphone
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: softphone
           path: dist-softphone/*.msi

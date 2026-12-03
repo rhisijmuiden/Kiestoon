@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { CalendarDays, Clock, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Badge, Empty, Modal, Table, Tabs, Toggle, formatDate, td, useApi } from '../components/kit'
@@ -17,7 +18,7 @@ const blank: TimeCondition = {
 
 export function TimeConditions() {
   const { t } = useTranslation()
-  const [tab, setTab] = useState<'schedules' | 'holidays'>('schedules')
+  const [tab, setTab] = useTab(['schedules', 'holidays'] as const)
   return (
     <>
       <PageHeader title={t('timeConditions.title')} subtitle={t('timeConditions.subtitle')} />

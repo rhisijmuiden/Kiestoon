@@ -11,6 +11,7 @@ const dialog = 'dialog[open]'
 
 export const shots = [
   { name: 'dashboard', path: '/' },
+  { name: 'search', path: '/queues', run: async (p) => { await p.keyboard.press('Control+k'); await p.waitForTimeout(300); await p.keyboard.type('firm') }, selector: '[role=dialog]' },
   { name: 'extensions', path: '/extensions' },
   { name: 'extension-edit', path: '/extensions', run: (p) => editRow(p, 'Sanne Bakker'), selector: dialog },
   { name: 'extension-locked', path: '/extensions', run: (p) => editRow(p, 'Noor Hendriks'), selector: dialog },

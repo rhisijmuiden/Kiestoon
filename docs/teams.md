@@ -17,7 +17,7 @@ its calls to Kiestoon, and Kiestoon rings Teams users like any extension.
 
 ## Setting it up
 
-1. Go to **Telephony > Microsoft Teams** and switch on **Microsoft Teams Direct Routing**. The SBC domain name is
+1. Go to **Connections > Microsoft Teams** and switch on **Microsoft Teams Direct Routing**. The SBC domain name is
    filled in from Internet access.
 2. Check the **SIP TLS port** (5067 by default). It is separate from the TLS port of the phones, because Microsoft
    needs the domain name in every SIP message. The firewall opens this port for Microsoft's address ranges only

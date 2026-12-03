@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Download, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import { Badge, Empty, Modal, Select, Tabs, Toggle, td, Table, useApi } from '../components/kit'
@@ -60,7 +61,7 @@ export function Teams() {
   const info = useApi<TeamsInfo>('/teams', 15000)
   const trunks = useApi<Trunk[]>('/pbx/trunks')
   const exts = useApi<Extension[]>('/pbx/extensions')
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useTab<Tab>(['overview', 'users', 'setup'])
   const [s, setS] = useState<TeamsSettings | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)

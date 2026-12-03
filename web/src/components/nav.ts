@@ -6,80 +6,107 @@ import {
 } from 'lucide-react'
 import { roleRank, type Role } from '../lib/api'
 
-/** min is the lowest role that sees the item (default admin). portal items need a linked extension. */
-export type NavItem = { key: string; path: string; icon: LucideIcon; phase?: number; min?: Role; portal?: boolean }
-export type NavGroup = { key?: string; items: NavItem[] }
+/** A tab inside a page that search can open directly (?tab=key). label is an i18n key. */
+export type NavTab = { tab: string; label: string; min?: Role }
+
+/**
+ * min is the lowest role that sees the item (default admin). portal items need a linked extension.
+ * keywords are extra i18n keys (or plain words) that search matches, e.g. sections inside a page.
+ */
+export type NavItem = { key: string; path: string; icon: LucideIcon; phase?: number; min?: Role; portal?: boolean; tabs?: NavTab[]; keywords?: string[] }
+
+/** workspace groups show in "My workspace", the others in "Admin". */
+export type NavGroup = { key?: string; workspace?: boolean; items: NavItem[] }
 
 export const nav: NavGroup[] = [
   { items: [{ key: 'dashboard', path: '/', icon: LayoutGrid, min: 'reception' }] },
   {
     key: 'workspace',
+    workspace: true,
     items: [
       { key: 'myPhone', path: '/me', icon: Phone, min: 'user', portal: true },
       { key: 'voicemail', path: '/me/voicemail', icon: Voicemail, min: 'user', portal: true },
+      { key: 'myCalls', path: '/me/calls', icon: History, min: 'user', portal: true },
       { key: 'myQueues', path: '/me/queues', icon: Headset, min: 'user', portal: true },
       { key: 'colleagues', path: '/me/colleagues', icon: UsersRound, min: 'user', portal: true },
-      { key: 'myCalls', path: '/me/calls', icon: History, min: 'user', portal: true },
-      { key: 'devices', path: '/me/devices', icon: MonitorSmartphone, min: 'user', portal: true },
       { key: 'myOnCall', path: '/me/oncall', icon: Siren, min: 'user' },
+      { key: 'devices', path: '/me/devices', icon: MonitorSmartphone, min: 'user', portal: true },
       { key: 'phonebook', path: '/phonebook', icon: BookUser, min: 'user' },
     ],
   },
   {
-    key: 'reception',
+    key: 'monitor',
     items: [
       { key: 'switchboard', path: '/reception', icon: Activity, min: 'reception' },
       { key: 'wallboard', path: '/wallboard', icon: MonitorPlay, min: 'reception' },
-      { key: 'fax', path: '/fax', icon: Printer, min: 'reception' },
       { key: 'history', path: '/history', icon: ScrollText, min: 'reception' },
       { key: 'recordings', path: '/recordings', icon: Disc3, min: 'reception' },
+      { key: 'quality', path: '/quality', icon: Gauge, keywords: ['MOS', 'jitter'] },
     ],
   },
   {
-    key: 'telephony',
+    key: 'callFlow',
     items: [
-      { key: 'extensions', path: '/extensions', icon: User },
-      { key: 'ringGroups', path: '/ring-groups', icon: UsersRound },
+      { key: 'ivr', path: '/ivr', icon: GitBranch, keywords: ['IVR'] },
       { key: 'queues', path: '/queues', icon: ListOrdered },
-      { key: 'ivr', path: '/ivr', icon: GitBranch },
-      { key: 'timeConditions', path: '/time-conditions', icon: Clock },
+      { key: 'ringGroups', path: '/ring-groups', icon: UsersRound, keywords: ['paging', 'intercom', 'omroepen'] },
+      { key: 'timeConditions', path: '/time-conditions', icon: Clock, tabs: [{ tab: 'holidays', label: 'timeConditions.holidays' }], keywords: ['time conditions', 'tijdcondities'] },
+      { key: 'onCall', path: '/on-call', icon: Siren, tabs: [{ tab: 'schedule', label: 'onCall.tabs.schedule' }, { tab: 'escalation', label: 'onCall.tabs.escalation' }, { tab: 'changes', label: 'onCall.tabs.changes' }] },
       { key: 'conferences', path: '/conferences', icon: Presentation },
-      { key: 'onCall', path: '/on-call', icon: Siren },
       { key: 'prompts', path: '/prompts', icon: AudioLines },
-      { key: 'trunks', path: '/trunks', icon: Waypoints },
-      { key: 'teams', path: '/teams', icon: MessagesSquare },
-      { key: 'quality', path: '/quality', icon: Gauge },
-      { key: 'phones', path: '/phones', icon: Smartphone },
+      { key: 'speech', path: '/speech', icon: AudioWaveform, keywords: ['ElevenLabs', 'Piper', 'Whisper', 'TTS'] },
     ],
   },
   {
-    key: 'multisite',
+    key: 'people',
     items: [
+      { key: 'users', path: '/users', icon: UserCog },
+      { key: 'sso', path: '/sso', icon: KeyRound, keywords: ['OIDC', 'Entra', 'Azure'] },
+      { key: 'extensions', path: '/extensions', icon: User, tabs: [{ tab: 'groups', label: 'extGroups.tab' }] },
+      {
+        key: 'phones', path: '/phones', icon: Smartphone, keywords: ['Yealink', 'provisioning'],
+        tabs: [{ tab: 'templates', label: 'keys.tabTemplates' }, { tab: 'firmware', label: 'phones.tabFirmware' }, { tab: 'ztp', label: 'phones.tabZtp' }, { tab: 'ringtones', label: 'ringtones.tab' }],
+      },
+      { key: 'mobileApp', path: '/mobile-app', icon: TabletSmartphone },
+      { key: 'windowsSoftphone', path: '/softphone', icon: Monitor },
+    ],
+  },
+  {
+    key: 'connections',
+    items: [
+      { key: 'trunks', path: '/trunks', icon: Waypoints, tabs: [{ tab: 'inbound', label: 'trunks.tabInbound' }, { tab: 'outbound', label: 'trunks.tabOutbound' }], keywords: ['SIP', 'DID'] },
+      { key: 'teams', path: '/teams', icon: MessagesSquare, tabs: [{ tab: 'users', label: 'teams.tabUsers' }, { tab: 'setup', label: 'teams.tabSetup' }] },
+      { key: 'fax', path: '/fax', icon: Printer, min: 'reception' },
       { key: 'sites', path: '/sites', icon: Building2 },
       { key: 'federation', path: '/federation', icon: Network },
       { key: 'sunRoutes', path: '/follow-the-sun', icon: Sun },
-      { key: 'cluster', path: '/cluster', icon: ServerCog },
+    ],
+  },
+  {
+    key: 'integrationsAi',
+    items: [
+      { key: 'integrations', path: '/integrations', icon: Plug, tabs: [{ tab: 'crm', label: 'integrations.crm' }, { tab: 'tokens', label: 'integrations.tokens' }, { tab: 'webhooks', label: 'integrations.webhooks' }] },
+      { key: 'ai', path: '/ai', icon: Sparkles },
+    ],
+  },
+  {
+    key: 'security',
+    items: [
+      { key: 'firewall', path: '/firewall', icon: Shield },
+      { key: 'internet', path: '/internet', icon: Globe, keywords: ["Let's Encrypt", 'Caddy'] },
+      { key: 'features', path: '/features', icon: ShieldAlert, keywords: ['parking', 'parkeren'] },
+      { key: 'audit', path: '/audit', icon: ScrollText },
     ],
   },
   {
     key: 'system',
     items: [
-      { key: 'users', path: '/users', icon: UserCog },
-      { key: 'sso', path: '/sso', icon: KeyRound },
-      { key: 'features', path: '/features', icon: ShieldAlert },
-      { key: 'firewall', path: '/firewall', icon: Shield },
-      { key: 'internet', path: '/internet', icon: Globe },
-      { key: 'integrations', path: '/integrations', icon: Plug },
-      { key: 'speech', path: '/speech', icon: AudioWaveform },
-      { key: 'ai', path: '/ai', icon: Sparkles },
-      { key: 'mobileApp', path: '/mobile-app', icon: TabletSmartphone },
-      { key: 'windowsSoftphone', path: '/softphone', icon: Monitor },
-      { key: 'backups', path: '/backups', icon: Archive },
-      { key: 'import', path: '/import', icon: Import },
-      { key: 'mail', path: '/mail', icon: Mail },
-      { key: 'audit', path: '/audit', icon: ScrollText },
+      { key: 'settings', path: '/settings', icon: Settings, keywords: ['settings.emergency', 'settings.network', 'settings.changePlan', 'callerLanguage.title'] },
+      { key: 'mail', path: '/mail', icon: Mail, keywords: ['SMTP'] },
+      { key: 'backups', path: '/backups', icon: Archive, keywords: ['restore', 'FTP', 'SFTP'] },
+      { key: 'cluster', path: '/cluster', icon: ServerCog },
+      { key: 'import', path: '/import', icon: Import, keywords: ['3CX', 'FreePBX', 'UniFi Talk'] },
       { key: 'logs', path: '/logs', icon: FileText },
-      { key: 'settings', path: '/settings', icon: Settings },
     ],
   },
 ]
@@ -88,4 +115,9 @@ export const allItems = nav.flatMap((g) => g.items)
 
 export function visible(item: NavItem, role: Role | undefined, hasExtension: boolean) {
   return roleRank(role) >= roleRank(item.min ?? 'admin') && (!item.portal || hasExtension)
+}
+
+/** True when the path belongs to a "My workspace" page. */
+export function isWorkspacePath(path: string) {
+  return nav.some((g) => g.workspace && g.items.some((i) => (i.path === '/me' ? path === '/me' : path === i.path || path.startsWith(i.path + '/'))))
 }

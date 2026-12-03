@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOpenParam } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Presentation, Trash2 } from 'lucide-react'
 import { Badge, Empty, Modal, Table, Toggle, td, useApi } from '../components/kit'
@@ -13,6 +14,7 @@ export function Conferences() {
   const { t } = useTranslation()
   const list = useApi<Conference[]>('/pbx/conferences')
   const [edit, setEdit] = useState<Conference | null>(null)
+  useOpenParam(list.data, setEdit)
   async function remove(c: Conference) {
     if (!window.confirm(t('common.confirmDelete', { name: c.name }))) return
     await api('DELETE', `/pbx/conferences/${c.id}`)

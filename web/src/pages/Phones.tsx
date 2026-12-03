@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useOpenParam, useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Eye, KeyRound, Link2, LogIn, LogOut, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, Select, SectionTitle, Table, Tabs, Toggle, formatDate, td, useApi } from '../components/kit'
@@ -28,9 +29,10 @@ export function Phones() {
   const [notice, setNotice] = useState<LinkNotice | null>(null)
   const changed = (n?: LinkNotice) => { if (n) setNotice(n); list.reload(); discovered.reload() }
   const [edit, setEdit] = useState<Phone | null>(null)
+  useOpenParam(list.data, setEdit)
   const [adminPw, setAdminPw] = useState<Phone | null>(null)
   const [preview, setPreview] = useState<{ phone: Phone; body: string } | null>(null)
-  const [tab, setTab] = useState<'phones' | 'templates' | 'firmware' | 'ztp' | 'ringtones'>('phones')
+  const [tab, setTab] = useTab(['phones', 'templates', 'firmware', 'ztp', 'ringtones'] as const)
   const ztp = useApi<{ settings: { yealink: { enabled: boolean } } }>('/provisioning/ztp')
   const rps = !!ztp.data?.settings.yealink.enabled
   const web = usePhoneWeb()

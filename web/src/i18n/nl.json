@@ -260,14 +260,13 @@
   },
   "nav": {
     "dashboard": "Dashboard",
-    "telephony": "Telefonie",
-    "extensions": "Toestellen",
-    "ringGroups": "Belgroepen",
+    "extensions": "Toestelnummers",
+    "ringGroups": "Belgroepen & omroepen",
     "queues": "Wachtrijen",
-    "ivr": "Keuzemenu's (IVR)",
-    "timeConditions": "Tijdcondities",
+    "ivr": "Keuzemenu's",
+    "timeConditions": "Openingstijden",
     "trunks": "Trunks & routes",
-    "phones": "Telefoons & provisioning",
+    "phones": "Bureautelefoons",
     "history": "Gespreksgeschiedenis",
     "system": "Systeem",
     "firewall": "Firewall",
@@ -275,7 +274,7 @@
     "mail": "Mailserver",
     "sso": "Single sign-on",
     "audit": "Auditlog",
-    "settings": "Instellingen",
+    "settings": "Algemeen",
     "account": "Mijn account",
     "menu": "Menu",
     "openMenu": "Menu openen",
@@ -286,8 +285,7 @@
     "myQueues": "Wachtrijen & groepen",
     "colleagues": "Collega's",
     "myCalls": "Mijn gesprekken",
-    "devices": "Softphone & toestellen",
-    "reception": "Receptie",
+    "devices": "Mijn apparaten",
     "switchboard": "Schakelbord",
     "recordings": "Opnames",
     "conferences": "Vergaderruimtes",
@@ -299,8 +297,7 @@
     "fax": "Fax",
     "internet": "Internettoegang",
     "integrations": "Integraties",
-    "speech": "Spraak",
-    "multisite": "Locaties",
+    "speech": "Stemmen & spraak",
     "sites": "Vestigingen",
     "federation": "Gekoppelde systemen",
     "sunRoutes": "Follow the sun",
@@ -315,7 +312,20 @@
     "onCall": "Storingsdienst",
     "myOnCall": "Mijn storingsdiensten",
     "logs": "Logboeken",
-    "import": "Importeren"
+    "import": "Importeren",
+    "monitor": "Monitoren & inzicht",
+    "callFlow": "Gespreksafhandeling",
+    "people": "Mensen & apparaten",
+    "connections": "Verbindingen",
+    "integrationsAi": "Integraties & AI",
+    "security": "Beveiliging",
+    "modeWorkspace": "Mijn werkplek",
+    "modeAdmin": "Beheer",
+    "modeLabel": "Menu",
+    "favourites": "Favorieten",
+    "addFavourite": "{{name}} toevoegen aan favorieten",
+    "removeFavourite": "{{name}} uit favorieten halen",
+    "toggleGroup": "{{name}} tonen of verbergen"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -618,7 +628,7 @@
     "numbers": "telefoonnummers"
   },
   "extensions": {
-    "title": "Toestellen",
+    "title": "Toestelnummers",
     "subtitle": "Interne nummers, SIP-accounts en voicemail",
     "add": "Toestel toevoegen",
     "edit": "Toestel {{number}} bewerken",
@@ -998,7 +1008,7 @@
     "noGroups": "Er zijn nog geen toestelgroepen. Maak ze aan onder Toestellen › Toestelgroepen."
   },
   "phones": {
-    "title": "Toestellen & provisioning",
+    "title": "Bureautelefoons",
     "subtitle": "Bureautoestellen die zichzelf instellen",
     "provisioning": "Automatische provisioning",
     "settings": "Provisioning-instellingen",
@@ -1350,7 +1360,7 @@
     "existingKeyHint": "Alleen als deze map al Kiestoon-back-ups bevat, bijvoorbeeld om ze op een nieuwe server te herstellen. Laat leeg voor een nieuwe back-upopslag."
   },
   "settings": {
-    "title": "Instellingen",
+    "title": "Algemene instellingen",
     "subtitle": "Nummerplan, alarmnummers, netwerk en telefooncentrale",
     "asteriskDown": "Telefooncentrale offline",
     "restart": "Telefooncentrale herstarten",
@@ -1472,7 +1482,7 @@
     "dnd": "Niet storen"
   },
   "ringGroups": {
-    "title": "Belgroepen",
+    "title": "Belgroepen & omroepen",
     "subtitle": "Laat meerdere toestellen tegelijk of na elkaar overgaan, bijvoorbeeld voor verkoop of support.",
     "add": "Nieuwe belgroep",
     "edit": "{{name}} bewerken",
@@ -2062,7 +2072,7 @@
     }
   },
   "timeConditions": {
-    "title": "Tijdcondities",
+    "title": "Openingstijden",
     "subtitle": "Stuur gesprekken op basis van openingstijden en feestdagen, met een dag/nachtschakelaar.",
     "schedules": "Openingstijden",
     "holidays": "Feestdagen",
@@ -5105,5 +5115,27 @@
     "resyncRounds_other": "{{count}} toestellen halen hun configuratie {{rounds}} keer op (één keer per eigen beltoon, 45 seconden na elkaar).",
     "resyncOffline_one": "{{count}} toestel is offline en krijgt het als het weer online komt.",
     "resyncOffline_other": "{{count}} toestellen zijn offline en krijgen het als ze weer online komen."
+  },
+  "search": {
+    "button": "Zoeken…",
+    "label": "Zoeken",
+    "placeholder": "Zoek pagina's, instellingen, toestelnummers, wachtrijen…",
+    "noResults": "Niets gevonden voor “{{q}}”.",
+    "pages": "Pagina's",
+    "tabs": "Onderdelen",
+    "records": "Items",
+    "recent": "Recent",
+    "hint": "Enter om te openen, ↑ ↓ om te kiezen, Esc om te sluiten",
+    "close": "Zoeken sluiten",
+    "kind": {
+      "extension": "Toestelnummer",
+      "queue": "Wachtrij",
+      "ringgroup": "Belgroep",
+      "ivr": "Keuzemenu",
+      "trunk": "Trunk",
+      "phone": "Bureautelefoon",
+      "conference": "Vergaderruimte",
+      "user": "Gebruiker"
+    }
   }
 }

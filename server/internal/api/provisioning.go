@@ -18,6 +18,7 @@ import (
 	"github.com/rhisijmuiden/kiestoon/server/internal/firmware"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
 	"github.com/rhisijmuiden/kiestoon/server/internal/provision"
+	"github.com/rhisijmuiden/kiestoon/server/internal/secrets"
 	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 	"github.com/rhisijmuiden/kiestoon/server/internal/ztp"
 )
@@ -206,6 +207,7 @@ func (s *Server) firmwareDelete(w http.ResponseWriter, r *http.Request) {
 func (s *Server) ztpSettings(ctx context.Context) ztp.Settings {
 	var st ztp.Settings
 	_ = store.GetJSON(ctx, s.DB, ztp.SettingsKey, &st)
+	st.Yealink.Secret = secrets.Open("ztp.yealink.secret", st.Yealink.Secret)
 	if st.Yealink.API == "" {
 		st.Yealink.API = ztp.DefaultYealinkAPI
 	}
@@ -249,7 +251,9 @@ func (s *Server) ztpSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st.Yealink.SecretSet = false
-	if err := store.SetJSON(r.Context(), s.DB, ztp.SettingsKey, st); err != nil {
+	sealed := st
+	sealed.Yealink.Secret = secrets.Seal("ztp.yealink.secret", st.Yealink.Secret)
+	if err := store.SetJSON(r.Context(), s.DB, ztp.SettingsKey, sealed); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}

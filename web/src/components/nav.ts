@@ -1,5 +1,5 @@
 import {
-  Sparkles,
+  Bot, Sparkles,
   Activity, Archive, Import, FileText, Gauge, Building2, Network, ServerCog, Sun, AudioLines, AudioWaveform, BookUser, Globe, Monitor, MonitorPlay, Plug, Printer, Clock, Disc3, GitBranch, Headset, History, KeyRound, LayoutGrid, ListOrdered, Mail, MonitorSmartphone,
   MessagesSquare, Phone, Presentation, ScrollText, Settings, Shield, ShieldAlert, Siren, Smartphone, TabletSmartphone, User, UserCog, UsersRound, Voicemail, Waypoints,
   type LucideIcon,
@@ -10,10 +10,10 @@ import { roleRank, type Role } from '../lib/api'
 export type NavTab = { tab: string; label: string; min?: Role }
 
 /**
- * min is the lowest role that sees the item (default admin). portal items need a linked extension.
+ * min is the lowest role that sees the item (default admin), max the highest. portal items need a linked extension.
  * keywords are extra i18n keys (or plain words) that search matches, e.g. sections inside a page.
  */
-export type NavItem = { key: string; path: string; icon: LucideIcon; phase?: number; min?: Role; portal?: boolean; tabs?: NavTab[]; keywords?: string[] }
+export type NavItem = { key: string; path: string; icon: LucideIcon; phase?: number; min?: Role; max?: Role; portal?: boolean; tabs?: NavTab[]; keywords?: string[] }
 
 /** workspace groups show in "My workspace", the others in "Admin". */
 export type NavGroup = { key?: string; workspace?: boolean; items: NavItem[] }
@@ -31,6 +31,7 @@ export const nav: NavGroup[] = [
       { key: 'colleagues', path: '/me/colleagues', icon: UsersRound, min: 'user', portal: true },
       { key: 'myOnCall', path: '/me/oncall', icon: Siren, min: 'user' },
       { key: 'devices', path: '/me/devices', icon: MonitorSmartphone, min: 'user', portal: true },
+      { key: 'myAssistants', path: '/me/assistants', icon: Bot, min: 'user', max: 'reception' },
       { key: 'phonebook', path: '/phonebook', icon: BookUser, min: 'user' },
     ],
   },
@@ -65,7 +66,7 @@ export const nav: NavGroup[] = [
       { key: 'extensions', path: '/extensions', icon: User, tabs: [{ tab: 'groups', label: 'extGroups.tab' }] },
       {
         key: 'phones', path: '/phones', icon: Smartphone, keywords: ['Yealink', 'provisioning'],
-        tabs: [{ tab: 'templates', label: 'keys.tabTemplates' }, { tab: 'firmware', label: 'phones.tabFirmware' }, { tab: 'ztp', label: 'phones.tabZtp' }, { tab: 'ringtones', label: 'ringtones.tab' }],
+        tabs: [{ tab: 'templates', label: 'keys.tabTemplates' }, { tab: 'firmware', label: 'phones.tabFirmware' }, { tab: 'dhcp', label: 'dhcp.tab' }, { tab: 'ztp', label: 'phones.tabZtp' }, { tab: 'ringtones', label: 'ringtones.tab' }],
       },
       { key: 'mobileApp', path: '/mobile-app', icon: TabletSmartphone },
       { key: 'windowsSoftphone', path: '/softphone', icon: Monitor },
@@ -86,6 +87,7 @@ export const nav: NavGroup[] = [
     key: 'integrationsAi',
     items: [
       { key: 'integrations', path: '/integrations', icon: Plug, tabs: [{ tab: 'crm', label: 'integrations.crm' }, { tab: 'tokens', label: 'integrations.tokens' }, { tab: 'webhooks', label: 'integrations.webhooks' }] },
+      { key: 'mcp', path: '/mcp-server', icon: Bot, keywords: ['MCP', 'Claude', 'ChatGPT'] },
       { key: 'ai', path: '/ai', icon: Sparkles },
     ],
   },
@@ -114,7 +116,7 @@ export const nav: NavGroup[] = [
 export const allItems = nav.flatMap((g) => g.items)
 
 export function visible(item: NavItem, role: Role | undefined, hasExtension: boolean) {
-  return roleRank(role) >= roleRank(item.min ?? 'admin') && (!item.portal || hasExtension)
+  return roleRank(role) >= roleRank(item.min ?? 'admin') && (!item.max || roleRank(role) <= roleRank(item.max)) && (!item.portal || hasExtension)
 }
 
 /** True when the path belongs to a "My workspace" page. */

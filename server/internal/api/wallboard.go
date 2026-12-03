@@ -514,8 +514,15 @@ func (s *Server) wallScreenPin(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
+	// Per screen as well as per address, so guessing from many addresses is limited too.
+	screenKey := fmt.Sprintf("wall:%d", sc.ID)
+	if s.wallPinLimit.Blocked(screenKey) {
+		writeErr(w, http.StatusTooManyRequests, "too_many_attempts")
+		return
+	}
 	if sc.Access != pbx.AccessPin || !sc.CheckPin(in.Pin) {
 		s.provLimit.Fail(clientIP(r))
+		s.wallPinLimit.Fail(screenKey)
 		writeErr(w, http.StatusUnauthorized, "wrong_pin")
 		return
 	}

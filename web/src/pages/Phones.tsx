@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOpenParam, useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
-import { Eye, KeyRound, Link2, LogIn, LogOut, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
+import { Eye, KeyRound, Link2, LogIn, LogOut, Network, Pencil, Plus, RefreshCw, Save, ShieldCheck, Smartphone, Trash2, Wand2 } from 'lucide-react'
 import { Badge, CopyField, Empty, Modal, Select, SectionTitle, Table, Tabs, Toggle, formatDate, td, useApi } from '../components/kit'
 import { AssignForm, LinkNoticeAlert, ResyncButton, WaitingPhones, formatMac, type LinkNotice } from '../components/PhoneLink'
 import { KeyLayout, fillKeys } from '../components/KeyLayout'
@@ -9,6 +9,7 @@ import { PhoneWebButton, usePhoneWeb } from '../components/PhoneWeb'
 import { KeyTemplatesPanel } from './KeyTemplates'
 import { RingtonesPanel } from './Ringtones'
 import { FirmwarePanel, ZtpBadge, ZtpPanel, vendorName } from './PhoneExtras'
+import { DhcpGuidePanel, provBaseUrl } from './DhcpGuide'
 import { Alert, Button, Card, ErrorMessage, Input, PageHeader } from '../components/ui'
 import { Segmented, useDestinations } from '../components/pbx'
 import { langName, useCallerLanguage } from '../components/CallerLanguage'
@@ -16,6 +17,8 @@ import { api } from '../lib/api'
 import type { DiscoveredPhone, Extension, KeyTemplate, ModuleType, Phone, PhoneModel, ProvSettings, ResyncState } from '../lib/types'
 
 const vendors = ['yealink', 'snom', 'grandstream', 'fanvil', 'gigaset', 'poly', 'htek', 'akuvox', 'cisco'] as const
+const phoneTabs = ['phones', 'templates', 'firmware', 'dhcp', 'ztp', 'ringtones'] as const
+type PhonesTab = (typeof phoneTabs)[number]
 const untested = new Set<string>(['grandstream', 'fanvil', 'gigaset', 'poly', 'htek', 'akuvox', 'cisco'])
 
 export function Phones() {
@@ -32,7 +35,7 @@ export function Phones() {
   useOpenParam(list.data, setEdit)
   const [adminPw, setAdminPw] = useState<Phone | null>(null)
   const [preview, setPreview] = useState<{ phone: Phone; body: string } | null>(null)
-  const [tab, setTab] = useTab(['phones', 'templates', 'firmware', 'ztp', 'ringtones'] as const)
+  const [tab, setTab] = useTab<PhonesTab>(phoneTabs)
   const ztp = useApi<{ settings: { yealink: { enabled: boolean } } }>('/provisioning/ztp')
   const rps = !!ztp.data?.settings.yealink.enabled
   const web = usePhoneWeb()
@@ -63,7 +66,8 @@ export function Phones() {
           <Plus className="size-4" aria-hidden /> {t('phones.add')}
         </Button>
       </PageHeader>
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'phones', label: t('phones.tabPhones') }, { key: 'templates', label: t('keys.tabTemplates') }, { key: 'firmware', label: t('phones.tabFirmware') }, { key: 'ztp', label: t('phones.tabZtp') }, { key: 'ringtones', label: t('ringtones.tab') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'phones', label: t('phones.tabPhones') }, { key: 'templates', label: t('keys.tabTemplates') }, { key: 'firmware', label: t('phones.tabFirmware') }, { key: 'dhcp', label: t('dhcp.tab') }, { key: 'ztp', label: t('phones.tabZtp') }, { key: 'ringtones', label: t('ringtones.tab') }]} />
+      {tab === 'dhcp' && <DhcpGuidePanel />}
       {tab === 'ringtones' && <RingtonesPanel />}
       {tab === 'firmware' && models.data && <FirmwarePanel models={models.data} />}
       {tab === 'ztp' && <ZtpPanel />}
@@ -74,7 +78,7 @@ export function Phones() {
         <WaitingPhones discovered={discovered.data ?? []} unassigned={(list.data ?? []).filter((p) => p.extensionId === null && !p.lines?.length)}
           models={models.data} exts={exts.data} onChanged={changed} />
       )}
-      <ProvisioningCard />
+      <ProvisioningCard onDhcp={() => setTab('dhcp')} />
       <Card>
         <ErrorMessage error={list.error} />
         <ErrorMessage error={web.error} />
@@ -129,13 +133,12 @@ export function Phones() {
   )
 }
 
-function ProvisioningCard() {
+function ProvisioningCard({ onDhcp }: { onDhcp: () => void }) {
   const { t } = useTranslation()
   const s = useApi<ProvSettings>('/provisioning/settings')
   const [open, setOpen] = useState(false)
   if (!s.data) return null
-  const host = s.data.server || window.location.hostname
-  const base = `http://${s.data.username}:${s.data.password}@${host}:${window.location.port || '8080'}/prov/`
+  const base = provBaseUrl(s.data)
   return (
     <Card>
       <SectionTitle action={<Button variant="secondary" onClick={() => setOpen(true)}>{t('phones.settings')}</Button>}>{t('phones.provisioning')}</SectionTitle>
@@ -146,6 +149,9 @@ function ProvisioningCard() {
         <CopyField label={t('phones.gigasetUrl')} value={`${base}gigaset/`} secret />
       </div>
       <p className="mt-3 text-xs text-subtle">{t('phones.vendorsHint')}</p>
+      <button type="button" onClick={onDhcp} className="mt-3 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
+        <Network className="size-4" aria-hidden />{t('dhcp.cardLink')}
+      </button>
       {open && <ProvSettingsForm value={s.data} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); s.reload() }} />}
     </Card>
   )

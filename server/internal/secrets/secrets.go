@@ -112,3 +112,60 @@ func (b *Box) Open(name, sealed string) (string, error) {
 	}
 	return string(plain), nil
 }
+
+// ---- process-wide box -------------------------------------------------------
+
+// The portal seals the passwords, keys and tokens it stores (trunks, backups, mail, provisioning,
+// TOTP) with one box, set at start-up. Without a box (tests, tools) values are stored as they are.
+
+var std struct {
+	mu  sync.RWMutex
+	box *Box
+}
+
+// SetDefault sets the box Seal and Open use.
+func SetDefault(b *Box) {
+	std.mu.Lock()
+	std.box = b
+	std.mu.Unlock()
+}
+
+func defaultBox() *Box {
+	std.mu.RLock()
+	defer std.mu.RUnlock()
+	return std.box
+}
+
+// IsSealed tells whether v was sealed by a Box.
+func IsSealed(v string) bool { return strings.HasPrefix(v, prefix) }
+
+// Seal seals a value with the default box for the purpose name. Without a box, or when sealing
+// fails (the key file cannot be written), the value is returned as it is, so nothing is lost.
+func Seal(name, plain string) string {
+	b := defaultBox()
+	if b == nil || plain == "" || IsSealed(plain) {
+		return plain
+	}
+	v, err := b.Seal(name, plain)
+	if err != nil {
+		return plain
+	}
+	return v
+}
+
+// Open opens a value from Seal; a plain value from an older version is returned as it is. A sealed
+// value that cannot be opened (the key file is lost) comes back empty.
+func Open(name, v string) string {
+	if !IsSealed(v) {
+		return v
+	}
+	b := defaultBox()
+	if b == nil {
+		return ""
+	}
+	p, err := b.Open(name, v)
+	if err != nil {
+		return ""
+	}
+	return p
+}

@@ -31,6 +31,7 @@ export const shots = [
   { name: 'prompts', path: '/prompts' },
   { name: 'on-call', path: '/on-call', full: true, wait: 1000 },
   { name: 'on-call-schedule', path: '/on-call', run: (p) => tab(p, 'Schedule', 'Rooster'), full: true, wait: 600 },
+  { name: 'on-call-external', path: '/on-call', run: (p) => tab(p, 'External numbers', 'Externe nummers'), full: true, wait: 600 },
   { name: 'on-call-escalation', path: '/on-call', run: (p) => tab(p, 'Escalation', 'Escalatie'), full: true, wait: 600 },
   { name: 'trunks', path: '/trunks' },
   { name: 'trunk-edit', path: '/trunks', run: (p) => editRow(p, 'Voys'), selector: dialog },

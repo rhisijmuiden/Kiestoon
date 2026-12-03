@@ -195,7 +195,10 @@
     "phone_never_seen": "Kiestoon does not know this phone's address yet. It learns it when the phone fetches its configuration.",
     "phone_unreachable": "The phone's web interface does not answer. Check that the phone is on and connected to the network.",
     "too_many": "Too many different ringtones in use (at most 10), or the maximum of own ringtones is reached.",
-    "audio_too_long": "The ringtone is too long (at most 30 seconds)."
+    "audio_too_long": "The ringtone is too long (at most 30 seconds).",
+    "contact_in_use": "This external number is still used by an on-call team. Take it out of the team first.",
+    "oncall_forward_off": "Forwarding to this on-call team is switched off.",
+    "oncall_forward_denied": "You may not forward to this on-call team."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -1506,7 +1509,7 @@
   },
   "onCall": {
     "title": "On-call",
-    "subtitle": "Who is on call when, how the phone system calls the engineer on duty on their own mobile, and what happens when they do not answer.",
+    "subtitle": "Who is on call when, how the PBX rings the engineer or external number on duty, and what happens when nobody answers.",
     "team": "On-call team",
     "add": "New on-call team",
     "addHint": "Give the team a name and an internal number. You set up the schedule and the escalation next.",
@@ -1517,7 +1520,8 @@
       "overview": "Overview",
       "schedule": "Schedule",
       "escalation": "Escalation",
-      "changes": "Swaps and changes"
+      "changes": "Swaps and changes",
+      "external": "External numbers"
     },
     "disabled": "This on-call team is switched off: calls to it go straight to the destination after the last step.",
     "nowOnDuty": "On call now",
@@ -1533,7 +1537,8 @@
     "modeHint": {
       "weekly": "weekly rotation, hand-over on {{day}} at {{time}}",
       "daily": "daily rotation, hand-over at {{time}}",
-      "manual": "planned shifts only"
+      "manual": "planned shifts only",
+      "free": "not time-bound: rings only when forwarded to, in this order"
     },
     "days": {
       "0": "Monday",
@@ -1572,19 +1577,21 @@
     "modes": {
       "weekly": "Weekly rotation",
       "daily": "Daily rotation",
-      "manual": "Planned shifts"
+      "manual": "Planned shifts",
+      "free": "Not time-bound"
     },
     "modeExplain": {
       "weekly": "The engineers take turns per week, in the order of the list. You change single shifts with swaps and overrides.",
       "daily": "The engineers take turns per day, in the order of the list.",
-      "manual": "No rotation: plan every shift yourself under Overview, Temporary override."
+      "manual": "No rotation: plan every shift yourself under Overview, Temporary override.",
+      "free": "No rotation or times: the team only rings when calls are forwarded to it, or when an inbound number, IVR choice or time condition points here. The list is the ring order."
     },
     "handoverDay": "Hand-over day",
     "handoverTime": "Hand-over time",
     "startDate": "Start date",
     "startDateHint": "The first engineer in the list is on call from the hand-over on or before this date.",
     "members": "Engineers",
-    "membersHint": "In the order of the rotation. Each engineer is called on the mobile number in their own profile; click the number to change it.",
+    "membersHint": "In the order of the rotation. Colleagues are called on the mobile number in their own profile (click the number to change it), external numbers on their own numbers. A team can also consist of external numbers only.",
     "addMember": "Add engineer",
     "mobile": "Mobile number",
     "backupLabel": "Backup (2nd line)",
@@ -1627,7 +1634,7 @@
       "backup": "Backup (2nd line)",
       "lead": "Team lead",
       "all": "All engineers at once",
-      "user": "A fixed person",
+      "user": "A fixed person or external number",
       "number": "A phone number"
     },
     "seconds": "Seconds",
@@ -1674,7 +1681,85 @@
     "legendRotation": "Regular schedule",
     "legendChange": "Swap or override (beats the schedule)",
     "legendGap": "Gap in the schedule",
-    "legendNow": "Now"
+    "legendNow": "Now",
+    "legendExternal": "External number",
+    "warnNoEmail": "{{name}} is an external number without email: no reminder or calendar link for their shifts.",
+    "ringOrder": "Ring order",
+    "ringOrderHint": "Who is called when a call comes in: the first is the 1st line, the second the backup (with \"next in the rotation\"). The escalation sets how long, and whether more of them ring.",
+    "colleagues": "Colleagues",
+    "ext": {
+      "badge": "External",
+      "noAccount": "External numbers have no account. They cannot swap shifts in the portal; an admin plans a take-over from Overview. Reminders and missed-call mails go to the email address, if you enter one.",
+      "new": "New external number",
+      "edit": "Edit external number",
+      "modalHint": "For an engineer, subcontractor, monitoring centre or a fixed service line without a Kiestoon account.",
+      "namePlaceholder": "Jansen Installatietechniek",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "Subcontractor heating and plumbing",
+      "numbers": "Phone numbers",
+      "label": "Label",
+      "labels": {
+        "mobile": "Mobile",
+        "office": "Office",
+        "standby": "Standby"
+      },
+      "number": "Number {{n}}",
+      "addNumber": "Add number",
+      "numbersHint": "One to five numbers. National or +31 format both work. They are called through the outbound routes.",
+      "ringMode": "Ringing",
+      "together": "All numbers together",
+      "sequential": "One after another",
+      "togetherShort": "ring together",
+      "sequentialShort": "one after another",
+      "ringModeHint": {
+        "together": "All numbers ring at the same time; the first to answer (and press 1, if the team asks for it) gets the call.",
+        "sequential": "The numbers ring one after another, in this order, sharing the time of the escalation step."
+      },
+      "email": "Email (optional)",
+      "emailHint": "For reminders the day before a shift and for missed-call mails.",
+      "language": "Language of messages",
+      "title": "External numbers",
+      "hint": "Numbers you can use in schedules, ring orders and escalations without creating a user. One list for all on-call teams.",
+      "usedIn": "Used in",
+      "lastTest": "Last test",
+      "emptyTitle": "No external numbers yet",
+      "emptyText": "Add a monitoring centre, subcontractor or service line that should be on call without a user account.",
+      "unused": "Not used",
+      "notTested": "Not tested yet",
+      "testOk": "Confirmed · {{when}}",
+      "testNotConfirmed": "Not confirmed · {{when}}",
+      "test": "Test call",
+      "testHint": "A test call rings the number(s); whoever answers presses 1 to confirm. The result shows here within a minute.",
+      "nNumbers_one": "{{count}} number",
+      "nNumbers_other": "{{count}} numbers"
+    },
+    "fwd": {
+      "title": "Forwarding to this on-call team",
+      "hint": "On: phones can forward to this team with a forward key, the *74 code, the portal or the admin page. Off: nobody can forward here any more, and phones that do stop forwarding.",
+      "who": "Who may forward",
+      "whoModes": {
+        "admins": "Admins only",
+        "users": "Admins and selected users",
+        "all": "All users"
+      },
+      "whoHint": {
+        "admins": "Only admins set forwarding to this team, or a forward key an admin put on a phone.",
+        "users": "Admins, forward keys, and the users below (portal and *74 code).",
+        "all": "Every user may forward their phone here from the portal or with the *74 code."
+      },
+      "addUser": "Add a user",
+      "quick": "Quick on and off",
+      "key": "Forward key on the phone (add it in the phone keys or a key template); its LED is lit while forwarding is on",
+      "code": "Feature code from any phone or the app; dial it again to switch it off",
+      "portal": "Button in the portal (My phone) and on this overview",
+      "statusOn_one": "Forwarding on · {{count}} phone",
+      "statusOn_other": "Forwarding on · {{count}} phones",
+      "statusOff": "No phone forwards here now",
+      "blocked": "Forwarding to this team is switched off.",
+      "allowed": "Forwarding allowed",
+      "stopAll": "Stop all",
+      "stop": "Stop"
+    }
   },
   "myOnCall": {
     "title": "My on-call shifts",
@@ -2477,7 +2562,9 @@
     "lastSeen": "Last seen {{at}}",
     "keysSaved": "Saved. The phone picks up the new keys at its next restart or provisioning check.",
     "noExtensionTitle": "No extension linked",
-    "noExtensionText": "Your account is not linked to an extension yet. Ask your administrator to link one under Users & roles."
+    "noExtensionText": "Your account is not linked to an extension yet. Ask your administrator to link one under Users & roles.",
+    "forwardOnCall": "Forward my phone to an on-call team",
+    "forwardedToOnCall": "Your phone forwards to {{name}}."
   },
   "voicemail": {
     "title": "Voicemail",

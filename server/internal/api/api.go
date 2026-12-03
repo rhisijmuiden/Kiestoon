@@ -515,7 +515,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := s.Auth.CreateUser(r.Context(), req.Username, req.DisplayName, req.Password, "superadmin", req.Language)
 	if errors.Is(err, auth.ErrWeakPassword) {
-		writeErr(w, http.StatusBadRequest, "weak_password")
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 		return
 	}
 	if err != nil {

@@ -93,7 +93,7 @@ jobs:
           echo "name=$full" >> "$GITHUB_OUTPUT"
           jq --arg v "$base" '.version = $v' src-tauri/tauri.conf.json > c.json && mv c.json src-tauri/tauri.conf.json
           echo "Kiestoon $full, versionCode $code"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm

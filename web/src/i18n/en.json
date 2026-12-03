@@ -38,6 +38,9 @@
   },
   "errors": {
     "bad_request": "Something in the form is not right.",
+    "invalid_username": "Use 2 to 64 characters: letters, digits and . _ @ + - (no spaces).",
+    "too_long": "This is too long.",
+    "invalid_email": "This is not a valid e-mail address.",
     "invalid_credentials": "Wrong username or password.",
     "invalid_code": "That code is not valid. Try the next code from your app.",
     "too_many_attempts": "Too many attempts. Wait 10 minutes and try again.",
@@ -658,11 +661,11 @@
     "resetSecret": "New password",
     "resetConfirm": "Make a new SIP password? Phones with the old password stop working until they get the new one.",
     "outboundClass": "Outbound calls",
-    "outboundClassHint": "What this extension may dial.",
+    "outboundClassHint": "What this extension may dial. Each level includes the ones before it: International also allows national and internal calls.",
     "classes": {
       "internal": "Internal only",
-      "national": "National",
-      "international": "International"
+      "national": "National (and internal)",
+      "international": "International (and national)"
     },
     "recordMode": "Recording",
     "recordModeHint": "On request: *1 during a call.",
@@ -963,7 +966,7 @@
     "outboundText": "Routes are tried from top to bottom. The first route with a matching pattern is used. 112 always works, without a route.",
     "needTrunk": "Add a trunk first.",
     "patterns": "Dial patterns",
-    "patternsHint": "X is any digit, Z is 1-9, N is 2-9, [1-5] is a range and . means one or more digits. Prefix is removed, prepend is added.",
+    "patternsHint": "X is any digit, Z is 1-9, N is 2-9, [1-5] is a range and . means one or more digits. Prefix is removed, prepend is added. International numbers (00...) also need the calling rights International on the extension or its group.",
     "prefix": "Prefix",
     "match": "Pattern",
     "prepend": "Prepend",

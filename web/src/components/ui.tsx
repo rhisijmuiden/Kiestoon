@@ -108,7 +108,8 @@ export function ErrorMessage({ error }: { error: unknown }) {
   const apiErr = error instanceof ApiError ? error : null
   const code = apiErr?.code ?? 'internal'
   const fieldKey = apiErr?.field || undefined
-  const rawField = fieldKey ? scope?.label(fieldKey) || t(`fields.${fieldKey}`, { defaultValue: '' }) : ''
+  // A field the form does not show still gets named (by its key), so the banner always says what to fix.
+  const rawField = fieldKey ? scope?.label(fieldKey) || t(`fields.${fieldKey}`, { defaultValue: '' }) || fieldKey : ''
   const field = rawField.charAt(0).toUpperCase() + rawField.slice(1)
   const message = error ? t(`errors.${code}`, { defaultValue: t('errors.internal'), field }) : ''
   useReportFieldError(error ? fieldKey : undefined, message, errorSeq(error))

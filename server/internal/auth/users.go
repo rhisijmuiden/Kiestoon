@@ -16,6 +16,13 @@ var ErrLastSuperadmin = errors.New("the last superadmin cannot be removed or dem
 // ErrUsername is returned for an empty or invalid username.
 var ErrUsername = errors.New("invalid username")
 
+// Validation errors of an account, each about one form field.
+var (
+	ErrDisplayName = errors.New("display name is longer than 80 characters")
+	ErrEmail       = errors.New("invalid email address")
+	ErrRole        = errors.New("invalid role")
+)
+
 var reUsername = regexp.MustCompile(`^[A-Za-z0-9._@+-]{2,64}$`)
 
 // Users returns every account.
@@ -76,15 +83,15 @@ func (in *UserInput) clean() error {
 		in.DisplayName = in.Username
 	}
 	if len([]rune(in.DisplayName)) > 80 {
-		return ErrUsername
+		return ErrDisplayName
 	}
 	if in.Email != "" {
 		if a, err := mail.ParseAddress(in.Email); err != nil || a.Address != in.Email {
-			return errors.New("invalid email")
+			return ErrEmail
 		}
 	}
 	if !slices.Contains(Roles, in.Role) {
-		return errors.New("invalid role")
+		return ErrRole
 	}
 	if in.Language != "nl" {
 		in.Language = "en"
@@ -197,7 +204,7 @@ func (s *Service) LinkSSO(ctx context.Context, id, provider int64, subject strin
 // SetRole changes the role of an account (SSO group mapping on every sign-in).
 func (s *Service) SetRole(ctx context.Context, id int64, role string) error {
 	if !slices.Contains(Roles, role) {
-		return errors.New("invalid role")
+		return ErrRole
 	}
 	_, err := s.DB.ExecContext(ctx, `UPDATE users SET role = ? WHERE id = ?`, role, id)
 	return err

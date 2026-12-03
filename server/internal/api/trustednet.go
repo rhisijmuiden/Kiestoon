@@ -197,7 +197,7 @@ func (s *Server) trustedGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) trustedSave(w http.ResponseWriter, r *http.Request) {
 	var t TrustedNetworks
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := t.Validate(); err != nil {

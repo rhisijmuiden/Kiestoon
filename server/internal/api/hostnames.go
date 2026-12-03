@@ -167,7 +167,7 @@ func (s *Server) hostnamesSave(w http.ResponseWriter, r *http.Request) {
 		BlockAdmin bool `json:"blockAdmin"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	h := currentHosts()

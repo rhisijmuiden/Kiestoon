@@ -140,7 +140,7 @@ func (s *Server) firmwareFetch(w http.ResponseWriter, r *http.Request) {
 		URL    string `json:"url"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if !slices.Contains(provision.FirmwareVendors, req.Vendor) {
@@ -170,7 +170,7 @@ func (s *Server) firmwareSave(w http.ResponseWriter, r *http.Request) {
 		Active  bool     `json:"active"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	f, err := s.Firmware.Get(r.Context(), pathID(r))
@@ -237,7 +237,7 @@ func (s *Server) ztpGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) ztpSave(w http.ResponseWriter, r *http.Request) {
 	var st ztp.Settings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	old := s.ztpSettings(r.Context())

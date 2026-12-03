@@ -44,7 +44,7 @@ func (s *Server) phonebookList(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveContact(w http.ResponseWriter, r *http.Request) {
 	var c pbx.Contact
 	if err := decode(r, &c); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	c.ID = pathID(r)
@@ -61,7 +61,7 @@ func (s *Server) phonebookImport(w http.ResponseWriter, r *http.Request) {
 		Replace bool   `json:"replace"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	cs, err := phonebook.ReadCSV(req.CSV)
@@ -107,7 +107,7 @@ func (s *Server) phonebookSettingsGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) phonebookSettingsSave(w http.ResponseWriter, r *http.Request) {
 	var st pbx.PhonebookSettings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := st.Validate(); err != nil {

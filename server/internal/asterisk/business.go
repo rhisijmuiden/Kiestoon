@@ -73,6 +73,10 @@ func devicesDial(x *w, e pbx.Extension, wake bool) {
 		}
 	}
 	x.f(" same => n,Set(_PICKUPMARK=%s)", e.Number)
+	// A phone that forwards on its own (the forward menu of a Yealink answers with "302 Moved"):
+	// Dial follows it through kiestoon-redirect, with the outbound rights of this extension.
+	x.f(" same => n,Set(__KT_REDIRBY=%s)", e.Number)
+	x.f(" same => n,Set(__FORWARD_CONTEXT=kiestoon-redirect)")
 }
 
 func hint(e pbx.Extension) string {
@@ -112,7 +116,7 @@ func genAppWake(x *w, s *pbx.Snapshot) {
 		x.f(" same => n(wait),Wait(0.5)")
 		x.f(" same => n,Set(KT_APP=${PJSIP_DIAL_CONTACTS(%s)})", e.AppEndpoint())
 		x.f(` same => n,GotoIf($["${KT_APP}" != ""]?dial)`)
-		x.f(" same => n,Set(KT_TRY=$[${KT_TRY} + 1])")
+		x.f(" same => n,Set(KT_TRY=$[0${KT_TRY} + 1])")
 		x.f(" same => n,GotoIf($[${KT_TRY} < %d]?wait)", appWakeWait)
 		x.f(" same => n,Hangup(18)")
 		x.f(" same => n(dial),Dial(${KT_APP},,tT)")
@@ -148,14 +152,53 @@ func mark(x *w, name string, kv ...string) {
 
 func forwardTo(x *w, num string) {
 	mark(x, "fwd", "num="+num)
-	x.f(" same => n,Set(KT_HOPS=$[${KT_HOPS} + 1])")
-	x.f(` same => n,GotoIf($[${KT_HOPS} > 5]?loop)`)
+	x.f(" same => n,Set(KT_HOPS=$[0${KT_HOPS} + 1])")
+	x.f(` same => n,GotoIf($[0${KT_HOPS} > 5]?loop)`)
 	if d, ok := pbx.ParseForwardCode(num); ok {
 		// A forward key to a destination inside Kiestoon (IVR, queue, on-call team, ...).
 		x.f(" same => n,%s", destGoto(d))
 		return
 	}
 	x.f(" same => n,Goto(kiestoon-forward,%s,1)", num)
+}
+
+// maxLegForwards is how many times one call may follow forwarding inside a ring leg. It stops
+// loops (an extension forwarding to a ring group it is a member of) without the call fanning out.
+const maxLegForwards = 2
+
+// ringLegForward writes the leg of an extension that forwards all its calls: the forward target
+// rings in its place. A target that would answer the call itself (voicemail, an IVR, a queue, a
+// conference, ...) counts as not available, so it cannot take the call away from the other
+// targets that ring at the same time.
+func ringLegForward(x *w, s *pbx.Snapshot, e pbx.Extension) {
+	to := e.Features.ForwardAlways
+	target := ""
+	if d, ok := pbx.ParseForwardCode(to); ok {
+		switch d.Type {
+		case pbx.DestExtension, pbx.DestRingGroup:
+			target = destGoto(d)
+		case pbx.DestOnCall:
+			for _, l := range s.OnCall {
+				if strconv.FormatInt(l.Team.ID, 10) == d.Target && l.Team.GreetingPrompt == 0 {
+					target = destGoto(d)
+				}
+			}
+		}
+	} else {
+		target = fmt.Sprintf("Goto(kiestoon-forward,%s,1)", to)
+	}
+	mark(x, "fwd", "num="+to, "by="+e.Number)
+	if target == "" {
+		x.f(" same => n,NoOp(Forwards to a destination that answers: not available in a ring leg)")
+		x.f(" same => n,Busy(5)")
+		return
+	}
+	x.f(" same => n,Set(__KT_RFWD=$[0${KT_RFWD} + 1])")
+	x.f(` same => n,GotoIf($[${KT_RFWD} > %d]?loop)`, maxLegForwards)
+	classVars(x, s, e)
+	x.f(" same => n,%s", target)
+	x.f(" same => n(loop),NoOp(Forwarding loop)")
+	x.f(" same => n,Busy(5)")
 }
 
 func recordOpts(s *pbx.Snapshot) string {
@@ -289,7 +332,9 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 
 	genAppWake(x, s)
 
-	// Ringing only the devices: used by ring groups, queues and pickup. DND counts as busy.
+	// One leg of a call that rings several targets at once: ring groups, queues, on-call teams and
+	// the "ring together" step of an IVR. DND counts as busy, and an extension that forwards all
+	// its calls rings its forward target instead of its own phones (see ringLegForward).
 	x.f("[kiestoon-ring]")
 	for _, e := range s.Extensions {
 		if !e.Enabled {
@@ -297,7 +342,12 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 		}
 		x.f("exten => %s,1,NoOp(Ring %s)", e.Number, e.Number)
 		if e.Features.DND {
+			mark(x, "dnd", "num="+e.Number)
 			x.f(" same => n,Busy(5)")
+			continue
+		}
+		if e.Features.ForwardAlways != "" {
+			ringLegForward(x, s, e)
 			continue
 		}
 		x.f(` same => n,GotoIf($["${KT_SKIPBUSY}" = "1" & "${EXTENSION_STATE(%s@kiestoon-extensions)}" = "INUSE"]?busy)`, e.Number)
@@ -306,6 +356,48 @@ func genExtensionsBusiness(x *w, s *pbx.Snapshot) {
 		x.f(" same => n,Hangup()")
 		x.f(" same => n(busy),Busy(5)")
 	}
+	x.nl()
+
+	// Ringing only the phones of an extension, never its forwarding: for calls Kiestoon starts
+	// itself to reach the user at their own phone (click-to-call, testing an IVR, supervision).
+	x.f("[kiestoon-ringdev]")
+	for _, e := range s.Extensions {
+		if !e.Enabled {
+			continue
+		}
+		x.f("exten => %s,1,NoOp(Ring the phones of %s)", e.Number, e.Number)
+		if e.Features.DND {
+			x.f(" same => n,Busy(5)")
+			continue
+		}
+		devicesDial(x, e, true)
+		x.f(" same => n,Dial(${KT_DIAL},,tT%s)", rt)
+		x.f(" same => n,Hangup()")
+	}
+	x.nl()
+
+	// A phone that forwards by itself (302): the call goes to the number it gave, with the
+	// outbound rights of the extension that forwarded.
+	x.f("[kiestoon-redirect]")
+	x.f("exten => _[0-9+*#].,1,NoOp(Phone of ${KT_REDIRBY} forwards to ${EXTEN})")
+	x.f(" same => n,CELGenUserEvent(kt_fwd,num=${EXTEN}&by=${KT_REDIRBY})")
+	x.f(" same => n,Set(__KT_RFWD=$[0${KT_RFWD} + 1])")
+	x.f(` same => n,GotoIf($[${KT_RFWD} > %d]?loop)`, maxLegForwards)
+	x.f(" same => n,Gosub(kiestoon-redirvars,${KT_REDIRBY},1)")
+	x.f(" same => n,Goto(kiestoon-forward,${EXTEN},1)")
+	x.f(" same => n(loop),Busy(5)")
+	x.f("exten => i,1,Busy(5)")
+	x.nl()
+	x.f("[kiestoon-redirvars]")
+	for _, e := range s.Extensions {
+		if !e.Enabled {
+			continue
+		}
+		x.f("exten => %s,1,NoOp(Rights of %s)", e.Number, e.Number)
+		classVars(x, s, e)
+		x.f(" same => n,Return()")
+	}
+	x.f("exten => _X.,1,Return()")
 	x.nl()
 
 	// Intercom (*80<extension> or an intercom key): only to a known extension that is free and not on
@@ -485,7 +577,7 @@ func genRingGroups(x *w, s *pbx.Snapshot) {
 			if g.Strategy == "rotating" {
 				x.f(" same => n,Set(GLOBAL(KT_RG_%d)=$[(${KT_X} + 1) %% %d])", g.ID, max(n, 1))
 			}
-			x.f(" same => n,Set(KT_I=$[${KT_I} + 1])")
+			x.f(" same => n,Set(KT_I=$[0${KT_I} + 1])")
 			x.f(" same => n,Dial(${KT_M${KT_X}},%d,tT)", g.RingSeconds)
 			x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done:next)`)
 		}
@@ -562,6 +654,13 @@ func genQueuesConf(s *pbx.Snapshot) string {
 	x.f("shared_lastcall=yes")
 	x.f("log_membername_as_agent=yes")
 	x.nl()
+	// Extensions that forward all calls (and are not on DND, which wins and counts as busy).
+	forwarded := map[string]bool{}
+	for _, e := range s.Extensions {
+		if e.Enabled && !e.Features.DND && e.Features.ForwardAlways != "" {
+			forwarded[e.Number] = true
+		}
+	}
 	for _, q := range s.Queues {
 		if !q.Enabled {
 			continue
@@ -601,8 +700,14 @@ func genQueuesConf(s *pbx.Snapshot) string {
 			if !m.LoggedIn {
 				continue
 			}
-			x.f("member => Local/%s@kiestoon-ring/n,%d,%s,hint:%s@kiestoon-extensions", m.Number, m.Penalty,
-				esc(strings.ReplaceAll(m.Name, ",", " ")), m.Number)
+			name := esc(strings.ReplaceAll(m.Name, ",", " "))
+			if forwarded[m.Number] {
+				// The member forwards all its calls: queue calls follow the forward, so whether its
+				// own phone is free, busy or offline must not keep the queue from ringing it.
+				x.f("member => Local/%s@kiestoon-ring/n,%d,%s", m.Number, m.Penalty, name)
+				continue
+			}
+			x.f("member => Local/%s@kiestoon-ring/n,%d,%s,hint:%s@kiestoon-extensions", m.Number, m.Penalty, name, m.Number)
 		}
 		// External numbers ring over the trunk like any outside call.
 		for _, m := range q.Options.External {
@@ -786,7 +891,7 @@ func genIVRMenu(x *w, o Options, v pbx.IVR, f *pbx.Flow, menu *pbx.FlowNode, ctx
 	}
 	timeout := f.TimeoutOf(menu.ID)
 	for _, ev := range []string{"t", "i"} {
-		x.f("exten => %s,1,Set(KT_TRIES=$[${KT_TRIES} + 1])", ev)
+		x.f("exten => %s,1,Set(KT_TRIES=$[0${KT_TRIES} + 1])", ev)
 		mark(x, map[string]string{"t": "ivrtimeout", "i": "ivrinvalid"}[ev], fmt.Sprintf("id=%d", v.ID), "try=${KT_TRIES}")
 		if ev == "i" {
 			x.f(" same => n,Playback(option-is-invalid)")
@@ -967,7 +1072,7 @@ func genConferences(x *w, s *pbx.Snapshot) {
 			} else {
 				x.f(" same => n,Goto(join)")
 			}
-			x.f(" same => n,Set(KT_TRIES=$[${KT_TRIES} + 1])")
+			x.f(" same => n,Set(KT_TRIES=$[0${KT_TRIES} + 1])")
 			x.f(" same => n,Playback(conf-invalidpin)")
 			x.f(" same => n,GotoIf($[${KT_TRIES} < 3]?pin)")
 			x.f(" same => n,Hangup()")
@@ -1070,7 +1175,7 @@ func genHotdesk(x *w, o Options) {
 	x.f(` same => n,GotoIf($["${KT_HD}" = "notdesk"]?notdesk)`)
 	x.f(" same => n,Playback(kt-hotdesk-wrong&vm-goodbye)")
 	x.f(" same => n,Hangup()")
-	x.f(" same => n(retry),Set(KT_HDTRY=$[${KT_HDTRY} + 1])")
+	x.f(" same => n(retry),Set(KT_HDTRY=$[0${KT_HDTRY} + 1])")
 	x.f(" same => n,Playback(kt-hotdesk-wrong)")
 	x.f(" same => n,Goto(ask)")
 	x.f(" same => n(notdesk),Playback(kt-hotdesk-notdesk)")
@@ -1271,10 +1376,11 @@ func genAllowed(x *w, s *pbx.Snapshot) {
 	}
 	x.f(" same => n,Set(CDR(kt_class)=${KT_C})")
 	x.f(" same => n,Return(ok)")
-	x.f(" same => n(deny),NoOp(Outbound call to ${KT_N} (${KT_C}) not allowed for class ${KT_CLASS})")
+	// NOTICE so the reason shows up in the log viewer (System > Logs), not only at verbose level.
+	x.f(" same => n(deny),Log(NOTICE,Kiestoon: outbound call from ${CALLERID(num)} to ${KT_N} (${KT_C}) not allowed for calling rights ${KT_CLASS})")
 	x.f(" same => n,Set(CDR(kt_blocked)=${KT_C})")
 	x.f(" same => n,Return(deny)")
-	x.f(" same => n(full),NoOp(Too many outbound calls)")
+	x.f(" same => n(full),Log(NOTICE,Kiestoon: outbound call to ${KT_N} refused: too many outbound calls at once)")
 	x.f(" same => n,Set(CDR(kt_blocked)=limit)")
 	x.f(" same => n,Return(deny)")
 	x.nl()

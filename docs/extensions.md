@@ -59,6 +59,13 @@ These are personal settings. The employee sets them in the [user portal](portal.
 [feature codes](feature-codes.md) on the phone: `*72<number>` forwards everything, `*73` stops, `*76` toggles do not
 disturb. Administrators see and can change the same settings in the extension form.
 
+"Forward everything" and do not disturb count wherever the extension is called: directly, from an IVR key (also when
+it rings together with other targets), in a ring group, in a queue and in an on-call team. In those shared calls the
+forward target rings instead of the phone. A forward to voicemail, an IVR, a queue or a conference would take the call
+away from the others that ring at the same time, so there the extension simply counts as not available. Forwarding on
+no answer and when busy only applies to calls straight to the extension. Forwarding set in the phone's own menu
+(Yealink "Forward") is followed too.
+
 ## Delete an extension
 
 The bin button deletes the extension and its voicemail box. Linked phones keep working without an account until

@@ -75,7 +75,7 @@ func (s *Server) onCallTeams(w http.ResponseWriter, r *http.Request) {
 func (s *Server) onCallSave(w http.ResponseWriter, r *http.Request) {
 	var t pbx.OnCallTeam
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t.ID = pathID(r)
@@ -118,7 +118,7 @@ func (s *Server) onCallSetMobile(w http.ResponseWriter, r *http.Request) {
 		Mobile string `json:"mobile"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	m, err := s.PBX.SetMobile(r.Context(), pathID(r), in.Mobile)
@@ -228,7 +228,7 @@ func (s *Server) onCallAddShift(w http.ResponseWriter, r *http.Request) {
 	}
 	var sh pbx.OnCallShift
 	if err := decode(r, &sh); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	me := sessionFrom(r).User
@@ -305,7 +305,7 @@ func (s *Server) portalOnCallMobile(w http.ResponseWriter, r *http.Request) {
 		Mobile string `json:"mobile"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	me := sessionFrom(r).User
@@ -354,7 +354,7 @@ func (s *Server) portalOnCallRequest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var in ocRequest
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	me := sessionFrom(r).User
@@ -447,7 +447,7 @@ func (s *Server) portalOnCallTakeover(w http.ResponseWriter, r *http.Request) {
 		End    time.Time `json:"end"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	me := sessionFrom(r).User
@@ -519,7 +519,7 @@ func (s *Server) onCallRespond(w http.ResponseWriter, r *http.Request) {
 		Accept bool `json:"accept"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	sh, t := s.shiftFor(w, r)
@@ -574,7 +574,7 @@ func (s *Server) onCallDecide(w http.ResponseWriter, r *http.Request) {
 		Approve bool `json:"approve"`
 	}
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	sh, t := s.shiftFor(w, r)

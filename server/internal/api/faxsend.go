@@ -86,7 +86,7 @@ func (s *Server) faxSend(w http.ResponseWriter, r *http.Request) {
 		PDF    string `json:"pdf"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	box, err := s.PBX.FaxBox(r.Context(), req.BoxID)

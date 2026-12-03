@@ -73,7 +73,7 @@ func (s *Server) aiGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) aiSave(w http.ResponseWriter, r *http.Request) {
 	var st ai.Settings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := st.Validate(); err != nil {
@@ -94,7 +94,7 @@ func (s *Server) aiSetKey(w http.ResponseWriter, r *http.Request) {
 		Key string `json:"key"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	key := strings.TrimSpace(req.Key)
@@ -117,7 +117,11 @@ func (s *Server) aiSetKey(w http.ResponseWriter, r *http.Request) {
 // aiTest summarises a sample text with the chosen engine, so an admin sees it works.
 func (s *Server) aiTest(w http.ResponseWriter, r *http.Request) {
 	var st ai.Settings
-	if err := decode(r, &st); err != nil || st.Validate() != nil {
+	if err := decode(r, &st); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if st.Validate() != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

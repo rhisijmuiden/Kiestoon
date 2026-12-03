@@ -262,7 +262,7 @@ func (s *Server) passwordLinkInfo(w http.ResponseWriter, r *http.Request) {
 		Token string `json:"token"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	u, err := s.Auth.PasswordTokenUser(r.Context(), req.Token)
@@ -285,7 +285,7 @@ func (s *Server) passwordLinkSet(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	u, err := s.Auth.SetPasswordWithToken(r.Context(), req.Token, req.Password)

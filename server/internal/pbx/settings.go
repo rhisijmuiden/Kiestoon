@@ -410,6 +410,9 @@ func (r *Repo) validateExtension(ctx context.Context, plan NumberPlan, e *Extens
 	if slices.Contains(Reserved, e.Number) {
 		return invalid("reserved_number", "number")
 	}
+	if err := r.checkNumberFree(ctx, e.Number, "extensions", e.ID); err != nil {
+		return err
+	}
 	if e.Name == "" {
 		return invalid("required", "name")
 	}

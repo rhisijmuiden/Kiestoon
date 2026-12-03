@@ -66,7 +66,7 @@ func (s *Server) internetGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) internetSave(w http.ResponseWriter, r *http.Request) {
 	var set internet.Settings
 	if err := decode(r, &set); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := set.Validate(); err != nil {

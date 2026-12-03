@@ -51,7 +51,7 @@ func (s *Server) addCallback(w http.ResponseWriter, r *http.Request) {
 		Name    string `json:"name"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	q, err := s.PBX.Queue(r.Context(), req.QueueID)
@@ -304,7 +304,7 @@ func (s *Server) supervise(w http.ResponseWriter, r *http.Request) {
 		Mode  string `json:"mode"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	digit, ok := asterisk.SpyModes[req.Mode]
@@ -330,7 +330,7 @@ func (s *Server) supervise(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	label := map[string]string{"listen": "Listen", "whisper": "Whisper", "barge": "Barge"}[req.Mode]
-	err = s.AMI.OriginateApp(r.Context(), "Local/"+me.Number+"@kiestoon-ring/n", asterisk.SpyContext(me.Number), digit+req.Agent,
+	err = s.AMI.OriginateApp(r.Context(), "Local/"+me.Number+"@kiestoon-ringdev/n", asterisk.SpyContext(me.Number), digit+req.Agent,
 		fmt.Sprintf(`"%s %s" <%s>`, label, req.Agent, req.Agent), 30*time.Second)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "originate_failed")

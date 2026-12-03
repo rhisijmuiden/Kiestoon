@@ -151,7 +151,7 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) {
 		ExpiresDays int    `json:"expiresDays"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)
@@ -212,7 +212,7 @@ func (s *Server) apiCall(w http.ResponseWriter, r *http.Request) {
 		Number    string `json:"number"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	num := strings.NewReplacer(" ", "", "-", "", ".", "", "(", "", ")", "").Replace(req.Number)
@@ -304,7 +304,7 @@ func blockedIP(ip net.IP) bool {
 func (s *Server) webhookSave(w http.ResponseWriter, r *http.Request) {
 	var h webhook
 	if err := decode(r, &h); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	h.ID = pathID(r)

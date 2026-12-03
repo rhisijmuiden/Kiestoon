@@ -46,7 +46,7 @@ func (s *Server) reportList(w http.ResponseWriter, r *http.Request) {
 func (s *Server) reportSave(w http.ResponseWriter, r *http.Request) {
 	var rep pbx.Report
 	if err := decode(r, &rep); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	rep.ID = pathID(r)

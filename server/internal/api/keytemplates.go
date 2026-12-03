@@ -30,7 +30,7 @@ func (s *Server) keyTemplates(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveKeyTemplate(w http.ResponseWriter, r *http.Request) {
 	var t pbx.KeyTemplate
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t.ID = pathID(r)
@@ -72,7 +72,7 @@ func (s *Server) applyKeyTemplate(w http.ResponseWriter, r *http.Request) {
 		Resync   *bool   `json:"resync"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t, err := s.PBX.KeyTemplate(r.Context(), pathID(r))

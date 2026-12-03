@@ -54,7 +54,7 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 	var in auth.UserInput
 	if err := decode(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	actor := sessionFrom(r).User
@@ -87,7 +87,7 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 	u, err := s.Auth.SaveUser(r.Context(), id, in)
 	switch {
 	case errors.Is(err, auth.ErrWeakPassword):
-		writeErr(w, http.StatusBadRequest, "weak_password")
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 		return
 	case errors.Is(err, auth.ErrLastSuperadmin):
 		writeErr(w, http.StatusBadRequest, "last_superadmin")
@@ -95,8 +95,20 @@ func (s *Server) saveUser(w http.ResponseWriter, r *http.Request) {
 	case err != nil && strings.Contains(err.Error(), "UNIQUE"):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "duplicate", "field": "username"})
 		return
+	case errors.Is(err, auth.ErrUsername):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_username", "field": "username"})
+		return
+	case errors.Is(err, auth.ErrDisplayName):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too_long", "field": "displayName"})
+		return
+	case errors.Is(err, auth.ErrEmail):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_email", "field": "email"})
+		return
+	case errors.Is(err, auth.ErrRole):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": "role"})
+		return
 	case err != nil:
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": "username"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "message": err.Error()})
 		return
 	}
 	s.audit(r, "user.saved", u.Username+" "+u.Role)
@@ -183,7 +195,7 @@ func (s *Server) listProviders(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveProvider(w http.ResponseWriter, r *http.Request) {
 	var p sso.Provider
 	if err := decode(r, &p); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	p.ID = pathID(r)

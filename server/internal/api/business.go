@@ -103,7 +103,7 @@ func (s *Server) saved(w http.ResponseWriter, r *http.Request, what, detail stri
 func (s *Server) saveRingGroup(w http.ResponseWriter, r *http.Request) {
 	var g pbx.RingGroup
 	if err := decode(r, &g); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	g.ID = pathID(r)
@@ -117,7 +117,7 @@ func (s *Server) saveRingGroup(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveQueue(w http.ResponseWriter, r *http.Request) {
 	var q pbx.Queue
 	if err := decode(r, &q); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	q.ID = pathID(r)
@@ -132,7 +132,7 @@ func (s *Server) saveQueue(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveIVR(w http.ResponseWriter, r *http.Request) {
 	var v pbx.IVR
 	if err := decode(r, &v); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	v.ID = pathID(r)
@@ -149,7 +149,7 @@ func (s *Server) testIVR(w http.ResponseWriter, r *http.Request) {
 		Extension string `json:"extension"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	v, err := s.PBX.IVR(r.Context(), pathID(r))
@@ -165,7 +165,7 @@ func (s *Server) testIVR(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	cid := `"` + strings.ReplaceAll(v.Name, `"`, "") + `" <` + e.Number + `>`
-	if err := s.AMI.OriginateApp(ctx, "Local/"+e.Number+"@kiestoon-ring/n", fmt.Sprintf("kiestoon-ivr-%d", v.ID), "s", cid, 30*time.Second); err != nil {
+	if err := s.AMI.OriginateApp(ctx, "Local/"+e.Number+"@kiestoon-ringdev/n", fmt.Sprintf("kiestoon-ivr-%d", v.ID), "s", cid, 30*time.Second); err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "call_failed", "message": err.Error()})
 		return
 	}
@@ -176,7 +176,7 @@ func (s *Server) testIVR(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveTimeCondition(w http.ResponseWriter, r *http.Request) {
 	var t pbx.TimeCondition
 	if err := decode(r, &t); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	t.ID = pathID(r)
@@ -192,7 +192,7 @@ func (s *Server) setTimeConditionMode(w http.ResponseWriter, r *http.Request) {
 		Mode string `json:"mode"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := s.PBX.SetTimeConditionMode(r.Context(), pathID(r), req.Mode); err != nil {
@@ -220,7 +220,7 @@ func (s *Server) holidays(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveHolidays(w http.ResponseWriter, r *http.Request) {
 	var h pbx.Holidays
 	if err := decode(r, &h); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := h.Validate(); err != nil {
@@ -237,7 +237,7 @@ func (s *Server) saveHolidays(w http.ResponseWriter, r *http.Request) {
 func (s *Server) saveConference(w http.ResponseWriter, r *http.Request) {
 	var c pbx.Conference
 	if err := decode(r, &c); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	c.ID = pathID(r)
@@ -274,7 +274,7 @@ func (s *Server) savePrompt(w http.ResponseWriter, r *http.Request) {
 		Source *pbx.PromptSource `json:"source"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	p := pbx.Prompt{ID: pathID(r), Name: req.Name}
@@ -376,7 +376,7 @@ func (s *Server) saveFeatureSettings(w http.ResponseWriter, r *http.Request) {
 	// Fields the request leaves out keep their current value (journeyDays came later).
 	f, _ := pbx.LoadFeatureSettings(r.Context(), s.DB)
 	if err := decode(r, &f); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	if err := f.Validate(); err != nil {
@@ -589,7 +589,7 @@ func (s *Server) receptionAgent(w http.ResponseWriter, r *http.Request) {
 		Action string `json:"action"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	ext, _ := strconv.ParseInt(r.PathValue("ext"), 10, 64)

@@ -110,7 +110,7 @@ func genOnCall(x *w, s *pbx.Snapshot, o Options) {
 			x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)`)
 		}
 		if rang && t.Repeat > 0 {
-			x.f(" same => n,Set(KT_OCR=$[${KT_OCR} + 1])")
+			x.f(" same => n,Set(KT_OCR=$[0${KT_OCR} + 1])")
 			x.f(" same => n,GotoIf($[${KT_OCR} <= %d]?loop)", t.Repeat)
 		}
 		x.f(" same => n(fail),NoOp(Nobody on call answered)")

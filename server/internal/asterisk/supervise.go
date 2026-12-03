@@ -97,7 +97,7 @@ func genCallbacks(x *w, s *pbx.Snapshot) {
 		x.f(` same => n,GotoIf($["${KT_OK}" = "1"]?ok)`)
 		x.f(` same => n,GotoIf($["${KT_OK}" = "2"]?other)`)
 		x.f(" same => n,Goto(back)")
-		x.f(" same => n(other),Set(KT_TRIES=$[${KT_TRIES} + 1])")
+		x.f(" same => n(other),Set(KT_TRIES=$[0${KT_TRIES} + 1])")
 		x.f(` same => n,GotoIf($[${KT_TRIES} > 3]?back)`)
 		x.f(" same => n,Read(KT_CBNUM,kt-callback-enter,16,,1,10)")
 		x.f(" same => n,Set(KT_CBNUM=${FILTER(0-9,${KT_CBNUM})})")

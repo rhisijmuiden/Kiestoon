@@ -136,7 +136,7 @@ func (s *Server) mobileSettingsGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) mobileSettingsSave(w http.ResponseWriter, r *http.Request) {
 	var st pbx.MobileSettings
 	if err := decode(r, &st); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	st.RelayURL = strings.TrimRight(strings.TrimSpace(st.RelayURL), "/")
@@ -278,7 +278,7 @@ func (s *Server) portalMobileRegister(w http.ResponseWriter, r *http.Request) {
 		Sandbox    bool   `json:"sandbox"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)
@@ -348,7 +348,11 @@ func (s *Server) portalMobileUnregister(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		AppID string `json:"appId"`
 	}
-	if err := decode(r, &req); err != nil || req.AppID == "" {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.AppID == "" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

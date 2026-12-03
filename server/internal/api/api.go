@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -385,10 +387,32 @@ func writeErr(w http.ResponseWriter, status int, code string) {
 	writeJSON(w, status, map[string]string{"error": code})
 }
 
+// decode reads a JSON request body. Fields the server does not know are ignored: a form that
+// sends an extra value (such as the id of a new item) must still save instead of failing as a whole.
 func decode(r *http.Request, v any) error {
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	return dec.Decode(v)
+	return json.NewDecoder(r.Body).Decode(v)
+}
+
+// writeBadBody answers a request body that could not be read. It names the field and the reason
+// when JSON can tell, so the form marks the field and the banner never shows a bare
+// "something is not right".
+func writeBadBody(w http.ResponseWriter, err error) {
+	out := map[string]string{"error": "bad_request"}
+	var typeErr *json.UnmarshalTypeError
+	var syntaxErr *json.SyntaxError
+	switch {
+	case errors.As(err, &typeErr) && typeErr.Field != "":
+		out["error"] = "invalid"
+		out["field"], _, _ = strings.Cut(typeErr.Field, ".")
+		out["message"] = fmt.Sprintf("%s: expected %s, got %s", typeErr.Field, typeErr.Type, typeErr.Value)
+	case errors.As(err, &syntaxErr):
+		out["message"] = fmt.Sprintf("invalid JSON at position %d", syntaxErr.Offset)
+	case errors.Is(err, io.EOF):
+		out["message"] = "empty request"
+	case err != nil:
+		out["message"] = err.Error()
+	}
+	writeJSON(w, http.StatusBadRequest, out)
 }
 
 // fromProxy reports whether the request came through a trusted proxy: Caddy of internet mode on
@@ -470,7 +494,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	var req setupReq
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	needed, err := s.setupNeeded(r.Context())
@@ -491,7 +515,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := s.Auth.CreateUser(r.Context(), req.Username, req.DisplayName, req.Password, "superadmin", req.Language)
 	if errors.Is(err, auth.ErrWeakPassword) {
-		writeErr(w, http.StatusBadRequest, "weak_password")
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "weak_password", "field": "password"})
 		return
 	}
 	if err != nil {
@@ -529,7 +553,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	u, err := s.Auth.CheckPassword(r.Context(), req.Username, req.Password)
@@ -580,7 +604,7 @@ func (s *Server) verifyMFA(w http.ResponseWriter, r *http.Request) {
 		Code string `json:"code"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	sess := sessionFrom(r)
@@ -664,7 +688,7 @@ func (s *Server) mfaConfirm(w http.ResponseWriter, r *http.Request) {
 		Code string `json:"code"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	sess := sessionFrom(r)
@@ -682,7 +706,11 @@ func (s *Server) setLanguage(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Language string `json:"language"`
 	}
-	if err := decode(r, &req); err != nil || (req.Language != "en" && req.Language != "nl") {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Language != "en" && req.Language != "nl" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -697,7 +725,11 @@ func (s *Server) setTheme(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Theme string `json:"theme"`
 	}
-	if err := decode(r, &req); err != nil || !auth.ValidTheme(req.Theme) {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if !auth.ValidTheme(req.Theme) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -714,7 +746,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		New     string `json:"new"`
 	}
 	if err := decode(r, &req); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	u := sessionFrom(r).User
@@ -766,7 +798,11 @@ func (s *Server) setChannel(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Channel string `json:"channel"`
 	}
-	if err := decode(r, &req); err != nil || !updates.ValidChannel(req.Channel) {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if !updates.ValidChannel(req.Channel) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -792,7 +828,11 @@ func (s *Server) applyUpdate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Version string `json:"version"`
 	}
-	if err := decode(r, &req); err != nil || req.Version == "" {
+	if err := decode(r, &req); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	if req.Version == "" {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}

@@ -396,6 +396,9 @@ func (r *Repo) SaveRingGroup(ctx context.Context, plan NumberPlan, g *RingGroup)
 	if !plan.InRange("ringGroups", g.Number) {
 		return invalid("number_out_of_range", "number")
 	}
+	if err := r.checkNumberFree(ctx, g.Number, "ring_groups", g.ID); err != nil {
+		return err
+	}
 	switch g.Strategy {
 	case "":
 		g.Strategy = "simultaneous"
@@ -739,6 +742,9 @@ func (r *Repo) SaveQueue(ctx context.Context, plan NumberPlan, q *Queue) error {
 	}
 	if !plan.InRange("queues", q.Number) {
 		return invalid("number_out_of_range", "number")
+	}
+	if err := r.checkNumberFree(ctx, q.Number, "queues", q.ID); err != nil {
+		return err
 	}
 	if q.Strategy == "" {
 		q.Strategy = "rrmemory"
@@ -1215,6 +1221,9 @@ func (r *Repo) SaveConference(ctx context.Context, plan NumberPlan, c *Conferenc
 	}
 	if !plan.InRange("conferences", c.Number) {
 		return invalid("number_out_of_range", "number")
+	}
+	if err := r.checkNumberFree(ctx, c.Number, "conferences", c.ID); err != nil {
+		return err
 	}
 	for field, p := range map[string]string{"pin": c.PIN, "adminPin": c.AdminPIN} {
 		if p != "" && (!reDigits.MatchString(p) || len(p) < 4 || len(p) > 10) {

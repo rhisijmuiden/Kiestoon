@@ -103,7 +103,7 @@ func (s *Server) faxMailGet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) faxMailSave(w http.ResponseWriter, r *http.Request) {
 	var f FaxMail
 	if err := decode(r, &f); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_request")
+		writeBadBody(w, err)
 		return
 	}
 	old := s.faxMailSettings(r.Context())

@@ -88,6 +88,7 @@
     "sso_disabled": "Deze aanmeldmethode staat uit.",
     "sso_failed": "Single sign-on is mislukt. Probeer het opnieuw of meld je aan met je wachtwoord.",
     "sso_no_account": "Er is nog geen Kiestoon-account voor je. Vraag je beheerder er een aan te maken.",
+    "sso_link_admin": "Je account is een beheerdersaccount. Dat wordt alleen aan single sign-on gekoppeld als de identity provider je ook beheerder maakt (via een groep in de roltoewijzing). Log in met je wachtwoord, of vraag een andere beheerder.",
     "sso_no_role": "Je account heeft geen rol in Kiestoon. Vraag je beheerder je aan de juiste groep toe te voegen.",
     "sso_state": "Het aanmelden duurde te lang of is in een ander tabblad geopend. Probeer het opnieuw.",
     "sso_unknown": "Deze aanmeldmethode bestaat niet.",
@@ -194,6 +195,8 @@
     "phoneweb_off": "Inloggen met één klik op telefoons staat uit op deze server (KIESTOON_PHONEWEB_LISTEN=off).",
     "phone_never_seen": "Kiestoon kent het adres van deze telefoon nog niet. Dat leert het zodra de telefoon zijn configuratie ophaalt.",
     "phone_unreachable": "De webinterface van de telefoon antwoordt niet. Controleer of de telefoon aan staat en verbonden is met het netwerk.",
+    "phone_not_registered": "Deze telefoon is nu niet aangemeld. Kiestoon opent alleen een telefoon die aangemeld is, zodat zeker is dat het adres echt bij de telefoon hoort.",
+    "phone_address_mismatch": "De telefoon haalde zijn configuratie op vanaf een ander adres dan waarvandaan hij aangemeld is. Kiestoon opent hem niet, omdat het adres mogelijk niet bij de telefoon hoort. Herstart de telefoon en probeer het opnieuw.",
     "too_many": "Te veel verschillende beltonen in gebruik (maximaal 10), of het maximum aantal eigen beltonen is bereikt.",
     "audio_too_long": "De beltoon is te lang (maximaal 30 seconden)."
   },

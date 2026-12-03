@@ -83,7 +83,10 @@ func RoleRank(role string) int {
 }
 
 // IsAdmin reports whether the user may manage the system. Admins must use MFA.
-func (u *User) IsAdmin() bool { return u.Role == "admin" || u.Role == "superadmin" }
+func (u *User) IsAdmin() bool { return IsAdminRole(u.Role) }
+
+// IsAdminRole reports whether role is an administrator role.
+func IsAdminRole(role string) bool { return role == "admin" || role == "superadmin" }
 
 // IsReception reports whether the user may see and steer live calls, queues and the day/night switch.
 func (u *User) IsReception() bool { return RoleRank(u.Role) >= 2 }

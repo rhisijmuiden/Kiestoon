@@ -408,8 +408,9 @@ func groupsOf(v any) []string {
 	return out
 }
 
-// RoleFor maps the groups of an identity to a role. ok is false when sign-in must be refused.
-func RoleFor(p *Provider, groups []string) (role string, ok bool) {
+// GroupRole is the role the provider's group mapping gives (not the default role): "" when no
+// mapped group matches.
+func GroupRole(p *Provider, groups []string) string {
 	best := ""
 	for _, m := range p.RoleMap {
 		for _, g := range groups {
@@ -418,7 +419,12 @@ func RoleFor(p *Provider, groups []string) (role string, ok bool) {
 			}
 		}
 	}
-	if best != "" {
+	return best
+}
+
+// RoleFor maps the groups of an identity to a role. ok is false when sign-in must be refused.
+func RoleFor(p *Provider, groups []string) (role string, ok bool) {
+	if best := GroupRole(p, groups); best != "" {
 		return best, true
 	}
 	if p.DefaultRole != "" {

@@ -107,6 +107,8 @@ type Server struct {
 	imports importSessions
 	// PhoneWeb opens a phone's own web interface already signed in (nil when switched off).
 	PhoneWeb *phoneweb.Gateway
+	// contacts returns the registered SIP contacts; nil uses Live. Tests replace it.
+	contacts func(context.Context) []asterisk.Contact
 }
 
 // New wires up a server.

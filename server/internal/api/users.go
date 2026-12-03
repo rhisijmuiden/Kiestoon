@@ -416,6 +416,13 @@ func (s *Server) ssoComplete(w http.ResponseWriter, r *http.Request, p *sso.Prov
 		// First SSO sign-in of an existing account: link it by e-mail address or username. Never on
 		// an address the provider itself calls unverified: anyone could have typed it.
 		if u, err = s.Auth.UserByEmailOrName(ctx, id.Email); err == nil {
+			// An administrator account is only linked when the provider's own group mapping makes
+			// this person an administrator too: an e-mail address alone is not enough for that.
+			if u.IsAdmin() && !auth.IsAdminRole(sso.GroupRole(p, id.Groups)) {
+				store.Audit(ctx, s.DB, u.ID, "login.sso_link_refused", p.Name+" "+id.Email+": administrator account, no administrator group", ip)
+				ssoFail(w, r, "sso_link_admin")
+				return
+			}
 			_ = s.Auth.LinkSSO(ctx, u.ID, p.ID, id.Subject)
 			store.Audit(ctx, s.DB, u.ID, "login.sso_linked", p.Name+" "+id.Email, ip)
 		}

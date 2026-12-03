@@ -1,49 +1,81 @@
 package api
 
 import (
-	"bytes"
 	"context"
-	"encoding/csv"
+	"encoding/base64"
 	"fmt"
 	"html"
-	"math"
 	"net/http"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/rhisijmuiden/kiestoon/server/internal/mail"
 	"github.com/rhisijmuiden/kiestoon/server/internal/pbx"
-	"github.com/rhisijmuiden/kiestoon/server/internal/qstats"
+	"github.com/rhisijmuiden/kiestoon/server/internal/quality"
+	"github.com/rhisijmuiden/kiestoon/server/internal/report"
+	"github.com/rhisijmuiden/kiestoon/server/internal/store"
 )
 
-// Scheduled reports: an HTML mail with the queue figures of a day, week or month, compared with
-// the period before, and the figures per day and agent as a CSV attachment.
+// The reports module: reports put together from sections, downloaded as a PDF (or CSV) or mailed
+// on a schedule. Only administrators see it.
+
+const (
+	settingReportCompany = "report_company"
+	settingReportLogo    = "report_logo" // base64 PNG or JPEG
+	maxReportLogo        = 512 << 10
+)
 
 func (s *Server) reportRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) http.Handler) {
-	mux.Handle("GET /api/wallboard/reports", admin(s.reportList))
-	mux.Handle("POST /api/wallboard/reports", admin(s.reportSave))
-	mux.Handle("PUT /api/wallboard/reports/{id}", admin(s.reportSave))
-	mux.Handle("DELETE /api/wallboard/reports/{id}", admin(s.reportDelete))
-	mux.Handle("GET /api/wallboard/reports/{id}/preview", admin(s.reportPreview))
-	mux.Handle("POST /api/wallboard/reports/{id}/send", admin(s.reportSendMe))
+	mux.Handle("GET /api/reports", admin(s.reportList))
+	mux.Handle("POST /api/reports", admin(s.reportSave))
+	mux.Handle("PUT /api/reports/{id}", admin(s.reportSave))
+	mux.Handle("DELETE /api/reports/{id}", admin(s.reportDelete))
+	mux.Handle("POST /api/reports/render", admin(s.reportRender))
+	mux.Handle("POST /api/reports/{id}/send", admin(s.reportSendMe))
+	mux.Handle("GET /api/reports/options", admin(s.reportOptions))
+	mux.Handle("PUT /api/reports/branding", admin(s.reportBrandingSave))
+	mux.Handle("GET /api/reports/logo", admin(s.reportLogo))
+}
+
+type reportView struct {
+	pbx.Report
+	// NextSend is the next moment a scheduled report goes out (RFC 3339, empty when not scheduled).
+	NextSend string `json:"nextSend"`
+	// Covers describes the period the next mail covers.
+	Covers string `json:"covers"`
 }
 
 func (s *Server) reportList(w http.ResponseWriter, r *http.Request) {
-	list, err := s.PBX.Reports(r.Context())
+	ctx := r.Context()
+	list, err := s.PBX.Reports(ctx)
 	if err != nil {
 		s.saveErr(w, err)
 		return
 	}
-	if list == nil {
-		list = []pbx.Report{}
+	now := time.Now().In(s.loc(ctx))
+	out := []reportView{}
+	for _, rep := range list {
+		out = append(out, s.viewReport(rep, now))
 	}
-	writeJSON(w, http.StatusOK, list)
+	company, _ := store.GetSetting(ctx, s.DB, settingReportCompany, "")
+	logo, _ := store.GetSetting(ctx, s.DB, settingReportLogo, "")
+	writeJSON(w, http.StatusOK, map[string]any{"reports": out, "company": company, "hasLogo": logo != ""})
+}
+
+func (s *Server) viewReport(rep pbx.Report, now time.Time) reportView {
+	v := reportView{Report: rep}
+	if next := rep.NextSend(now); !next.IsZero() {
+		v.NextSend = next.Format(time.RFC3339)
+		from, to, _, _ := rep.ScheduleRange(next)
+		v.Covers = report.Period(from, to, rep.Language)
+	}
+	return v
 }
 
 func (s *Server) reportSave(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	var rep pbx.Report
 	if err := decode(r, &rep); err != nil {
 		writeBadBody(w, err)
@@ -54,23 +86,32 @@ func (s *Server) reportSave(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
+	var old *pbx.Report
 	if r.Method == http.MethodPut {
-		// A changed schedule must not send the report again for a period already sent.
-		if old, err := s.PBX.Report(r.Context(), rep.ID); err == nil {
-			rep.LastSent = old.LastSent
+		o, err := s.PBX.Report(ctx, rep.ID)
+		if err != nil {
+			s.saveErr(w, err)
+			return
 		}
+		old = o
+		rep.LastSent = o.LastSent
 	}
-	if err := s.PBX.SaveReport(r.Context(), &rep); err != nil {
+	if err := s.PBX.SaveReport(ctx, &rep); err != nil {
 		s.saveErr(w, err)
 		return
 	}
-	if r.Method == http.MethodPost {
-		// Do not send a new report straight away for a moment that has already passed today.
-		s.PBX.ReportSent(r.Context(), rep.ID, time.Now())
+	// A schedule switched on (or changed) must not send the report straight away for a moment
+	// that has already passed today.
+	if rep.Enabled && (old == nil || !old.Enabled || old.Period != rep.Period || old.Time != rep.Time || old.Weekday != rep.Weekday) {
+		s.PBX.ReportSent(ctx, rep.ID, time.Now())
 	}
 	s.audit(r, "report.saved", rep.Name)
-	saved, _ := s.PBX.Report(r.Context(), rep.ID)
-	writeJSON(w, http.StatusOK, saved)
+	saved, err := s.PBX.Report(ctx, rep.ID)
+	if err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.viewReport(*saved, time.Now().In(s.loc(ctx))))
 }
 
 func (s *Server) reportDelete(w http.ResponseWriter, r *http.Request) {
@@ -82,23 +123,285 @@ func (s *Server) reportDelete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-func (s *Server) reportPreview(w http.ResponseWriter, r *http.Request) {
-	rep, err := s.PBX.Report(r.Context(), pathID(r))
+// reportRender makes the report in the body (saved or not) for its own range: ?format=pdf (default)
+// or csv. ?download=1 asks the browser to save it.
+func (s *Server) reportRender(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var rep pbx.Report
+	if err := decode(r, &rep); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	rep.Enabled = false // a download needs no recipients
+	if err := pbx.NormalizeReport(&rep); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	now := time.Now().In(s.loc(ctx))
+	from, to, pf, pt := pbx.RangeOf(rep.Range, rep.From, rep.To, now)
+	d, err := s.reportData(ctx, &rep, from, to, pf, pt, now)
 	if err != nil {
 		s.saveErr(w, err)
 		return
 	}
-	out, err := s.buildReport(r.Context(), rep, time.Now().In(s.loc(r.Context())))
-	if err != nil {
-		s.saveErr(w, err)
-		return
+	name := reportFile(rep.Name, from)
+	var body []byte
+	ct := "application/pdf"
+	if r.URL.Query().Get("format") == "csv" {
+		body, ct, name = report.CSV(d), "text/csv; charset=utf-8", name+".csv"
+	} else {
+		if body, err = report.PDF(d); err != nil {
+			s.Log.Warn("report pdf", "err", err)
+			writeErr(w, http.StatusInternalServerError, "report_failed")
+			return
+		}
+		name += ".pdf"
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"subject": out.subject, "html": out.html, "filename": out.filename})
+	disp := "inline"
+	if r.URL.Query().Get("download") == "1" {
+		disp = "attachment"
+	}
+	h := w.Header()
+	h.Set("Content-Type", ct)
+	h.Set("Content-Disposition", fmt.Sprintf(`%s; filename="%s"`, disp, name))
+	h.Set("Cache-Control", "no-store")
+	_, _ = w.Write(body)
 }
 
-// reportSendMe sends a report now to the signed-in administrator.
+// reportFile is a safe file name: kiestoon-<name>-<yyyy-mm-dd>.
+func reportFile(name string, from time.Time) string {
+	var b strings.Builder
+	dash := false
+	for _, c := range strings.ToLower(name) {
+		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') {
+			b.WriteRune(c)
+			dash = false
+		} else if !dash && b.Len() > 0 {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	n := strings.Trim(b.String(), "-")
+	if len(n) > 40 {
+		n = strings.Trim(n[:40], "-")
+	}
+	if n == "" {
+		n = "report"
+	}
+	return "kiestoon-" + n + "-" + from.Format("2006-01-02")
+}
+
+// reportData gathers the figures of a report for [from, to).
+func (s *Server) reportData(ctx context.Context, rep *pbx.Report, from, to, pf, pt, now time.Time) (*report.Data, error) {
+	dir, err := s.reportDirectory(ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	company, _ := store.GetSetting(ctx, s.DB, settingReportCompany, "")
+	logo64, _ := store.GetSetting(ctx, s.DB, settingReportLogo, "")
+	logo, _ := base64.StdEncoding.DecodeString(logo64)
+	req := &report.Request{Name: rep.Name, Company: company, Lang: rep.Language, From: from, To: to, PrevFrom: pf, PrevTo: pt,
+		Compare: rep.Compare, Sections: rep.Sections, Numbers: rep.Numbers, Queues: rep.Queues, Extensions: rep.Extensions,
+		Logo: logo, Generated: now}
+	return report.Collect(ctx, s.DB, req, dir, quality.Load(ctx, s.DB))
+}
+
+// reportDirectory gives the report the names of extensions, queues, numbers and trunks, and who
+// was on call in [from, to).
+func (s *Server) reportDirectory(ctx context.Context, from, to time.Time) (*report.Directory, error) {
+	dir := &report.Directory{Extensions: map[string]string{}, Queues: map[int64]report.Queue{}, Routes: map[string]string{}, Trunks: map[int64]string{}}
+	exts, err := s.PBX.Extensions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range exts {
+		dir.Extensions[e.Number] = e.Name
+	}
+	qs, err := s.PBX.Queues(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, q := range qs {
+		dir.Queues[q.ID] = report.Queue{Name: q.Name, Target: q.Options.SLA.Target}
+	}
+	if ts, err := s.PBX.Trunks(ctx); err == nil {
+		for _, t := range ts {
+			dir.Trunks[t.ID] = t.Name
+		}
+	}
+	if routes, err := s.PBX.InboundRoutes(ctx); err == nil {
+		for _, rt := range routes {
+			if rt.DID != "" {
+				dir.Routes[report.Key(rt.DID)] = rt.Name
+			}
+		}
+	}
+	if nums, err := s.PBX.Numbers(ctx); err == nil {
+		for _, n := range nums {
+			if n.RouteName != "" {
+				dir.Routes[report.Key(n.Number)] = n.RouteName
+			}
+		}
+	}
+	teams, err := s.PBX.OnCallTeams(ctx)
+	if err != nil || len(teams) == 0 {
+		return dir, nil
+	}
+	users, _ := s.PBX.Engineers(ctx)
+	shifts, _ := s.PBX.OnCallShifts(ctx, 0, from)
+	for i := range teams {
+		t := &teams[i]
+		team := report.OnCallTeam{Number: t.Number, Name: t.Name}
+		hours := map[[2]int64]float64{}
+		order := [][2]int64{}
+		mine := []pbx.OnCallShift{}
+		for _, sh := range shifts {
+			if sh.TeamID == t.ID {
+				mine = append(mine, sh)
+			}
+		}
+		for _, seg := range t.Timeline(mine, from, to, from.Location()) {
+			if seg.UserID == 0 || seg.Kind == "gap" {
+				continue
+			}
+			k := [2]int64{int64(seg.Line), seg.UserID}
+			if _, ok := hours[k]; !ok {
+				order = append(order, k)
+			}
+			hours[k] += seg.End.Sub(seg.Start).Hours()
+		}
+		slices.SortStableFunc(order, func(a, b [2]int64) int { return int(a[0] - b[0]) })
+		for _, k := range order {
+			name := users[k[1]].Name
+			if name == "" {
+				name = "#" + strconv.FormatInt(k[1], 10)
+			}
+			team.Duty = append(team.Duty, report.Duty{Name: name, Line: int(k[0]), Hours: hours[k]})
+		}
+		dir.OnCall = append(dir.OnCall, team)
+	}
+	return dir, nil
+}
+
+// reportOptions lists what a report can be filtered on.
+func (s *Server) reportOptions(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	type opt struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	}
+	numbers := []opt{}
+	seen := map[string]bool{}
+	if nums, err := s.PBX.Numbers(ctx); err == nil {
+		for _, n := range nums {
+			if !seen[report.Key(n.Number)] {
+				seen[report.Key(n.Number)] = true
+				numbers = append(numbers, opt{n.Number, n.RouteName})
+			}
+		}
+	}
+	if routes, err := s.PBX.InboundRoutes(ctx); err == nil {
+		for _, rt := range routes {
+			if rt.DID != "" && !seen[report.Key(rt.DID)] {
+				seen[report.Key(rt.DID)] = true
+				numbers = append(numbers, opt{rt.DID, rt.Name})
+			}
+		}
+	}
+	queues := []opt{}
+	if qs, err := s.PBX.Queues(ctx); err == nil {
+		for _, q := range qs {
+			queues = append(queues, opt{strconv.FormatInt(q.ID, 10), q.Number + " · " + q.Name})
+		}
+	}
+	exts := []opt{}
+	if es, err := s.PBX.Extensions(ctx); err == nil {
+		for _, e := range es {
+			exts = append(exts, opt{e.Number, e.Name})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"numbers": numbers, "queues": queues, "extensions": exts, "sections": pbx.ReportSections})
+}
+
+// reportBrandingSave sets the company name and logo on the reports. logo: a data URL or base64 of
+// a PNG or JPEG; "" keeps the logo, "-" removes it.
+func (s *Server) reportBrandingSave(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var in struct {
+		Company string `json:"company"`
+		Logo    string `json:"logo"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeBadBody(w, err)
+		return
+	}
+	in.Company = strings.TrimSpace(in.Company)
+	if len(in.Company) > 80 || strings.ContainsAny(in.Company, "\r\n") {
+		fieldErr(w, "company")
+		return
+	}
+	switch in.Logo {
+	case "":
+	case "-":
+		if err := store.SetSetting(ctx, s.DB, settingReportLogo, ""); err != nil {
+			s.saveErr(w, err)
+			return
+		}
+	default:
+		raw := in.Logo
+		if i := strings.Index(raw, ";base64,"); i >= 0 && strings.HasPrefix(raw, "data:") {
+			raw = raw[i+8:]
+		}
+		b, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil || len(b) == 0 {
+			fieldErr(w, "logo")
+			return
+		}
+		if len(b) > maxReportLogo {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too_large", "field": "logo"})
+			return
+		}
+		ct := http.DetectContentType(b)
+		if ct != "image/png" && ct != "image/jpeg" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid", "field": "logo"})
+			return
+		}
+		if err := store.SetSetting(ctx, s.DB, settingReportLogo, base64.StdEncoding.EncodeToString(b)); err != nil {
+			s.saveErr(w, err)
+			return
+		}
+	}
+	if err := store.SetSetting(ctx, s.DB, settingReportCompany, in.Company); err != nil {
+		s.saveErr(w, err)
+		return
+	}
+	s.audit(r, "report.branding", in.Company)
+	logo, _ := store.GetSetting(ctx, s.DB, settingReportLogo, "")
+	writeJSON(w, http.StatusOK, map[string]any{"company": in.Company, "hasLogo": logo != ""})
+}
+
+func (s *Server) reportLogo(w http.ResponseWriter, r *http.Request) {
+	logo64, _ := store.GetSetting(r.Context(), s.DB, settingReportLogo, "")
+	b, err := base64.StdEncoding.DecodeString(logo64)
+	if err != nil || len(b) == 0 {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	ct := http.DetectContentType(b)
+	if ct != "image/png" && ct != "image/jpeg" {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b)
+}
+
+// reportSendMe sends a saved report now to the signed-in administrator, as it would be mailed on
+// its schedule (the period of the schedule).
 func (s *Server) reportSendMe(w http.ResponseWriter, r *http.Request) {
-	rep, err := s.PBX.Report(r.Context(), pathID(r))
+	ctx := r.Context()
+	rep, err := s.PBX.Report(ctx, pathID(r))
 	if err != nil {
 		s.saveErr(w, err)
 		return
@@ -108,12 +411,16 @@ func (s *Server) reportSendMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "no_email")
 		return
 	}
-	out, err := s.buildReport(r.Context(), rep, time.Now().In(s.loc(r.Context())))
+	if !rep.AttachPDF && !rep.AttachCSV {
+		rep.AttachPDF = true
+	}
+	m, err := s.buildReportMail(ctx, rep, time.Now().In(s.loc(ctx)))
 	if err != nil {
-		s.saveErr(w, err)
+		s.Log.Warn("report", "name", rep.Name, "err", err)
+		writeErr(w, http.StatusInternalServerError, "report_failed")
 		return
 	}
-	if err := s.Mail.SendHTML(r.Context(), "report", sess.User.Email, out.subject, out.text, out.html, out.csv); err != nil {
+	if err := s.Mail.SendHTML(ctx, "report", sess.User.Email, m.subject, m.text, m.html, m.atts...); err != nil {
 		writeErr(w, http.StatusBadGateway, "mail_failed")
 		return
 	}
@@ -146,13 +453,16 @@ func (s *Server) sendDueReports(ctx context.Context, now time.Time) {
 		}
 		// Mark first: a mail server that is down must not make the report go out every minute.
 		s.PBX.ReportSent(ctx, rep.ID, now)
-		out, err := s.buildReport(ctx, &rep, local)
+		m, err := s.buildReportMail(ctx, &rep, local)
 		if err != nil {
 			s.Log.Warn("report", "name", rep.Name, "err", err)
 			continue
 		}
+		if m.empty && rep.SkipEmpty {
+			continue
+		}
 		for _, to := range rep.Recipients {
-			if err := s.Mail.SendHTML(ctx, "report", to, out.subject, out.text, out.html, out.csv); err != nil {
+			if err := s.Mail.SendHTML(ctx, "report", to, m.subject, m.text, m.html, m.atts...); err != nil {
 				s.Log.Warn("report mail", "name", rep.Name, "to", to, "err", err)
 			}
 		}
@@ -165,365 +475,74 @@ func (s *Server) logSLAAlert(ctx context.Context, a slaAlert, at time.Time) {
 	_, _ = s.DB.ExecContext(ctx, `DELETE FROM sla_alerts WHERE at < ?`, at.AddDate(0, 0, -400).UTC().Format(time.RFC3339))
 }
 
-// ---- building a report ------------------------------------------------------
-
-type reportOut struct {
-	subject, text, html, filename string
-	csv                           mail.Attachment
+type reportMail struct {
+	subject, text, html string
+	atts                []mail.Attachment
+	empty               bool
 }
 
-var reportWords = map[string]map[string]string{
-	"en": {
-		"calls": "Calls", "level": "Service level", "avgWait": "Avg. wait", "abandoned": "Hung up", "vs": "vs. %s",
-		"queues": "Per queue", "queue": "Queue", "offered": "Offered", "answered": "Answered", "longest": "Longest wait", "callbacks": "Called back",
-		"agents": "Per agent", "agent": "Agent", "avgTalk": "Avg. call", "hours": "Per hour", "hour": "Hour",
-		"busiest": "Busiest hour: %s (%d calls).", "alerts": "%d SLA alerts in this period.", "noAlerts": "No SLA alerts in this period.",
-		"footer": "Report \"%s\" · change it under Reception › Wallboard › Settings", "allQueues": "All queues",
-		"daily": "Daily summary", "weekly": "Weekly summary", "monthly": "Monthly summary", "week": "week %d", "pts": "pts", "none": "No calls in this period.",
-		"prevDay": "a week earlier", "prevWeek": "the week before", "prevMonth": "the month before", "csv": "The figures per day and per agent are attached as CSV.",
-	},
-	"nl": {
-		"calls": "Gesprekken", "level": "Servicelevel", "avgWait": "Gem. wachttijd", "abandoned": "Opgehangen", "vs": "t.o.v. %s",
-		"queues": "Per wachtrij", "queue": "Wachtrij", "offered": "Aangeboden", "answered": "Beantwoord", "longest": "Langste wacht", "callbacks": "Teruggebeld",
-		"agents": "Per medewerker", "agent": "Medewerker", "avgTalk": "Gem. gesprek", "hours": "Per uur", "hour": "Uur",
-		"busiest": "Drukste uur: %s (%d gesprekken).", "alerts": "%d SLA-meldingen in deze periode.", "noAlerts": "Geen SLA-meldingen in deze periode.",
-		"footer": "Rapportage \"%s\" · aanpassen onder Receptie › Wallboard › Instellingen", "allQueues": "Alle wachtrijen",
-		"daily": "Dagoverzicht", "weekly": "Weekoverzicht", "monthly": "Maandoverzicht", "week": "week %d", "pts": "punten", "none": "Geen gesprekken in deze periode.",
-		"prevDay": "een week eerder", "prevWeek": "de week ervoor", "prevMonth": "de maand ervoor", "csv": "De cijfers per dag en per medewerker zitten als CSV in de bijlage.",
-	},
+var reportMailWords = map[string]map[string]string{
+	"en": {"intro": "Here is the report \"%s\" over %s.", "attached": "The report is attached as a PDF.", "csv": "The figures per call are attached as CSV.",
+		"footer": "Change or stop this mail in Kiestoon under Reports.", "calls": "Total calls", "answered": "Answered", "missed": "Not answered"},
+	"nl": {"intro": "Hierbij de rapportage \"%s\" over %s.", "attached": "De rapportage zit als PDF in de bijlage.", "csv": "De cijfers per gesprek zitten als CSV in de bijlage.",
+		"footer": "Deze mail aanpassen of stoppen kan in Kiestoon onder Rapportages.", "calls": "Totaal gebeld", "answered": "Opgenomen", "missed": "Niet opgenomen"},
 }
 
-var (
-	monthsNL = []string{"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"}
-	daysNL   = []string{"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"}
-)
-
-func fmtDate(t time.Time, lang string, year bool) string {
-	if lang == "nl" {
-		s := fmt.Sprintf("%d %s", t.Day(), monthsNL[t.Month()-1])
-		if year {
-			s += fmt.Sprintf(" %d", t.Year())
-		}
-		return s
+// buildReportMail makes the mail of a scheduled report for the period of its schedule at now.
+func (s *Server) buildReportMail(ctx context.Context, rep *pbx.Report, now time.Time) (*reportMail, error) {
+	from, to, pf, pt := rep.ScheduleRange(now)
+	d, err := s.reportData(ctx, rep, from, to, pf, pt, now)
+	if err != nil {
+		return nil, err
 	}
-	if year {
-		return t.Format("2 January 2006")
-	}
-	return t.Format("2 January")
-}
-
-// reportPeriod describes the period of a report, for example "week 46 (9 to 15 November)".
-func reportPeriod(rep *pbx.Report, from, to time.Time) string {
 	lang := rep.Language
-	switch rep.Period {
-	case pbx.ReportWeekly:
-		_, wk := from.ISOWeek()
-		sep := " – "
-		return fmt.Sprintf(reportWords[lang]["week"], wk) + " (" + fmtDate(from, lang, false) + sep + fmtDate(to.AddDate(0, 0, -1), lang, true) + ")"
-	case pbx.ReportMonthly:
-		if lang == "nl" {
-			return fmt.Sprintf("%s %d", monthsNL[from.Month()-1], from.Year())
+	wd := reportMailWords[lang]
+	if wd == nil {
+		wd = reportMailWords["en"]
+	}
+	period := report.Period(from, to, lang)
+	m := &reportMail{empty: d.Cur.Calls == 0}
+	m.subject = rep.Name + " · " + period
+	if rep.Subject != "" {
+		m.subject = strings.ReplaceAll(rep.Subject, "{period}", period)
+	}
+	file := reportFile(rep.Name, from)
+	if rep.AttachPDF {
+		b, err := report.PDF(d)
+		if err != nil {
+			return nil, err
 		}
-		return from.Format("January 2006")
+		m.atts = append(m.atts, mail.Attachment{Name: file + ".pdf", ContentType: "application/pdf", Data: b})
 	}
-	if lang == "nl" {
-		return daysNL[from.Weekday()] + " " + fmtDate(from, lang, true)
+	if rep.AttachCSV {
+		m.atts = append(m.atts, mail.Attachment{Name: file + ".csv", ContentType: "text/csv", Data: report.CSV(d)})
 	}
-	return from.Format("Monday ") + fmtDate(from, lang, true)
-}
-
-func secs(n int) string { return fmt.Sprintf("%d:%02d", n/60, n%60) }
-
-func pct(v float64) string {
-	if v < 0 {
-		return "–"
-	}
-	return fmt.Sprintf("%.0f%%", v)
-}
-
-func (s *Server) buildReport(ctx context.Context, rep *pbx.Report, now time.Time) (*reportOut, error) {
-	loc := now.Location()
-	from, to, pFrom, pTo := rep.Range(now)
-	qs, err := s.PBX.Queues(ctx)
-	if err != nil {
-		return nil, err
-	}
-	target := map[int64]int{}
-	names := map[int64]string{}
-	for _, q := range qs {
-		target[q.ID], names[q.ID] = q.Options.SLA.Target, q.Name
-	}
-	tf := func(id int64) int { return target[id] }
-	keep := func(cs []qstats.Call) []qstats.Call {
-		out := []qstats.Call{}
-		for _, c := range cs {
-			if len(rep.Queues) == 0 || slices.Contains(rep.Queues, c.QueueID) {
-				out = append(out, c)
-			}
-		}
-		return out
-	}
-	st := &qstats.Store{DB: s.DB}
-	calls, err := st.Calls(ctx, from, to)
-	if err != nil {
-		return nil, err
-	}
-	prev, err := st.Calls(ctx, pFrom, pTo)
-	if err != nil {
-		return nil, err
-	}
-	calls, prev = keep(calls), keep(prev)
-	cur, before := qstats.Total(calls, tf), qstats.Total(prev, tf)
-	sum := qstats.Summarize(calls, tf, loc)
-
-	alerts := 0
-	{
-		q := `SELECT queue_id FROM sla_alerts WHERE at >= ? AND at < ?`
-		rows, err := s.DB.QueryContext(ctx, q, from.UTC().Format(time.RFC3339), to.UTC().Format(time.RFC3339))
-		if err == nil {
-			for rows.Next() {
-				var id int64
-				if rows.Scan(&id) == nil && (len(rep.Queues) == 0 || slices.Contains(rep.Queues, id)) {
-					alerts++
-				}
-			}
-			rows.Close()
-		}
-	}
-
-	wd := reportWords[rep.Language]
-	period := reportPeriod(rep, from, to)
-	title := wd[rep.Period]
-	subject := fmt.Sprintf("%s · %s", rep.Name, period)
-	queueLabel := wd["allQueues"]
-	if len(rep.Queues) > 0 {
-		ns := []string{}
-		for _, id := range rep.Queues {
-			if n := names[id]; n != "" {
-				ns = append(ns, n)
-			}
-		}
-		queueLabel = strings.Join(ns, ", ")
-	}
-	prevName := map[string]string{pbx.ReportDaily: wd["prevDay"], pbx.ReportWeekly: wd["prevWeek"], pbx.ReportMonthly: wd["prevMonth"]}[rep.Period]
-
-	var h, t strings.Builder
 	esc := html.EscapeString
+	intro := fmt.Sprintf(wd["intro"], rep.Name, period)
+	notes := []string{}
+	if rep.AttachPDF {
+		notes = append(notes, wd["attached"])
+	}
+	if rep.AttachCSV {
+		notes = append(notes, wd["csv"])
+	}
+	kpis := [][2]string{{wd["calls"], report.Num(d.Cur.Calls, lang)}, {wd["answered"], report.Num(d.Cur.Answered, lang)}, {wd["missed"], report.Num(d.Cur.Missed, lang)}}
+	var h, t strings.Builder
 	h.WriteString(`<!doctype html><html><body style="margin:0;padding:24px;background:#F4F7FB;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0F172A">`)
-	h.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px"><tr><td style="padding:28px 32px">`)
-	fmt.Fprintf(&h, `<div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#0891B2">Kiestoon · %s</div>`, esc(title))
-	fmt.Fprintf(&h, `<h1 style="margin:6px 0 2px;font-size:24px">%s</h1><div style="color:#526072;font-size:14px">%s · %s</div>`, esc(rep.Name), esc(queueLabel), esc(period))
-	fmt.Fprintf(&t, "%s\n%s · %s\n\n", rep.Name, queueLabel, period)
-
-	// Headline figures with the change against the period before.
-	delta := func(cur, prev float64, unit string, lowerBetter bool) (string, string) {
-		if prev < 0 || cur < 0 || before.Offered == 0 {
-			return "", "#64748B"
-		}
-		d := cur - prev
-		if unit != "%calls" {
-			d = math.Round(d)
-		}
-		good := (d >= 0) != lowerBetter
-		col := "#059669"
-		if !good {
-			col = "#DC2626"
-		}
-		if d == 0 {
-			col = "#64748B"
-		}
-		switch unit {
-		case "%calls":
-			if prev == 0 {
-				return "", "#64748B"
-			}
-			if p := math.Round(d * 100 / prev); p != 0 {
-				return fmt.Sprintf("%+.0f%%", p), "#526072"
-			}
-			return "±0%", "#526072"
-		case "pts":
-			if d == 0 {
-				return "±0 " + wd["pts"], col
-			}
-			return fmt.Sprintf("%+.0f %s", d, wd["pts"]), col
-		case "s":
-			sign := "+"
-			if d == 0 {
-				sign = "±"
-			} else if d < 0 {
-				sign, d = "−", -d
-			}
-			return sign + secs(int(d)), col
-		}
-		return "", col
-	}
-	kpis := []struct {
-		label, value string
-		d, col       string
-	}{}
-	add := func(label, value string, cur, prev float64, unit string, lower bool) {
-		d, col := delta(cur, prev, unit, lower)
-		kpis = append(kpis, struct{ label, value, d, col string }{label, value, d, col})
-	}
-	add(wd["calls"], strconv.Itoa(cur.Offered), float64(cur.Offered), float64(before.Offered), "%calls", false)
-	add(wd["level"], pct(cur.ServiceLevel), cur.ServiceLevel, before.ServiceLevel, "pts", false)
-	add(wd["avgWait"], secs(cur.AvgWait), float64(cur.AvgWait), float64(before.AvgWait), "s", true)
-	add(wd["abandoned"], pct(cur.AbandonedPct), cur.AbandonedPct, before.AbandonedPct, "pts", true)
-	h.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 8px"><tr>`)
+	h.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px"><tr><td style="padding:28px 32px">`)
+	fmt.Fprintf(&h, `<div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#0891B2">Kiestoon</div><h1 style="margin:6px 0 2px;font-size:22px">%s</h1><div style="color:#526072;font-size:14px">%s</div>`, esc(rep.Name), esc(period))
+	fmt.Fprintf(&h, `<p style="font-size:14px;color:#334155;margin:18px 0">%s</p>`, esc(intro))
+	h.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>`)
+	fmt.Fprintf(&t, "%s\n%s\n\n%s\n\n", rep.Name, period, intro)
 	for _, k := range kpis {
-		fmt.Fprintf(&h, `<td style="padding:12px;border:1px solid #E2E8F0;border-radius:10px;width:25%%"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748B">%s</div><div style="font-size:26px;font-family:Consolas,monospace;margin-top:4px">%s</div>`, esc(k.label), esc(k.value))
-		if k.d != "" && slices.Contains(rep.Sections, "trend") {
-			fmt.Fprintf(&h, `<div style="font-size:12px;color:%s">%s</div>`, k.col, esc(fmt.Sprintf("%s "+wd["vs"], k.d, prevName)))
-		}
-		h.WriteString(`</td>`)
-		fmt.Fprintf(&t, "%s: %s", k.label, k.value)
-		if k.d != "" && slices.Contains(rep.Sections, "trend") {
-			fmt.Fprintf(&t, " ("+wd["vs"]+": %s)", prevName, k.d)
-		}
-		t.WriteString("\n")
+		fmt.Fprintf(&h, `<td style="padding:10px 12px;border:1px solid #E2E8F0;border-radius:10px;width:33%%"><div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748B">%s</div><div style="font-size:24px;font-family:Consolas,monospace;margin-top:4px">%s</div></td>`, esc(k[0]), esc(k[1]))
+		fmt.Fprintf(&t, "%s: %s\n", k[0], k[1])
 	}
 	h.WriteString(`</tr></table>`)
-	if cur.Offered == 0 {
-		fmt.Fprintf(&h, `<p style="color:#526072">%s</p>`, esc(wd["none"]))
-		t.WriteString("\n" + wd["none"] + "\n")
-	}
-
-	table := func(title string, head []string, rows [][]string) {
-		fmt.Fprintf(&h, `<h2 style="font-size:16px;margin:26px 0 8px">%s</h2><table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">`, esc(title))
-		h.WriteString(`<tr>`)
-		for i, c := range head {
-			align := "right"
-			if i == 0 {
-				align = "left"
-			}
-			fmt.Fprintf(&h, `<th style="text-align:%s;padding:6px 8px;border-bottom:1px solid #CBD5E1;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#64748B">%s</th>`, align, esc(c))
-		}
-		h.WriteString(`</tr>`)
-		fmt.Fprintf(&t, "\n%s\n%s\n", title, strings.Join(head, " | "))
-		for _, r := range rows {
-			h.WriteString(`<tr>`)
-			for i, c := range r {
-				align, font := "right", "font-family:Consolas,monospace;"
-				if i == 0 {
-					align, font = "left", ""
-				}
-				fmt.Fprintf(&h, `<td style="text-align:%s;padding:6px 8px;border-bottom:1px solid #EEF2F7;%s">%s</td>`, align, font, esc(c))
-			}
-			h.WriteString(`</tr>`)
-			t.WriteString(strings.Join(r, " | ") + "\n")
-		}
-		h.WriteString(`</table>`)
-	}
-
-	ids := []int64{}
-	for id := range sum.Queues {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool { return names[ids[i]] < names[ids[j]] })
-	if slices.Contains(rep.Sections, "queues") && len(ids) > 0 {
-		rows := [][]string{}
-		for _, id := range ids {
-			q := sum.Queues[id]
-			n := names[id]
-			if n == "" {
-				n = fmt.Sprintf("#%d", id)
-			}
-			rows = append(rows, []string{n, strconv.Itoa(q.Offered), strconv.Itoa(q.Answered), pct(q.ServiceLevel), secs(q.AvgWait), secs(q.LongestWait), strconv.Itoa(q.Callbacks)})
-		}
-		table(wd["queues"], []string{wd["queue"], wd["offered"], wd["answered"], wd["level"], wd["avgWait"], wd["longest"], wd["callbacks"]}, rows)
-	}
-	agents := []*qstats.Agent{}
-	for _, a := range sum.Agents {
-		agents = append(agents, a)
-	}
-	sort.Slice(agents, func(i, j int) bool { return agents[i].Calls > agents[j].Calls })
-	if slices.Contains(rep.Sections, "agents") && len(agents) > 0 {
-		rows := [][]string{}
-		for _, a := range agents {
-			n := a.Name
-			if n == "" {
-				n = a.Number
-			}
-			rows = append(rows, []string{n, strconv.Itoa(a.Calls), secs(a.AvgTalk)})
-		}
-		table(wd["agents"], []string{wd["agent"], wd["answered"], wd["avgTalk"]}, rows)
-	}
-	var hours [24]qstats.Hour
-	for _, hs := range sum.Hours {
-		for i := range hs {
-			hours[i].Answered += hs[i].Answered
-			hours[i].Abandoned += hs[i].Abandoned
-		}
-	}
-	busy, busyN := -1, 0
-	for i, hr := range hours {
-		if n := hr.Answered + hr.Abandoned; n > busyN {
-			busy, busyN = i, n
-		}
-	}
-	if slices.Contains(rep.Sections, "hours") && busy >= 0 {
-		rows := [][]string{}
-		for i, hr := range hours {
-			if hr.Answered+hr.Abandoned == 0 {
-				continue
-			}
-			rows = append(rows, []string{fmt.Sprintf("%02d:00", i), strconv.Itoa(hr.Answered), strconv.Itoa(hr.Abandoned)})
-		}
-		table(wd["hours"], []string{wd["hour"], wd["answered"], wd["abandoned"]}, rows)
-	}
-	notes := []string{}
-	if busy >= 0 {
-		notes = append(notes, fmt.Sprintf(wd["busiest"], fmt.Sprintf("%02d:00–%02d:00", busy, busy+1), busyN))
-	}
-	if alerts > 0 {
-		notes = append(notes, fmt.Sprintf(wd["alerts"], alerts))
-	} else {
-		notes = append(notes, wd["noAlerts"])
-	}
-	notes = append(notes, wd["csv"])
-	fmt.Fprintf(&h, `<p style="margin:22px 0 0;font-size:13px;color:#334155">%s</p>`, esc(strings.Join(notes, " ")))
-	t.WriteString("\n" + strings.Join(notes, " ") + "\n")
-	footer := fmt.Sprintf(wd["footer"], rep.Name)
-	fmt.Fprintf(&h, `<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B">%s · Powered by RHIS</p>`, esc(footer))
+	fmt.Fprintf(&h, `<p style="font-size:13px;color:#334155;margin:18px 0 0">%s</p>`, esc(strings.Join(notes, " ")))
+	fmt.Fprintf(&h, `<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B">%s · Powered by RHIS</p>`, esc(wd["footer"]))
 	h.WriteString(`</td></tr></table></body></html>`)
-	t.WriteString("\n-- \n" + footer + "\n")
-
-	// CSV: one row per day and queue, then one per agent.
-	var cb bytes.Buffer
-	cw := csv.NewWriter(&cb)
-	_ = cw.Write([]string{"type", "date", "queue", "agent", "offered", "answered", "abandoned", "service_level", "avg_wait", "avg_talk", "longest_wait", "callbacks"})
-	byDay := map[string][]qstats.Call{}
-	days := []string{}
-	for _, c := range calls {
-		d := c.Joined.In(loc).Format("2006-01-02")
-		if _, ok := byDay[d]; !ok {
-			days = append(days, d)
-		}
-		byDay[d] = append(byDay[d], c)
-	}
-	sort.Strings(days)
-	f := func(v float64) string {
-		if v < 0 {
-			return ""
-		}
-		return strconv.FormatFloat(v, 'f', 1, 64)
-	}
-	for _, d := range days {
-		ds := qstats.Summarize(byDay[d], tf, loc)
-		for _, id := range ids {
-			q := ds.Queues[id]
-			if q == nil {
-				continue
-			}
-			_ = cw.Write([]string{"queue", d, names[id], "", strconv.Itoa(q.Offered), strconv.Itoa(q.Answered), strconv.Itoa(q.Abandoned - q.ShortAbandoned),
-				f(q.ServiceLevel), strconv.Itoa(q.AvgWait), strconv.Itoa(q.AvgTalk), strconv.Itoa(q.LongestWait), strconv.Itoa(q.Callbacks)})
-		}
-	}
-	for _, a := range agents {
-		_ = cw.Write([]string{"agent", "", "", strings.TrimSpace(a.Number + " " + a.Name), "", strconv.Itoa(a.Calls), "", "", "", strconv.Itoa(a.AvgTalk), "", ""})
-	}
-	cw.Flush()
-	name := fmt.Sprintf("kiestoon-%s-%s.csv", rep.Period, from.Format("2006-01-02"))
-	return &reportOut{subject: subject, text: t.String(), html: h.String(), filename: name,
-		csv: mail.Attachment{Name: name, ContentType: "text/csv", Data: cb.Bytes()}}, nil
+	fmt.Fprintf(&t, "\n%s\n\n-- \n%s\n", strings.Join(notes, " "), wd["footer"])
+	m.html, m.text = h.String(), t.String()
+	return m, nil
 }

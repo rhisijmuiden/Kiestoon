@@ -207,7 +207,8 @@
     "oauth_invalid_request": "Ongeldig aanmeldverzoek.",
     "oauth_unsupported_response_type": "Ongeldig aanmeldverzoek.",
     "password_required": "Vul een wachtwoord in of gebruik Wachtwoord genereren.",
-    "email_needed": "Vul een e-mailadres in om de link naar te sturen."
+    "email_needed": "Vul een e-mailadres in om de link naar te sturen.",
+    "report_failed": "Het rapport kon niet gemaakt worden."
   },
   "setup": {
     "title": "Welkom bij Kiestoon",
@@ -339,7 +340,11 @@
     "favourites": "Favorieten",
     "addFavourite": "{{name}} toevoegen aan favorieten",
     "removeFavourite": "{{name}} uit favorieten halen",
-    "toggleGroup": "{{name}} tonen of verbergen"
+    "toggleGroup": "{{name}} tonen of verbergen",
+    "telephony": "Telefonie",
+    "reception": "Receptie",
+    "multisite": "Locaties",
+    "reports": "Rapportages"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -642,7 +647,13 @@
     "numbers": "telefoonnummers",
     "scopes": "rechten",
     "allowedIps": "toegestane adressen",
-    "days": "geldigheid"
+    "days": "geldigheid",
+    "range": "Periode",
+    "from": "Van",
+    "extensions": "Medewerkers",
+    "subject": "Onderwerp",
+    "attachPdf": "Bijlagen",
+    "logo": "Bedrijfslogo"
   },
   "extensions": {
     "title": "Toestelnummers",
@@ -3827,24 +3838,24 @@
     }
   },
   "reports": {
-    "title": "Geplande rapportages",
+    "title": "Rapportages",
     "intro": "Een overzicht per mail met de cijfers ten opzichte van de periode ervoor, en de cijfers per dag en medewerker als CSV-bijlage.",
-    "new": "Nieuwe rapportage",
-    "none": "Nog geen rapportages",
+    "new": "Nieuw rapport",
+    "none": "Nog geen opgeslagen rapporten.",
     "noneText": "Bijvoorbeeld een weekoverzicht elke maandagochtend.",
     "when": "Wanneer",
     "recipients": "Ontvangers",
-    "language": "Taal",
+    "language": "Taal van het rapport",
     "paused": "Gepauzeerd",
     "preview": "Voorbeeld",
-    "previewHint": "Met de cijfers van nu, zoals de mail eruitziet.",
-    "sendMe": "Nu versturen naar mij",
+    "previewHint": "Wordt bijgewerkt als je het rapport aanpast.",
+    "sendMe": "Nu naar mij sturen",
     "sentTo": "Verstuurd naar {{to}}.",
-    "namePlaceholder": "Weekoverzicht support",
+    "namePlaceholder": "Maandrapport directie",
     "period": "Periode",
     "weekday": "Dag",
     "time": "Tijd",
-    "workdays": "Alleen op werkdagen (maandag tot vrijdag)",
+    "workdays": "Alleen op werkdagen (maandag t/m vrijdag)",
     "content": "Inhoud",
     "enabled": "Deze rapportage versturen",
     "periods": {
@@ -3853,20 +3864,59 @@
       "monthly": "Maandelijks"
     },
     "covers": {
-      "daily": "Gaat over die dag, vergeleken met dezelfde dag een week eerder.",
-      "weekly": "Gaat over de vorige week, maandag tot en met zondag, vergeleken met de week ervoor.",
-      "monthly": "Gaat op de 1e; over de vorige maand, vergeleken met de maand ervoor."
+      "daily": "Over die dag tot het verzendmoment, vergeleken met dezelfde dag een week eerder.",
+      "weekly": "Over de vorige week, maandag t/m zondag.",
+      "monthly": "Verstuurd op de 1e, over de vorige maand."
     },
     "section": {
-      "queues": "Per wachtrij",
+      "queues": {
+        "title": "Per wachtrij en servicelevel",
+        "text": "Servicelevel, wachttijd, opgehangen, teruggebeld"
+      },
       "agents": "Per medewerker",
       "hours": "Per uur",
-      "trend": "Verschil met de periode ervoor"
+      "trend": "Verschil met de periode ervoor",
+      "summary": {
+        "title": "Samenvatting",
+        "text": "Totaal gebeld, opgenomen, niet opgenomen, gem. wachttijd en beltijd"
+      },
+      "perDay": {
+        "title": "Gesprekken per dag",
+        "text": "Opgenomen en niet opgenomen per dag, als staafgrafiek"
+      },
+      "heatmap": {
+        "title": "Drukste momenten",
+        "text": "Per weekdag en uur, als heatmap"
+      },
+      "direction": {
+        "title": "Inkomend, uitgaand en intern",
+        "text": "Verdeling en beltijd per richting"
+      },
+      "numbers": {
+        "title": "Per inkomend nummer",
+        "text": "Hoe vaak elk nummer gebeld is en hoeveel er opgenomen is"
+      },
+      "employees": {
+        "title": "Per medewerker",
+        "text": "Ontvangen, opgenomen, gemist, uitgaand, gem. gesprek en beltijd"
+      },
+      "missed": {
+        "title": "Gemiste gesprekken",
+        "text": "Lijst met nummer, tijd en of er is teruggebeld"
+      },
+      "quality": {
+        "title": "Gesprekskwaliteit",
+        "text": "MOS per trunk en de zwakste toestellen"
+      },
+      "oncall": {
+        "title": "Storingsdienst",
+        "text": "Wie had dienst, gesprekken naar het storingsnummer"
+      }
     },
-    "whenDaily": "elke dag {{time}}",
-    "whenWorkdays": "elke werkdag {{time}}",
-    "whenWeekly": "{{day}} {{time}}, vorige week",
-    "whenMonthly": "1e van de maand {{time}}, vorige maand",
+    "whenDaily": "Dagelijks {{time}}",
+    "whenWorkdays": "Werkdagen {{time}}",
+    "whenWeekly": "{{day}} {{time}}",
+    "whenMonthly": "1e van de maand {{time}}",
     "day": {
       "1": "maandag",
       "2": "dinsdag",
@@ -3875,7 +3925,82 @@
       "5": "vrijdag",
       "6": "zaterdag",
       "7": "zondag"
-    }
+    },
+    "subtitle": "Stel een rapport samen, download het als PDF of laat het automatisch mailen.",
+    "saved": "Opgeslagen rapporten",
+    "untitled": "Nieuw rapport",
+    "scheduled": "{{when}} · {{count}} ontvanger",
+    "scheduled_other": "{{when}} · {{count}} ontvangers",
+    "notScheduled": "Niet ingepland",
+    "name": "Naam",
+    "from": "Van",
+    "to": "Tot en met",
+    "ranges": {
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "thisWeek": "Deze week",
+      "lastWeek": "Vorige week",
+      "thisMonth": "Deze maand",
+      "lastMonth": "Vorige maand",
+      "custom": "Aangepast"
+    },
+    "compare": "Vergelijk met de periode ervoor",
+    "which": "Welke gesprekken",
+    "allNumbers": "Alle nummers",
+    "allQueues": "Alle wachtrijen",
+    "allEmployees": "Alle medewerkers",
+    "numbersN": "Nummers: {{list}}",
+    "queuesN": "Wachtrijen: {{list}}",
+    "employeesN": "Medewerkers: {{list}}",
+    "search": "Zoeken…",
+    "clear": "Wissen",
+    "sections": "Onderdelen in het rapport",
+    "sectionsHint": "Vink aan wat erin moet. Sleep om de volgorde te veranderen.",
+    "moveUp": "Omhoog",
+    "moveDown": "Omlaag",
+    "previewBusy": "PDF maken…",
+    "openTab": "Openen in nieuw tabblad",
+    "previewFailed": "Het voorbeeld kon niet gemaakt worden.",
+    "noPreview": "Je browser toont hier geen PDF's. Gebruik PDF downloaden.",
+    "layout": "Opmaak",
+    "company": "Bedrijfsnaam",
+    "companyHint": "Staat boven de titel, bijvoorbeeld Voorbeeld B.V.",
+    "logo": "Bedrijfslogo",
+    "logoHint": "PNG of JPEG, maximaal 512 KB. Staat bovenaan de eerste pagina.",
+    "logoUpload": "Logo uploaden",
+    "logoRemove": "Logo verwijderen",
+    "logoSaved": "Opmaak opgeslagen.",
+    "saveLayout": "Opmaak opslaan",
+    "schedule": "Inplannen",
+    "save": "Opslaan",
+    "download": "PDF downloaden",
+    "csv": "CSV",
+    "saved_ok": "Rapport opgeslagen.",
+    "deleted": "Rapport verwijderd.",
+    "delete": "Rapport verwijderen",
+    "duplicate": "Dupliceren",
+    "sT": "Rapport inplannen",
+    "sS": "Kiestoon maakt het rapport op het gekozen moment en mailt het via je eigen mailserver.",
+    "freq": "Hoe vaak",
+    "freqs": {
+      "daily": "Dagelijks",
+      "weekly": "Wekelijks",
+      "monthly": "Maandelijks"
+    },
+    "recipientsHint": "E-mailadressen, gescheiden door komma's.",
+    "subject": "Onderwerp",
+    "subjectHint": "{period} wordt vervangen door de periode. Leeg: de naam en de periode.",
+    "attachments": "Bijlagen",
+    "attachPdf": "PDF-rapport",
+    "attachCsv": "Ook de cijfers per gesprek als CSV",
+    "skipEmpty": "Niet versturen als er niets gebeld is",
+    "next": "Volgende keer: {{when}}, over {{covers}}.",
+    "sendSaveFirst": "Sla het rapport eerst op.",
+    "scheduleOn": "Inplannen",
+    "scheduleOff": "Niet meer versturen",
+    "cancel": "Annuleren",
+    "moved": "Geplande rapporten staan nu onder Rapportages, met PDF en meer onderdelen.",
+    "goReports": "Naar Rapportages"
   },
   "mobile": {
     "title": "Mobiele app",

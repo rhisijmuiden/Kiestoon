@@ -1,5 +1,5 @@
 import {
-  Bot, Sparkles,
+  Bot, Sparkles, FileChartColumn,
   Activity, Archive, Import, FileText, Gauge, Building2, Network, ServerCog, Sun, AudioLines, AudioWaveform, BookUser, Globe, Monitor, MonitorPlay, Plug, Printer, Clock, Disc3, GitBranch, Headset, History, KeyRound, LayoutGrid, ListOrdered, Mail, MonitorSmartphone,
   MessagesSquare, Phone, Presentation, ScrollText, Settings, Shield, ShieldAlert, Siren, Smartphone, TabletSmartphone, User, UserCog, UsersRound, Voicemail, Waypoints,
   type LucideIcon,
@@ -41,6 +41,7 @@ export const nav: NavGroup[] = [
       { key: 'switchboard', path: '/reception', icon: Activity, min: 'reception' },
       { key: 'wallboard', path: '/wallboard', icon: MonitorPlay, min: 'reception' },
       { key: 'history', path: '/history', icon: ScrollText, min: 'reception' },
+      { key: 'reports', path: '/reports', icon: FileChartColumn },
       { key: 'recordings', path: '/recordings', icon: Disc3, min: 'reception' },
       { key: 'quality', path: '/quality', icon: Gauge, keywords: ['MOS', 'jitter'] },
     ],

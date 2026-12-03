@@ -207,7 +207,8 @@
     "oauth_invalid_request": "Invalid sign-in request.",
     "oauth_unsupported_response_type": "Invalid sign-in request.",
     "password_required": "Fill in a password or use Generate password.",
-    "email_needed": "Fill in an e-mail address to send the link to."
+    "email_needed": "Fill in an e-mail address to send the link to.",
+    "report_failed": "The report could not be made."
   },
   "setup": {
     "title": "Welcome to Kiestoon",
@@ -339,7 +340,11 @@
     "favourites": "Favourites",
     "addFavourite": "Add {{name}} to favourites",
     "removeFavourite": "Remove {{name}} from favourites",
-    "toggleGroup": "Show or hide {{name}}"
+    "toggleGroup": "Show or hide {{name}}",
+    "telephony": "Telephony",
+    "reception": "Reception",
+    "multisite": "Sites",
+    "reports": "Reports"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -642,7 +647,13 @@
     "numbers": "phone numbers",
     "scopes": "scopes",
     "allowedIps": "allowed addresses",
-    "days": "validity"
+    "days": "validity",
+    "range": "Period",
+    "from": "From",
+    "extensions": "Employees",
+    "subject": "Subject",
+    "attachPdf": "Attachments",
+    "logo": "Company logo"
   },
   "extensions": {
     "title": "Extensions",
@@ -3827,20 +3838,20 @@
     }
   },
   "reports": {
-    "title": "Scheduled reports",
+    "title": "Reports",
     "intro": "An overview by e-mail with the figures compared with the period before, and the figures per day and agent as a CSV attachment.",
     "new": "New report",
-    "none": "No reports yet",
+    "none": "No saved reports yet.",
     "noneText": "For example a weekly overview every Monday morning.",
     "when": "When",
     "recipients": "Recipients",
-    "language": "Language",
+    "language": "Report language",
     "paused": "Paused",
     "preview": "Preview",
-    "previewHint": "With today's figures, as the mail looks.",
-    "sendMe": "Send now to me",
+    "previewHint": "Updates when you change the report.",
+    "sendMe": "Send to me now",
     "sentTo": "Sent to {{to}}.",
-    "namePlaceholder": "Weekly overview support",
+    "namePlaceholder": "Monthly management report",
     "period": "Period",
     "weekday": "Day",
     "time": "Time",
@@ -3853,20 +3864,59 @@
       "monthly": "Monthly"
     },
     "covers": {
-      "daily": "Covers that day, compared with the same day a week earlier.",
-      "weekly": "Covers the previous week, Monday to Sunday, compared with the week before.",
-      "monthly": "Sent on the 1st; covers the previous month, compared with the month before."
+      "daily": "Covers that day up to the send time, compared with the same day a week earlier.",
+      "weekly": "Covers the previous week, Monday to Sunday.",
+      "monthly": "Sent on the 1st, covers the previous month."
     },
     "section": {
-      "queues": "Per queue",
+      "queues": {
+        "title": "Per queue and service level",
+        "text": "Service level, wait time, hung up, called back"
+      },
       "agents": "Per agent",
       "hours": "Per hour",
-      "trend": "Change vs. the period before"
+      "trend": "Change vs. the period before",
+      "summary": {
+        "title": "Summary",
+        "text": "Total calls, answered, not answered, avg. wait and talk time"
+      },
+      "perDay": {
+        "title": "Calls per day",
+        "text": "Answered and not answered per day, as a bar chart"
+      },
+      "heatmap": {
+        "title": "Busiest moments",
+        "text": "Per weekday and hour, as a heatmap"
+      },
+      "direction": {
+        "title": "Inbound, outbound and internal",
+        "text": "Split and talk time per direction"
+      },
+      "numbers": {
+        "title": "Per incoming number",
+        "text": "How often each number was called and how many were answered"
+      },
+      "employees": {
+        "title": "Per employee",
+        "text": "Received, answered, missed, outbound, avg. call and talk time"
+      },
+      "missed": {
+        "title": "Missed calls",
+        "text": "List with number, time and whether they were called back"
+      },
+      "quality": {
+        "title": "Call quality",
+        "text": "MOS per trunk and the weakest phones"
+      },
+      "oncall": {
+        "title": "On-call",
+        "text": "Who was on call, calls to the on-call number"
+      }
     },
-    "whenDaily": "every day {{time}}",
-    "whenWorkdays": "every workday {{time}}",
-    "whenWeekly": "{{day}} {{time}}, previous week",
-    "whenMonthly": "1st of the month {{time}}, previous month",
+    "whenDaily": "Daily {{time}}",
+    "whenWorkdays": "Workdays {{time}}",
+    "whenWeekly": "{{day}} {{time}}",
+    "whenMonthly": "1st of the month {{time}}",
     "day": {
       "1": "Monday",
       "2": "Tuesday",
@@ -3875,7 +3925,82 @@
       "5": "Friday",
       "6": "Saturday",
       "7": "Sunday"
-    }
+    },
+    "subtitle": "Put a report together, download it as a PDF or have it mailed automatically.",
+    "saved": "Saved reports",
+    "untitled": "New report",
+    "scheduled": "{{when}} · {{count}} recipient",
+    "scheduled_other": "{{when}} · {{count}} recipients",
+    "notScheduled": "Not scheduled",
+    "name": "Name",
+    "from": "From",
+    "to": "Up to and including",
+    "ranges": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "custom": "Custom"
+    },
+    "compare": "Compare with the period before",
+    "which": "Which calls",
+    "allNumbers": "All numbers",
+    "allQueues": "All queues",
+    "allEmployees": "All employees",
+    "numbersN": "Numbers: {{list}}",
+    "queuesN": "Queues: {{list}}",
+    "employeesN": "Employees: {{list}}",
+    "search": "Search…",
+    "clear": "Clear",
+    "sections": "Sections in the report",
+    "sectionsHint": "Tick what goes in. Drag to change the order.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "previewBusy": "Making the PDF…",
+    "openTab": "Open in a new tab",
+    "previewFailed": "The preview could not be made.",
+    "noPreview": "Your browser does not show PDFs here. Use Download PDF.",
+    "layout": "Layout",
+    "company": "Company name",
+    "companyHint": "Shown above the title, for example Example Ltd.",
+    "logo": "Company logo",
+    "logoHint": "PNG or JPEG, at most 512 KB. Shown at the top of the first page.",
+    "logoUpload": "Upload logo",
+    "logoRemove": "Remove logo",
+    "logoSaved": "Layout saved.",
+    "saveLayout": "Save layout",
+    "schedule": "Schedule",
+    "save": "Save",
+    "download": "Download PDF",
+    "csv": "CSV",
+    "saved_ok": "Report saved.",
+    "deleted": "Report deleted.",
+    "delete": "Delete report",
+    "duplicate": "Duplicate",
+    "sT": "Schedule report",
+    "sS": "Kiestoon makes the report at the chosen moment and mails it through your own mail server.",
+    "freq": "How often",
+    "freqs": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "recipientsHint": "E-mail addresses, separated by commas.",
+    "subject": "Subject",
+    "subjectHint": "{period} is replaced by the period. Empty: the name and the period.",
+    "attachments": "Attachments",
+    "attachPdf": "PDF report",
+    "attachCsv": "Also the figures per call as CSV",
+    "skipEmpty": "Do not send when there were no calls",
+    "next": "Next time: {{when}}, about {{covers}}.",
+    "sendSaveFirst": "Save the report first.",
+    "scheduleOn": "Schedule",
+    "scheduleOff": "Stop schedule",
+    "cancel": "Cancel",
+    "moved": "Scheduled reports are now under Reports, with PDF and more sections.",
+    "goReports": "Open Reports"
   },
   "mobile": {
     "title": "Mobile app",

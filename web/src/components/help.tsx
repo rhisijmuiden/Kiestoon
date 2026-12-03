@@ -22,6 +22,7 @@ const topics: Record<string, Topic> = {
   '/wallboard': { page: 'wallboard' },
   '/wallboard/settings': { page: 'wallboard', en: 'tv-links', nl: 'tv-links' },
   '/wallboard/designer': { page: 'wallboard', en: 'design-your-own-screen', nl: 'je-eigen-scherm-ontwerpen' },
+  '/reports': { page: 'reports' },
   '/fax': { page: 'fax' },
   '/history': { page: 'history' },
   // A call journey (?call=...) opened from the call history or My calls.

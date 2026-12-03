@@ -150,3 +150,24 @@ func TestPhoneRedirectFollowed(t *testing.T) {
 		t.Errorf("kiestoon-redirvars 201:\n%s", v)
 	}
 }
+
+// A queue member that forwards all its calls is rung without the state of its own phone, so the
+// queue also follows the forward when the phone is busy or offline.
+func TestQueueMemberForwardIgnoresPhoneState(t *testing.T) {
+	s := sample()
+	s.Extensions[1].Features.ForwardAlways = "0612345678"
+	s.Queues = []pbx.Queue{{ID: 3, Number: "700", Name: "Support", Strategy: "ringall", Enabled: true,
+		Members: []pbx.QueueMember{{Number: "201", Name: "Anna", LoggedIn: true}, {Number: "202", Name: "Bas", LoggedIn: true}}}}
+	qc := Generate(s, Options{})["queues.conf"]
+	if !strings.Contains(qc, "member => Local/201@kiestoon-ring/n,0,Anna,hint:201@kiestoon-extensions") {
+		t.Errorf("201 should keep its phone state:\n%s", qc)
+	}
+	if !strings.Contains(qc, "member => Local/202@kiestoon-ring/n,0,Bas\n") {
+		t.Errorf("202 forwards and should ring without phone state:\n%s", qc)
+	}
+	// The leg itself rings the forward target.
+	d := Generate(s, Options{})["extensions.conf"]
+	if e := exten(section(d, "kiestoon-ring"), "202"); !strings.Contains(e, "Goto(kiestoon-forward,0612345678,1)") {
+		t.Errorf("202 leg should forward:\n%s", e)
+	}
+}

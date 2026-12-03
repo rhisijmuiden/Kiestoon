@@ -654,6 +654,13 @@ func genQueuesConf(s *pbx.Snapshot) string {
 	x.f("shared_lastcall=yes")
 	x.f("log_membername_as_agent=yes")
 	x.nl()
+	// Extensions that forward all calls (and are not on DND, which wins and counts as busy).
+	forwarded := map[string]bool{}
+	for _, e := range s.Extensions {
+		if e.Enabled && !e.Features.DND && e.Features.ForwardAlways != "" {
+			forwarded[e.Number] = true
+		}
+	}
 	for _, q := range s.Queues {
 		if !q.Enabled {
 			continue
@@ -693,8 +700,14 @@ func genQueuesConf(s *pbx.Snapshot) string {
 			if !m.LoggedIn {
 				continue
 			}
-			x.f("member => Local/%s@kiestoon-ring/n,%d,%s,hint:%s@kiestoon-extensions", m.Number, m.Penalty,
-				esc(strings.ReplaceAll(m.Name, ",", " ")), m.Number)
+			name := esc(strings.ReplaceAll(m.Name, ",", " "))
+			if forwarded[m.Number] {
+				// The member forwards all its calls: queue calls follow the forward, so whether its
+				// own phone is free, busy or offline must not keep the queue from ringing it.
+				x.f("member => Local/%s@kiestoon-ring/n,%d,%s", m.Number, m.Penalty, name)
+				continue
+			}
+			x.f("member => Local/%s@kiestoon-ring/n,%d,%s,hint:%s@kiestoon-extensions", m.Number, m.Penalty, name, m.Number)
 		}
 		// External numbers ring over the trunk like any outside call.
 		for _, m := range q.Options.External {

@@ -96,6 +96,15 @@ agent, bijvoorbeeld een mobiel of een ander kantoor. Typ een naam en nummer of k
 wachtrij belt ze via de trunk, dus elk gesprek gebruikt een buitenlijn. Vink een nummer uit om het in de lijst te
 houden zonder het te bellen. Maximaal 20 per wachtrij.
 
+## Medewerkers die hun toestel doorschakelen
+
+Schakelt het toestel van een medewerker alle gesprekken door (in het portaal, met `*72`, een doorschakeltoets of in
+het menu van de Yealink zelf), dan volgen wachtrijgesprekken die doorschakeling ook: het doorschakelnummer gaat over
+in plaats van het bureautoestel, ook als dat toestel in gesprek is of uit staat. Doorschakelen naar voicemail, een
+IVR, een andere wachtrij of een vergadering zou het wachtrijgesprek meteen aannemen; dan wordt de medewerker
+overgeslagen. Bij niet storen wordt de medewerker ook overgeslagen. Zet de doorschakeling uit en de medewerker krijgt
+de wachtrijgesprekken weer op het toestel.
+
 ## Medewerkers op andere locaties
 
 Met [gekoppelde centrales](multi-site.md) kunnen medewerkers van een andere Kiestoon in de wachtrij

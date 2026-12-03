@@ -91,6 +91,14 @@ Under **Agents**, **External numbers** adds numbers outside the PBX that take ca
 or another office. Type a name and number or pick one **From the phone book**. The queue rings them over the trunk, so
 every call uses an outside line. Untick a number to keep it in the list without ringing it. Up to 20 per queue.
 
+## Agents who forward their phone
+
+When an agent's extension forwards all its calls (in the portal, with `*72`, a forward key, or in the menu of the
+Yealink itself), queue calls follow that forward too: the forward target rings instead of the desk phone, even when
+the desk phone is busy or switched off. A forward to voicemail, an IVR, another queue or a conference would answer
+the queue call straight away, so then the agent is skipped. Do not disturb also skips the agent. Switch the
+forward off and the agent gets queue calls on their phone again.
+
 ## Agents on other sites
 
 With [linked systems](multi-site.md), agents of another Kiestoon can join the queue (**Agents on linked systems**).

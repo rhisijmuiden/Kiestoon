@@ -43,6 +43,7 @@ const topics: Record<string, Topic> = {
   '/quality': { page: 'call-quality' },
   '/quality/settings': { page: 'call-quality', en: 'alerts', nl: 'meldingen' },
   '/phones': { page: 'phones' },
+  '/phones#dhcp': { page: 'dhcp' },
   '/sites': { page: 'edge' },
   '/federation': { page: 'multi-site' },
   '/follow-the-sun': { page: 'multi-site', en: 'follow-the-sun', nl: 'follow-the-sun' },

@@ -48,6 +48,7 @@ export const shots = [
   { name: 'call-quality', path: '/quality', full: true, wait: 2500 },
   { name: 'call-quality-settings', path: '/quality/settings', full: true },
   { name: 'phones', path: '/phones', full: true },
+  { name: 'phone-dhcp', path: '/phones?tab=dhcp', full: true, wait: 800 },
   { name: 'phone-ringtones', path: '/phones', run: async (p) => { await tab(p, 'Ringtones', 'Beltonen') }, full: true, wait: 800 },
   { name: 'phone-keys', path: '/phones', run: (p) => editRow(p, 'Reception desk'), wait: 800 },
   { name: 'switchboard', path: '/reception', wait: 1200 },

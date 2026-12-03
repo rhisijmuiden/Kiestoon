@@ -89,6 +89,7 @@ plugins:
             Extensions: Toestellen
             Extension groups: Toestelgroepen
             Phones and provisioning: Telefoons en provisioning
+            DHCP for phone provisioning: DHCP voor provisioning
             Phone keys and modules: Toetsen en uitbreidingsmodules
             Hot desks: Flexplekken
             Trunks: Trunks (SIP-providers)
@@ -154,6 +155,7 @@ nav:
       - Extensions: extensions.md
       - Extension groups: extension-groups.md
       - Phones and provisioning: phones.md
+      - DHCP for phone provisioning: dhcp.md
       - Phone keys and modules: phone-keys.md
       - Hot desks: hotdesk.md
       - Trunks: trunks.md

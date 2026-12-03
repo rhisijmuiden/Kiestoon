@@ -5105,5 +5105,144 @@
     "resyncRounds_other": "{{count}} toestellen halen hun configuratie {{rounds}} keer op (één keer per eigen beltoon, 45 seconden na elkaar).",
     "resyncOffline_one": "{{count}} toestel is offline en krijgt het als het weer online komt.",
     "resyncOffline_other": "{{count}} toestellen zijn offline en krijgen het als ze weer online komen."
+  },
+  "dhcp": {
+    "tab": "DHCP-instellingen",
+    "cardLink": "Zo stel je DHCP-optie 66 in op je router",
+    "title": "Het provisioning-adres uitdelen met DHCP",
+    "intro": "Met een DHCP-optie vindt een nieuw of gereset toestel Kiestoon vanzelf zodra het wordt aangesloten. Vink aan welke toestellen in je netwerk zitten en volg de stappen voor je router of DHCP-server. Het adres en wachtwoord van deze server staan al in de waarden.",
+    "provOff": "Provisioning staat uit. Zet het aan onder Provisioning-instellingen op het tabblad Toestellen, anders krijgen toestellen geen configuratie.",
+    "hasPoly": "Poly-toestellen in dit netwerk",
+    "hasPolyHint": "Voegt optie 160 toe, die Poly VVX en Edge E vóór optie 66 bekijken.",
+    "hasGigaset": "Gigaset DECT-basis in dit netwerk",
+    "hasGigasetHint": "Voegt optie 114 toe, die de Gigaset N670 en N870 boven optie 66 verkiezen.",
+    "onlySnom": "Alleen Snom-toestellen in dit netwerk",
+    "onlySnomHint": "Snom heeft een eigen adres in optie 66 nodig. Met Snom en andere merken door elkaar: geef de Snom-toestellen een eigen netwerk of stel het adres op het toestel in.",
+    "option": "Optie",
+    "optionFor": "Gebruikt door",
+    "value": "Waarde",
+    "typeText": "Type: tekst (string)",
+    "valueFor": "Waarde voor optie {{code}}",
+    "why66": "Yealink, Grandstream, Fanvil, Htek, Akuvox, Cisco 8800 (3PCC) en Poly. De standaardoptie voor provisioning.",
+    "why66Snom": "Snom D7xx en D8xx. Het toestel vult {model} zelf in.",
+    "why160": "Poly VVX en Edge E (bekeken vóór optie 66).",
+    "why114": "Gigaset N670 / N870 IP PRO basisstation.",
+    "pickTitle": "Je router of DHCP-server",
+    "subnet": "Je telefoonnetwerk",
+    "subnetHint": "Het netwerk (subnet) waarin de toestellen zitten, bijvoorbeeld 192.168.10.0/24. De commando's gebruiken het.",
+    "checkTitle": "Controleer of het werkt",
+    "check": [
+      "Start een toestel opnieuw dat nog nooit is ingesteld, of zet het terug naar fabrieksinstellingen. Een toestel dat al eerder is ingesteld, houdt zijn oude provisioning-adres.",
+      "Binnen een minuut staat het toestel op het tabblad **Toestellen** onder **Wachten op een extensie**, met merk en model. Kies een extensie en klik op **Koppelen**.",
+      "Verschijnt er niets? Kijk op het toestel (status- of netwerkmenu) of het optie 66 heeft gekregen, en kijk in **Logboeken** of het Kiestoon om een bestand heeft gevraagd. Een toestel in een ander netwerk heeft een route naar deze server op poort 8080 nodig.",
+      "DHCP-opties komen pas mee met een nieuwe lease: start het toestel opnieuw of haal de netwerkkabel even los nadat je de router hebt aangepast."
+    ],
+    "security": "Het adres bevat het provisioning-wachtwoord, en DHCP geeft het aan elk apparaat in het netwerk. Het beste: zet de toestellen in een eigen netwerk (spraak-VLAN) en stel de optie alleen daar in.",
+    "docs": "Open deze uitleg in de handleiding",
+    "gw": {
+      "mikrotik": {
+        "intro": "Voor MikroTik-routers met RouterOS 7 (hEX, RB5009, CCR, CHR). De enkele aanhalingstekens in de waarde zijn belangrijk: `'...'` laat RouterOS de waarde als tekst versturen.",
+        "steps": [
+          "Open **WinBox** of de webinterface (WebFig) en klik op **New Terminal**. Via SSH kan ook.",
+          "Vul rechts je telefoonnetwerk in ({subnet}). De netwerken zie je met `/ip dhcp-server network print`.",
+          "Kopieer de commando's en plak ze in de terminal. Ze maken optie {codes} aan, zetten die in de option set **kiestoon** en geven die set aan je telefoonnetwerk.",
+          "Controleer onder **IP › DHCP Server › Options** dat de opties er staan, en onder **Networks** dat bij je netwerk **DHCP Option Set** op **kiestoon** staat."
+        ],
+        "notes": [
+          "Met de hand in WinBox: **IP › DHCP Server › Options › +**, naam `kiestoon-66`, code `66`, waarde het adres tussen enkele aanhalingstekens, bijvoorbeeld `'http://…/prov/'`. Daarna **Option Sets › +** en kies de set bij het netwerk.",
+          "Meerdere DHCP-netwerken? Herhaal het laatste commando voor elk netwerk met toestellen."
+        ]
+      },
+      "windows": {
+        "intro": "Voor de DHCP-rol op Windows Server 2016, 2019, 2022 en 2025. Optie 66 is ingebouwd; opties 160 en 114 moet je één keer aanmaken.",
+        "steps": [
+          "Open **DHCP** (Serverbeheer › Hulpprogramma's › DHCP) en klap je server › **IPv4** uit.",
+          "Alleen voor optie 160 of 114: klik met rechts op **IPv4 › Vooraf gedefinieerde opties instellen… › Toevoegen…** (*Set Predefined Options… › Add…*). Naam `Provisioning URL`, gegevenstype **Tekenreeks** (*String*), code `160` (of `114`). Klik op **OK**.",
+          "Open het bereik (*scope*) van je telefoonnetwerk › **Bereikopties** (*Scope Options*), klik met rechts › **Opties configureren…**.",
+          "Vink **066 Boot Server Host Name** aan en plak de waarde van optie 66 onder **Tekenreekswaarde** (*String value*). Doe hetzelfde voor de andere opties en klik op **OK**.",
+          "Of alles in één keer: vul rechts je telefoonnetwerk in en voer de commando's uit in PowerShell als administrator. `-ScopeId` is het netwerkadres van het bereik ({net})."
+        ],
+        "notes": [
+          "**Serveropties** in plaats van **Bereikopties** geeft de optie aan elk bereik op deze server.",
+          "DHCP-failover tussen twee servers? Maak opties 160 en 114 op beide servers aan."
+        ]
+      },
+      "unifi": {
+        "intro": "Voor UniFi-gateways (Cloud Gateway, Dream Machine, UXG, USG) in de UniFi Network-applicatie.",
+        "steps": [
+          "Open **UniFi Network › Settings › Networks** en klik op het netwerk van je toestellen (bijvoorbeeld **Default**, of je spraak-VLAN).",
+          "Ga naar het deel **DHCP**. Open **DHCP Service Management** of **Show options**; in oudere versies zet je eerst **Advanced** op **Manual**.",
+          "Vul **TFTP Server** (dat is optie 66) in met de waarde van optie 66.",
+          "Voor optie 160 of 114: voeg een eigen DHCP-optie (*custom DHCP option*) toe met code `160` (of `114`), type **Text**, en de waarde.",
+          "Klik op **Apply Changes**. Toestellen krijgen de optie bij hun volgende lease."
+        ],
+        "notes": [
+          "Weigert het veld TFTP Server het volledige adres? Voeg optie 66 dan toe als eigen DHCP-optie met type **Text**."
+        ]
+      },
+      "pfsense": {
+        "intro": "Voor pfSense CE en pfSense Plus.",
+        "steps": [
+          "Ga naar **Services › DHCP Server** en kies de interface van je toestellen (bijvoorbeeld **LAN**).",
+          "Klik onder **Other DHCP Options** op **Display Advanced** naast **TFTP Server** en vul de waarde van optie 66 in.",
+          "Voor optie 160 of 114: klik onder **Additional BOOTP/DHCP Options** op **Display Advanced** en **Add Option**: nummer `160` (of `114`), type **Text**, waarde zoals getoond.",
+          "Klik op **Save**. pfSense start de DHCP-dienst opnieuw."
+        ],
+        "notes": [
+          "Kies type **Text**, niet **String**: bij String moet je de aanhalingstekens zelf toevoegen.",
+          "Met de Kea-DHCP-backend (System › Advanced › Networking) bieden sommige versies geen extra opties. Het veld TFTP Server werkt dan wel, en Poly-toestellen lezen ook optie 66."
+        ]
+      },
+      "opnsense": {
+        "intro": "OPNsense heeft drie DHCP-diensten. Recente installaties gebruiken Dnsmasq, oudere ISC DHCP of Kea. Gebruik de dienst die in jouw netwerk adressen uitdeelt.",
+        "steps": [
+          "**Dnsmasq** (Services › Dnsmasq DNS & DHCP › **DHCP options**): klik op **+**, type **Set**, optie **tftp-server-name [66]**, de interface van je toestellen en de waarde van optie 66. Voor 160 of 114 kies je dat nummer in de lijst **Option**.",
+          "**ISC DHCPv4** (Services › ISC DHCPv4 › je interface): vul **TFTP server** in met de waarde van optie 66. Voeg onder **Additional Options** nummer `160` (of `114`) toe, type **Text**, met de waarde.",
+          "**Kea DHCPv4** (Services › Kea DHCP › Kea DHCPv4 › **Subnets**): bewerk je subnet en vul **TFTP server** in met de waarde van optie 66.",
+          "Klik op **Save** en daarna op **Apply**."
+        ]
+      },
+      "fortigate": {
+        "intro": "Voor FortiGate-firewalls met FortiOS 7.",
+        "steps": [
+          "In de GUI: **Network › Interfaces**, bewerk de interface (of VLAN) van je toestellen.",
+          "Open onder **DHCP Server** het deel **Advanced** en klik onder **Additional DHCP Options** op **Create New**.",
+          "Optiecode `66`, type **String**, waarde zoals getoond. Herhaal voor {codes} en klik op **OK**.",
+          "Of in de CLI: voer de commando's rechts uit. Vervang `<id>` door het nummer van de DHCP-server van je telefoonnetwerk (`show system dhcp server`)."
+        ],
+        "notes": [
+          "Het veld **TFTP server** van de DHCP-server neemt alleen een hostnaam, geen volledig adres. Gebruik de extra optie."
+        ]
+      },
+      "draytek": {
+        "intro": "Voor DrayTek Vigor-routers (2865, 2927, 3910 en andere).",
+        "steps": [
+          "Ga naar **LAN › General Setup** en klik op **Details Page** van het LAN (of VLAN) van je toestellen.",
+          "Vink onder **DHCP Server Option** het vakje **Enable** aan, kies optienummer `66`, datatype **ASCII Character** en plak de waarde.",
+          "Klik op **Add**, herhaal voor {codes} en klik op **OK**."
+        ]
+      },
+      "fritzbox": {
+        "intro": "Een FRITZ!Box kan geen eigen DHCP-opties versturen, dus optie 66 kun je er niet instellen. Kies een van deze manieren:",
+        "steps": [
+          "**Een andere DHCP-server**: zet de DHCP-server van de FRITZ!Box uit (**Thuisnetwerk › Netwerk › Netwerkinstellingen › IPv4-instellingen**, vink **DHCP-server inschakelen** uit) en laat een ander apparaat adressen uitdelen, zoals een Pi-hole, een Windows-server of een managed switch. Volg dan de uitleg voor dat apparaat.",
+          "**Toestellen in een eigen netwerk**: zet de toestellen achter een kleine router die wel opties kan versturen (bijvoorbeeld een MikroTik hEX) en volg de uitleg daarvan.",
+          "**Zonder DHCP**: vul het provisioning-adres in op de webinterface van het toestel (*Auto provisioning* of *Setting server*), of gebruik **Zero-touch** zodat nieuwe toestellen Kiestoon via de dienst van de fabrikant vinden."
+        ]
+      },
+      "linux": {
+        "intro": "Voor een DHCP-server op Linux: dnsmasq (ook in Pi-hole en OpenWrt), ISC dhcpd of Kea.",
+        "steps": [
+          "Vul rechts je telefoonnetwerk in; het dhcpd-voorbeeld gebruikt het.",
+          "**dnsmasq / Pi-hole**: zet de regels in `/etc/dnsmasq.d/kiestoon.conf` en herstart (`systemctl restart dnsmasq`, of `pihole reloaddns`).",
+          "**OpenWrt**: voer de uci-commando's uit via SSH, of voeg de opties in LuCI toe onder **Network › Interfaces › LAN › DHCP Server › Advanced Settings › DHCP-Options** als `66,<adres>`.",
+          "**ISC dhcpd**: zet de regels `option … code` bovenaan `dhcpd.conf` en de rest in je subnet, en daarna `systemctl restart isc-dhcp-server`.",
+          "**Kea**: voeg `option-def` en `option-data` samen met het deel `Dhcp4` (of je subnet) in `kea-dhcp4.conf` en herstart Kea."
+        ],
+        "notes": [
+          "Pi-hole v6 leest `/etc/dnsmasq.d` alleen met **misc.etc_dnsmasq_d** aan. Of zet de regels onder **Settings › All settings › misc.dnsmasq_lines**."
+        ]
+      }
+    }
   }
 }

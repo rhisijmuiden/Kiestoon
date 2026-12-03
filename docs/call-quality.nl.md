@@ -1,6 +1,6 @@
 # Gesprekskwaliteit
 
-**Gesprekskwaliteit** (menu Telefonie) laat zien hoe gesprekken klinken: MOS, jitter, pakketverlies en round trip,
+**Gesprekskwaliteit** (menu Monitoren & inzicht) laat zien hoe gesprekken klinken: MOS, jitter, pakketverlies en round trip,
 per gesprek, per trunk en per toestel. Gaat er iets mis met een trunk of toestel, dan krijg je een mail en zie je aan
 welke kant van de verbinding het probleem zit.
 

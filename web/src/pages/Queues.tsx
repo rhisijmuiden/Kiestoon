@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useOpenParam } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { BookUser, ListOrdered, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import { Badge, Empty, Modal, Select, Table, Toggle, formatDuration, td, useApi } from '../components/kit'
@@ -21,6 +22,7 @@ export function Queues() {
   const { t } = useTranslation()
   const list = useApi<QueueView[]>('/reception/queues', 5000)
   const [edit, setEdit] = useState<Queue | null>(null)
+  useOpenParam(list.data, setEdit)
   async function remove(q: Queue) {
     if (!window.confirm(t('common.confirmDelete', { name: q.name }))) return
     await api('DELETE', `/pbx/queues/${q.id}`)

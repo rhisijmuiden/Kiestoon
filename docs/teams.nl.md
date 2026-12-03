@@ -18,7 +18,7 @@ gesprekken naar Kiestoon, en Kiestoon laat Teams-gebruikers overgaan net als elk
 
 ## Inrichten
 
-1. Ga naar **Telefonie > Microsoft Teams** en zet **Microsoft Teams Direct Routing** aan. De domeinnaam van de SBC
+1. Ga naar **Verbindingen > Microsoft Teams** en zet **Microsoft Teams Direct Routing** aan. De domeinnaam van de SBC
    wordt ingevuld vanuit Internettoegang.
 2. Controleer de **SIP TLS-poort** (standaard 5067). Die staat los van de TLS-poort van de toestellen, omdat Microsoft
    de domeinnaam in elk SIP-bericht wil zien. De firewall zet deze poort alleen open voor de adressen van Microsoft

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useOpenParam } from '../lib/tab'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { KeyRound, Lock, Mail, Pencil, Plus, Smartphone, Trash2, User } from 'lucide-react'
@@ -43,6 +44,7 @@ function ExtensionList() {
   const list = useApi<Extension[]>('/pbx/extensions')
   const live = useApi<Live>('/live', 5000)
   const [edit, setEdit] = useState<Extension | null>(null)
+  useOpenParam(list.data, setEdit)
   const [details, setDetails] = useState<(Extension & { welcome?: WelcomeResult }) | null>(null)
   const [notice, setNotice] = useState<WelcomeResult | null>(null)
   const [error, setError] = useState<unknown>(null)

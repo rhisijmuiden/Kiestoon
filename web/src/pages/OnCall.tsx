@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTab } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, Link2, Plus, RefreshCw, Siren, Smartphone, Trash2, X } from 'lucide-react'
@@ -25,7 +26,7 @@ export function OnCall() {
   const { t } = useTranslation()
   const teams = useApi<OnCallTeam[]>('/oncall/teams')
   const [sel, setSel] = useState(0)
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useTab<Tab>(['overview', 'schedule', 'escalation', 'changes'])
   const [adding, setAdding] = useState(false)
   const team = teams.data?.find((x) => x.id === sel) ?? teams.data?.[0]
   useEffect(() => { if (team && team.id !== sel) setSel(team.id) }, [team, sel])

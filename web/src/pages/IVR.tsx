@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react'
+import { useOpenParam } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { GitBranch, Loader2, Pencil, Plus, TextCursorInput, Trash2 } from 'lucide-react'
 import { Empty, Modal, Table, td, useApi } from '../components/kit'
@@ -18,6 +19,7 @@ export function IVRs() {
   const prompts = useApi<Prompt[]>('/pbx/prompts')
   const [edit, setEdit] = useState<IVR | null>(null)
   const [rename, setRename] = useState<IVR | null>(null)
+  useOpenParam(list.data, setEdit)
   async function remove(v: IVR) {
     if (!window.confirm(t('common.confirmDelete', { name: v.name }))) return
     await api('DELETE', `/pbx/ivrs/${v.id}`)

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LogOut, Menu, X } from 'lucide-react'
 import { Brand, LanguageSwitch, PoweredBy, ThemeSwitch } from './brand'
 import { HelpButton } from './help'
 import { InfoDialog, useSystemInfo } from './InfoDialog'
-import { nav, visible } from './nav'
+import { SideNav } from './SideNav'
+import { CommandPalette, useSearchShortcut } from './CommandPalette'
 import { SoftphoneDock } from './SoftphoneDock'
 import { CrmPopup } from './CrmPopup'
 import { useApi } from './kit'
@@ -24,6 +25,8 @@ export function Layout() {
   const sub = admin ? t('app.admin') : t('app.portal')
   const [open, setOpen] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  useSearchShortcut(useCallback(() => setSearchOpen(true), []))
   const { info, reload } = useSystemInfo()
   const location = useLocation()
 
@@ -66,37 +69,7 @@ export function Layout() {
             <X className="size-5" aria-hidden />
           </button>
         </div>
-        <nav className="flex flex-col gap-0.5">
-          {nav.map((group, gi) => {
-            const items = group.items.filter((i) => visible(i, me?.user.role, hasExtension))
-            if (!items.length) return null
-            return (
-              <div key={gi} className="flex flex-col gap-0.5">
-                {group.key && <div className="px-3 pb-1.5 pt-4 text-[11px] uppercase tracking-[0.12em] text-subtle">{t(`nav.${group.key}`)}</div>}
-                {items.map((item) => (
-                  <NavLink
-                    key={item.key}
-                    to={item.path}
-                    end={item.path === '/' || item.path === '/me'}
-                    className={({ isActive }) =>
-                      `group flex min-h-9 items-center gap-3 rounded-[10px] px-3 text-sm transition ${
-                        isActive ? 'bg-accent/12 text-ink shadow-[inset_0_0_0_1px_rgb(34_211_238_/_0.35)]' : 'text-nav hover:bg-tint/5 hover:text-ink'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <item.icon className={`size-[18px] flex-none ${isActive ? 'text-accent' : ''}`} strokeWidth={1.8} aria-hidden />
-                        <span className="flex-1 truncate">{t(`nav.${item.key}`)}</span>
-                        {item.phase && <span className="font-mono text-[10px] text-subtle/80 opacity-0 transition group-hover:opacity-100">F{item.phase}</span>}
-                      </>
-                    )}
-                  </NavLink>
-                ))}
-              </div>
-            )
-          })}
-        </nav>
+        <SideNav role={me?.user.role} hasExtension={hasExtension} onSearch={() => setSearchOpen(true)} />
 
         <div className="mt-auto pt-5">
           {me?.adminUrl && (
@@ -161,6 +134,7 @@ export function Layout() {
 
       <PoweredBy className="fixed bottom-4 right-6 z-20 hidden sm:flex" />
       {infoOpen && <InfoDialog admin={admin} onClose={() => { setInfoOpen(false); reload() }} />}
+      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} role={me?.user.role} hasExtension={hasExtension} />
       <SoftphoneDock />
       {hasExtension && <CrmPopup />}
     </div>

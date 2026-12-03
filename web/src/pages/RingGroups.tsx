@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOpenParam } from '../lib/tab'
 import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, UsersRound, X } from 'lucide-react'
 import { Badge, Empty, Modal, Select, Table, Toggle, td, useApi } from '../components/kit'
@@ -16,6 +17,7 @@ export function RingGroups() {
   const { t } = useTranslation()
   const list = useApi<RingGroup[]>('/pbx/ringgroups')
   const [edit, setEdit] = useState<RingGroup | null>(null)
+  useOpenParam(list.data, setEdit)
   async function remove(g: RingGroup) {
     if (!window.confirm(t('common.confirmDelete', { name: g.name }))) return
     await api('DELETE', `/pbx/ringgroups/${g.id}`)

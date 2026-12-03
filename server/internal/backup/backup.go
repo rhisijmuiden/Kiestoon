@@ -56,6 +56,10 @@ type Extra struct {
 	Domain string `json:"domain,omitempty"`
 	// Plain uses http instead of https (S3 or WebDAV on the own network only).
 	Plain bool `json:"plain,omitempty"`
+	// HostKey is the pinned SSH host key of an SFTP or SCP server (authorized_keys format).
+	HostKey string `json:"hostKey,omitempty"`
+	// HostKeyFingerprint is shown in the portal; it is not stored.
+	HostKeyFingerprint string `json:"hostKeyFingerprint,omitempty"`
 }
 
 // S3Providers are the S3 providers rclone knows and the UI offers.
@@ -86,7 +90,14 @@ func (t *Target) Validate() error {
 	switch t.Kind {
 	case "ftp", "ftps", "sftp", "scp":
 		t.OneDrive = nil
+		hk := strings.TrimSpace(t.HostKey)
 		t.Extra = Extra{}
+		if t.usesSSH() && hk != "" {
+			if Fingerprint(hk) == "" {
+				return errors.New("hostKey")
+			}
+			t.HostKey = hk
+		}
 	case "s3", "webdav", "smb":
 		t.OneDrive = nil
 		return t.validateObject()
@@ -338,6 +349,11 @@ func (r *Runner) Env(ctx context.Context, t Target) ([]string, error) {
 	case "sftp", "scp":
 		// SCP targets are SSH servers too; rclone talks SFTP over the same SSH connection.
 		env = append(env, "RCLONE_CONFIG_KT_TYPE=sftp", "RCLONE_CONFIG_KT_SHELL_TYPE=none")
+		kh, err := r.knownHostsFile(t)
+		if err != nil {
+			return nil, err
+		}
+		env = append(env, "RCLONE_CONFIG_KT_KNOWN_HOSTS_FILE="+kh)
 		if t.PrivateKey != "" {
 			env = append(env, "RCLONE_CONFIG_KT_KEY_PEM="+strings.ReplaceAll(strings.TrimSpace(t.PrivateKey), "\n", `\n`))
 		}
@@ -418,6 +434,10 @@ func (r *Runner) run(ctx context.Context, env []string, args ...string) ([]byte,
 	out, err := cmd.Output()
 	if err != nil {
 		msg := strings.TrimSpace(stderr.String())
+		if strings.Contains(msg, "knownhosts: key mismatch") || strings.Contains(msg, "knownhosts: key is unknown") {
+			msg = "The SSH server shows another host key than the one Kiestoon trusts. If the server was " +
+				"really reinstalled, choose \"Forget host key\" at the backup location; otherwise someone may be in between."
+		}
 		if i := strings.LastIndex(msg, "\n"); i >= 0 && len(msg) > 400 {
 			msg = msg[i+1:]
 		}

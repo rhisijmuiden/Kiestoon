@@ -149,6 +149,8 @@ export type BackupTarget = {
   repoPassword?: string; enabled: boolean; onedrive?: OneDrive
   /** s3: provider and region; webdav: vendor; smb: Windows domain; plain: http instead of https. */
   provider?: string; region?: string; domain?: string; plain?: boolean
+  /** sftp/scp: SHA256 fingerprint of the trusted SSH host key (learned on first use). */
+  hostKeyFingerprint?: string
 }
 export type OneDrive = {
   tenant: string; clientId: string; clientSecret?: string; secretSet?: boolean; connected?: boolean; driveType?: string; account?: string

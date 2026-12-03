@@ -83,7 +83,6 @@ type device struct {
 // accounts reads the phones and trunks of pjsip.conf, pjsip_wizard.conf, sip.conf and users.conf.
 type accounts struct {
 	devices []*device
-	notes   []importer.Note
 }
 
 func (a *accounts) byName(n string) *device {
@@ -275,7 +274,7 @@ func readSIP(c *Config, a *accounts) {
 				if t.Password == "" {
 					t.Password = m[3]
 				}
-				if m[7] != "" && reDigits.MatchString(m[7]) == false && len(m[7]) > 6 {
+				if m[7] != "" && !reDigits.MatchString(m[7]) && len(m[7]) > 6 {
 					t.Numbers = append(t.Numbers, m[7])
 				}
 			}

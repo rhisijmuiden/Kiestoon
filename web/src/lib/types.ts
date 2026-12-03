@@ -149,6 +149,8 @@ export type BackupTarget = {
   repoPassword?: string; enabled: boolean; onedrive?: OneDrive
   /** s3: provider and region; webdav: vendor; smb: Windows domain; plain: http instead of https. */
   provider?: string; region?: string; domain?: string; plain?: boolean
+  /** sftp/scp: SHA256 fingerprint of the trusted SSH host key (learned on first use). */
+  hostKeyFingerprint?: string
 }
 export type OneDrive = {
   tenant: string; clientId: string; clientSecret?: string; secretSet?: boolean; connected?: boolean; driveType?: string; account?: string
@@ -319,7 +321,7 @@ export type FraudSettings = {
   premiumPrefixes: string[]; blockedCountries: string[]; maxOutbound: number; alertEmail: string; alertOutboundPerHour: number
   alertInternationalPerHour: number; blockOnAlert: boolean
 }
-export type FeatureSettings = { parkingSlots: number; parkingTimeout: number; recordingDays: number; recordingBeep: boolean; journeyDays: number; fraud: FraudSettings }
+export type FeatureSettings = { parkingSlots: number; parkingTimeout: number; recordingDays: number; recordingBeep: boolean; journeyDays: number; cdrDays: number; auditDays: number; fraud: FraudSettings }
 export type FeatureCode = { code: string; key: string }
 
 export type Recording = {
@@ -612,3 +614,27 @@ export type OnCallView = {
   team: OnCallTeam; segments: OnCallSegment[]; shifts: OnCallShift[]; primary: number; backup: number; until: string; warnings: OnCallWarning[]
 }
 export type OnCallUser = { id: number; name: string; mobile: string; extension: string; email: boolean }
+
+// ---- MCP server ---------------------------------------------------------------
+
+export type McpKind = 'read' | 'act' | 'write'
+export type McpScope = { key: string; kind: McpKind; tools: string[]; available: boolean }
+export type McpSettings = {
+  enabled: boolean; defaultReadOnly: boolean; confirmWrites: boolean; maskNumbers: boolean; shareMedia: boolean
+  anthropicOnly: boolean; allowUsers: boolean; disabledTools: string[]
+}
+export type McpOverview = {
+  enabled: boolean; allowUsers: boolean; endpoint: string; version: string; internet: boolean; scopes: McpScope[]
+  defaultRead: boolean; maxRole: 'admin' | 'reception' | 'user'; canConnect: boolean
+  settings?: McpSettings
+  stats?: { connections: number; oauth: number; tokens: number; calls: number; changes: number; denied: number }
+}
+export type McpConnection = {
+  id: number; name: string; kind: 'token' | 'oauth'; clientId: string; userId: number; username: string; role: string
+  scopes: string[]; allowedIps: string[]; prefix: string; expiresAt: string; lastUsedAt: string; lastIp: string; createdAt: string; callsToday: number
+}
+export type McpTool = { name: string; scope: string; kind: McpKind; minRole: string; disabled: boolean; description: string }
+export type McpCall = {
+  id: number; at: string; connId: number; connName: string; username: string; tool: string; kind: McpKind
+  input: string; result: string; status: 'ok' | 'proposal' | 'denied' | 'error'; ip: string
+}

@@ -585,7 +585,8 @@ func (s *Server) restore(a BackupArgs) {
 	}
 	_ = os.Rename(filepath.Join(s.DataDir, backup.StagingDir, "kiestoon.db"), filepath.Join(s.DataDir, "kiestoon.db"))
 	if env, err := os.ReadFile(filepath.Join(work, "etc/kiestoon/kiestoon.env")); err == nil {
-		_ = os.WriteFile("/etc/kiestoon/kiestoon.env", env, 0o640)
+		cur, _ := os.ReadFile("/etc/kiestoon/kiestoon.env")
+		_ = os.WriteFile("/etc/kiestoon/kiestoon.env", restoredEnv(cur, env), 0o640)
 	}
 	// User and group IDs can differ on a new machine: set the ownership again.
 	if _, err := runCmd(ctx, "/usr/lib/kiestoon/fix-permissions"); err != nil {
@@ -594,6 +595,45 @@ func (s *Server) restore(a BackupArgs) {
 	s.writeRestoreStatus(RestoreStatus{State: "success", Snapshot: snap, Message: "previous data kept in " + old})
 	_, _ = runCmd(ctx, "systemctl", "start", "asterisk.service", "kiestoon.service")
 	s.Log.Info("restore finished", "snapshot", snap)
+}
+
+// protectedEnv are settings a restore never takes from the backup: they decide where root gets
+// updates from and which directories root works in. A backup from elsewhere must not change them.
+var protectedEnv = map[string]bool{
+	"KIESTOON_REPO": true, "KIESTOON_DOWNLOAD_BASE": true, "KIESTOON_DATA_DIR": true, "KIESTOON_HELPER_SOCKET": true,
+}
+
+var reEnvLine = regexp.MustCompile(`^(KIESTOON_[A-Z0-9_]+)=`)
+
+// restoredEnv is the kiestoon.env to write after a restore: the KIESTOON_ settings of the backup,
+// with the protected ones kept as they are on this machine. Other variables (LD_PRELOAD, PATH, …)
+// would also apply to the root helper and the updater, so they are dropped.
+func restoredEnv(current, restored []byte) []byte {
+	keep := map[string]string{}
+	for _, l := range strings.Split(string(current), "\n") {
+		if m := reEnvLine.FindStringSubmatch(strings.TrimSpace(l)); m != nil && protectedEnv[m[1]] {
+			keep[m[1]] = strings.TrimSpace(l)
+		}
+	}
+	var b strings.Builder
+	for _, l := range strings.Split(string(restored), "\n") {
+		t := strings.TrimSpace(l)
+		if t == "" || strings.HasPrefix(t, "#") {
+			b.WriteString(t + "\n")
+			continue
+		}
+		m := reEnvLine.FindStringSubmatch(t)
+		if m == nil || protectedEnv[m[1]] {
+			continue
+		}
+		b.WriteString(t + "\n")
+	}
+	for _, k := range []string{"KIESTOON_REPO", "KIESTOON_DOWNLOAD_BASE", "KIESTOON_DATA_DIR", "KIESTOON_HELPER_SOCKET"} {
+		if v, ok := keep[k]; ok {
+			b.WriteString(v + "\n")
+		}
+	}
+	return []byte(b.String())
 }
 
 // consoleIssue writes the text that the console shows above the login prompt: the address of the

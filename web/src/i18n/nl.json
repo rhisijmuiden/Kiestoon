@@ -37,6 +37,7 @@
     "status": "Status"
   },
   "errors": {
+    "mcp_unverified_client": "Alleen een beheerder kan een app koppelen die geen bekende AI-assistent is.",
     "bad_request": "Er klopt iets niet in het formulier.",
     "invalid_username": "Gebruik 2 tot 64 tekens: letters, cijfers en . _ @ + - (geen spaties).",
     "too_long": "Dit is te lang.",
@@ -88,6 +89,7 @@
     "sso_disabled": "Deze aanmeldmethode staat uit.",
     "sso_failed": "Single sign-on is mislukt. Probeer het opnieuw of meld je aan met je wachtwoord.",
     "sso_no_account": "Er is nog geen Kiestoon-account voor je. Vraag je beheerder er een aan te maken.",
+    "sso_link_admin": "Je account is een beheerdersaccount. Dat wordt alleen aan single sign-on gekoppeld als de identity provider je ook beheerder maakt (via een groep in de roltoewijzing). Log in met je wachtwoord, of vraag een andere beheerder.",
     "sso_no_role": "Je account heeft geen rol in Kiestoon. Vraag je beheerder je aan de juiste groep toe te voegen.",
     "sso_state": "Het aanmelden duurde te lang of is in een ander tabblad geopend. Probeer het opnieuw.",
     "sso_unknown": "Deze aanmeldmethode bestaat niet.",
@@ -194,8 +196,18 @@
     "phoneweb_off": "Inloggen met één klik op telefoons staat uit op deze server (KIESTOON_PHONEWEB_LISTEN=off).",
     "phone_never_seen": "Kiestoon kent het adres van deze telefoon nog niet. Dat leert het zodra de telefoon zijn configuratie ophaalt.",
     "phone_unreachable": "De webinterface van de telefoon antwoordt niet. Controleer of de telefoon aan staat en verbonden is met het netwerk.",
+    "phone_not_registered": "Deze telefoon is nu niet aangemeld. Kiestoon opent alleen een telefoon die aangemeld is, zodat zeker is dat het adres echt bij de telefoon hoort.",
+    "phone_address_mismatch": "De telefoon haalde zijn configuratie op vanaf een ander adres dan waarvandaan hij aangemeld is. Kiestoon opent hem niet, omdat het adres mogelijk niet bij de telefoon hoort. Herstart de telefoon en probeer het opnieuw.",
     "too_many": "Te veel verschillende beltonen in gebruik (maximaal 10), of het maximum aantal eigen beltonen is bereikt.",
     "audio_too_long": "De beltoon is te lang (maximaal 30 seconden).",
+    "mcp_disabled": "De MCP-server staat uit.",
+    "mcp_users_not_allowed": "Gebruikers mogen op deze centrale geen AI-assistenten koppelen.",
+    "oauth_invalid_client": "Onbekende client: voeg de connector opnieuw toe.",
+    "oauth_invalid_redirect_uri": "Onbekend terugkeeradres: voeg de connector opnieuw toe.",
+    "oauth_invalid_request": "Ongeldig aanmeldverzoek.",
+    "oauth_unsupported_response_type": "Ongeldig aanmeldverzoek.",
+    "password_required": "Vul een wachtwoord in of gebruik Wachtwoord genereren.",
+    "email_needed": "Vul een e-mailadres in om de link naar te sturen.",
     "report_failed": "Het rapport kon niet gemaakt worden."
   },
   "setup": {
@@ -317,6 +329,8 @@
     "myOnCall": "Mijn storingsdiensten",
     "logs": "Logboeken",
     "import": "Importeren",
+    "mcp": "MCP-server",
+    "myAssistants": "AI-assistenten",
     "reports": "Rapportages"
   },
   "dashboard": {
@@ -618,6 +632,9 @@
     "stability": "stabiliteit",
     "speed": "snelheid",
     "numbers": "telefoonnummers",
+    "scopes": "rechten",
+    "allowedIps": "toegestane adressen",
+    "days": "geldigheid",
     "range": "Periode",
     "from": "Van",
     "extensions": "Medewerkers",
@@ -1287,6 +1304,10 @@
     "host": "Host",
     "port": "Poort",
     "ftpWarn": "Gewone FTP verstuurt het wachtwoord onversleuteld. De back-up zelf is altijd versleuteld.",
+    "hostKey": "Vertrouwde SSH-hostsleutel",
+    "hostKeyNone": "Nog niet bekend: hij wordt bij de volgende verbinding vastgelegd.",
+    "hostKeyHint": "Kiestoon maakt alleen verbinding als de server deze sleutel toont, zodat niemand ertussen het wachtwoord kan onderscheppen. Vergelijk hem met ssh-keygen -lf op de server.",
+    "hostKeyForget": "Hostsleutel vergeten",
     "scpHint": "SCP gebruikt dezelfde SSH-verbinding als SFTP.",
     "implicitTls": "Impliciete TLS",
     "implicitTlsHint": "Meestal poort 990. Uit: expliciete TLS (AUTH TLS) op poort 21.",
@@ -2213,10 +2234,27 @@
     "noExtension": "Geen toestel",
     "newPassword": "Nieuw wachtwoord",
     "newPasswordHint": "Laat leeg om het huidige wachtwoord te houden.",
-    "passwordHint": "Minstens 12 tekens. Laat leeg voor accounts die alleen single sign-on gebruiken.",
+    "passwordHint": "Minstens 12 tekens, of gebruik Wachtwoord genereren.",
     "enabledHint": "Een uitgeschakeld account kan niet inloggen.",
     "resetMfa": "MFA resetten",
-    "resetMfaConfirm": "Tweestapsverificatie van {{name}} resetten? Die stelt het bij de volgende aanmelding opnieuw in."
+    "resetMfaConfirm": "Tweestapsverificatie van {{name}} resetten? Die stelt het bij de volgende aanmelding opnieuw in.",
+    "addAdmin": "Nieuwe beheerder",
+    "create": "Account aanmaken",
+    "created": "Account {{username}} staat klaar. Geef deze inloggegevens aan de persoon; het wachtwoord is niet meer te zien nadat je dit sluit.",
+    "createdSso": "Account {{username}} staat klaar. Het meldt zich aan met single sign-on.",
+    "createdHint": "Tip: deel het wachtwoord via een ander kanaal dan de gebruikersnaam.",
+    "signInAt": "Inloggen op",
+    "usernameHint": "Letters, cijfers en . _ @ + - ; een e-mailadres kan ook.",
+    "passwordShort": "{{n}} van minstens {{min}} tekens.",
+    "passwordOk": "{{n}} tekens, lang genoeg.",
+    "generatePassword": "Wachtwoord genereren",
+    "signInTitle": "Aanmelden",
+    "signInPassword": "Wachtwoord instellen",
+    "signInInvite": "Link e-mailen",
+    "signInSso": "Alleen single sign-on",
+    "signInInviteText": "Na het aanmaken mailt Kiestoon een link (72 uur geldig) om zelf een wachtwoord in te stellen. Is er geen mailserver ingesteld, dan krijg je de link om zelf door te geven.",
+    "signInSsoText": "Het account heeft geen bruikbaar wachtwoord en meldt zich alleen aan via je identity provider. Het e-mailadres of de gebruikersnaam koppelt het bij de eerste aanmelding.",
+    "adminMfa": "Beheerders stellen bij hun eerste aanmelding tweestapsverificatie (MFA) in."
   },
   "sso": {
     "title": "Single sign-on",
@@ -2312,6 +2350,11 @@
     "action": "Wat het doet",
     "journey": "Gespreksverloop",
     "journeyDays": "Gespreksverloop bewaren (dagen)",
+    "retention": "Bewaartermijn",
+    "cdrDays": "Gespreksgeschiedenis bewaren (dagen)",
+    "cdrDaysHint": "0 bewaart alles; anders 30 tot 3650. Gespreksgegevens zijn persoonsgegevens: let op de AVG.",
+    "auditDays": "Auditlog bewaren (dagen)",
+    "auditDaysHint": "0 bewaart alles; anders minimaal 90.",
     "journeyDaysHint": "Hoe lang het stap-voor-stap verloop van elk gesprek (keuzes in het keuzemenu, wachttijd in de wachtrij, wie opnam) bewaard blijft voor het gesprekslog. 0 registreert geen verloop; let op de bewaarregels van de AVG."
   },
   "codes": {
@@ -4034,7 +4077,8 @@
     "sharedNote": "Wijzigen kan bij Provisioning-instellingen.",
     "uniqueNote": "Nieuw wachtwoord: het toestel krijgt het bij zijn volgende controle.",
     "audit": "Het bekijken van een wachtwoord komt in het auditlog.",
-    "confirmNew": "Een nieuw wachtwoord maken voor dit toestel? Het krijgt het nieuwe bij zijn volgende controle."
+    "confirmNew": "Een nieuw wachtwoord maken voor dit toestel? Het krijgt het nieuwe bij zijn volgende controle.",
+    "openWeb": "Webinterface openen ({{ip}})"
   },
   "crm": {
     "general": "Voor alle CRM’s",
@@ -4868,7 +4912,7 @@
       "link": "Het adres staat uit; alleen de lange geheime link werkt."
     },
     "pin": "Pincode",
-    "pinHint": "4 tot 10 cijfers.",
+    "pinHint": "6 tot 10 cijfers.",
     "pinKept": "Er is een pincode ingesteld. Typ een nieuwe om hem te wijzigen.",
     "yourAddress": "Adres voor de tv",
     "networks": "Alleen vanaf deze netwerken",
@@ -5213,5 +5257,344 @@
     "resyncRounds_other": "{{count}} toestellen halen hun configuratie {{rounds}} keer op (één keer per eigen beltoon, 45 seconden na elkaar).",
     "resyncOffline_one": "{{count}} toestel is offline en krijgt het als het weer online komt.",
     "resyncOffline_other": "{{count}} toestellen zijn offline en krijgen het als ze weer online komen."
+  },
+  "mcp": {
+    "title": "MCP-server",
+    "subtitle": "Laat AI-assistenten zoals Claude veilig met je telefooncentrale werken: opzoeken, rapporteren en, als je dat toestaat, dingen aanpassen.",
+    "mineTitle": "AI-assistenten",
+    "mineSubtitle": "Koppel een AI-assistent zoals Claude aan je eigen toestel: je gesprekken, voicemail, doorschakelen en bellen.",
+    "active": "Actief",
+    "off": "Uit",
+    "switchOn": "Aanzetten",
+    "switchOff": "Uitzetten",
+    "offText": "De MCP-server staat uit. Zet hem aan om AI-assistenten te koppelen.",
+    "offUser": "Je beheerder heeft AI-assistenten (nog) niet aangezet.",
+    "usersOff": "Je beheerder staat niet toe dat gebruikers zelf AI-assistenten koppelen.",
+    "tabs": {
+      "overview": "Overzicht",
+      "connections": "Verbindingen",
+      "tools": "Tools & rechten",
+      "activity": "Activiteit",
+      "connect": "Koppelen"
+    },
+    "newConnection": "Nieuwe verbinding",
+    "stats": {
+      "connections": "Verbindingen",
+      "connectionsSub": "{{oauth}} OAuth · {{tokens}} tokens",
+      "calls": "Tool-aanroepen (24 u)",
+      "changes": "Wijzigingen en acties (24 u)",
+      "denied": "Geweigerd (24 u)",
+      "deniedSub": "buiten scope, fout token of adres"
+    },
+    "activeConnections": "Actieve verbindingen",
+    "viewAll": "Alles bekijken",
+    "client": "Client",
+    "userRole": "Gebruiker / rol",
+    "scopes": "Rechten",
+    "lastUsed": "Laatst gebruikt",
+    "never": "nooit",
+    "callsToday": "{{count}} aanroepen in 24 u",
+    "revoke": "Intrekken",
+    "confirmRevoke": "{{name}} intrekken? De assistent verliest direct de toegang.",
+    "noConnections": "Nog geen verbindingen",
+    "noConnectionsText": "Voeg een verbinding toe vanuit Claude (claude.ai of Claude Desktop) of maak een token voor Claude Code.",
+    "serverAddress": "Adres van de server",
+    "transport": "Transport",
+    "protocol": "Protocol",
+    "signIn": "Aanmelden",
+    "signInValue": "OAuth 2.1 + tokens",
+    "reachable": "Bereikbaar vanaf internet",
+    "reachableYes": "Ja, via HTTPS",
+    "reachableNo": "Nog niet: alleen op je eigen netwerk",
+    "policy": "Beleid",
+    "policyItems": {
+      "defaultReadOnly": [
+        "Nieuwe verbindingen standaard alleen lezen",
+        "Wijzigen en acties moeten per verbinding aan."
+      ],
+      "confirmWrites": [
+        "Wijzigingen eerst als voorstel",
+        "De assistent toont wat er verandert; pas na jouw ja wordt het opgeslagen."
+      ],
+      "maskNumbers": [
+        "Telefoonnummers maskeren",
+        "Verbergt de middelste cijfers van nummers in gespreksgeschiedenis en voicemail voor de AI."
+      ],
+      "shareMedia": [
+        "Voicemail en opnames delen",
+        "Uit: de assistent kan geen voicemail, opnames of transcripties lezen."
+      ],
+      "anthropicOnly": [
+        "OAuth alleen vanaf Anthropic-adressen",
+        "Voor claude.ai- en Claude Desktop-connectors: andere adressen worden geweigerd (je eigen netwerk blijft werken)."
+      ],
+      "allowUsers": [
+        "Gebruikers mogen hun eigen toestel koppelen",
+        "Medewerkers zonder beheerrechten kunnen een assistent aan hun eigen toestel koppelen."
+      ]
+    },
+    "kind": {
+      "read": "Lezen",
+      "act": "Acties",
+      "write": "Wijzigen"
+    },
+    "scope": {
+      "pbx_read": [
+        "Centrale bekijken",
+        "Toestellen, belgroepen, wachtrijen, IVR, tijdschema's, trunks en hun status."
+      ],
+      "calls_read": [
+        "Gesprekken en statistieken",
+        "Gespreksgeschiedenis, gespreksverloop, live wachtrijen, wallboardcijfers, gesprekskwaliteit."
+      ],
+      "phones_read": [
+        "Telefoons en provisioning",
+        "Bureautelefoons, firmware, registratie, laatst gezien."
+      ],
+      "media_read": [
+        "Voicemail en opnames",
+        "Berichten en opnames met transcriptie en AI-samenvatting. Gevoelig."
+      ],
+      "calls_act": [
+        "Gesprekken starten en sturen",
+        "Bellen, niet storen, doorschakelen, aanmelden en pauze in wachtrijen, nachtstand."
+      ],
+      "pbx_write": [
+        "Configuratie wijzigen",
+        "Toestellen, groepen, wachtrijen, IVR en routes aanmaken, aanpassen of verwijderen; telefoons koppelen."
+      ],
+      "system_write": [
+        "Systeem en onderhoud",
+        "Backups (geen terugzetten), op updates controleren, configuratie naar telefoons sturen, auditlog."
+      ]
+    },
+    "mediaOff": "Uitgezet in het beleid",
+    "form": {
+      "name": "Naam",
+      "namePlaceholder": "Claude Code – mijn laptop",
+      "role": "Rechten",
+      "roleHint": "De verbinding krijgt nooit meer rechten dan jij hebt.",
+      "expires": "Geldig",
+      "days": "{{count}} dagen",
+      "allowedIps": "Toegestaan vanaf (optioneel)",
+      "allowedIpsHint": "Adressen of netwerken, één per regel, bijvoorbeeld 192.168.10.0/24. Leeg: overal.",
+      "scopes": "Rechten",
+      "never": "Nooit via MCP: gebruikers en tokens beheren, een backup terugzetten, updates installeren, wachtwoorden of API-sleutels uitlezen.",
+      "create": "Token aanmaken",
+      "oauthNote": "Claude op claude.ai en Claude Desktop koppelen zelf via OAuth: zie Koppelen. Een token hier is voor Claude Code en andere clients."
+    },
+    "tokenOnce": "Kopieer het token nu: het wordt maar één keer getoond.",
+    "token": "Token",
+    "command": "Commando voor Claude Code",
+    "tools": {
+      "intro": "Elke tool hoort bij een scope. Zet tools uit die een assistent nooit mag gebruiken, welke rechten hij ook heeft.",
+      "minRole": "Vanaf rol",
+      "enabled": "Aan"
+    },
+    "activity": {
+      "search": "Zoek op tool, gebruiker of client…",
+      "all": "Alles",
+      "read": "Lezen",
+      "change": "Wijzigingen & acties",
+      "denied": "Geweigerd",
+      "export": "Exporteren (CSV)",
+      "time": "Tijd",
+      "user": "Gebruiker",
+      "tool": "Tool",
+      "input": "Invoer (geschoond)",
+      "result": "Resultaat",
+      "status": "Status",
+      "empty": "Nog geen tool-aanroepen",
+      "note": "Elke aanroep wordt 90 dagen bewaard. Wachtwoorden en tokens worden nooit gelogd; wijzigingen staan ook in het auditlog onder de naam van de gebruiker.",
+      "st": {
+        "ok": "Gelukt",
+        "proposal": "Voorstel",
+        "denied": "Geweigerd",
+        "error": "Fout"
+      }
+    },
+    "connect": {
+      "claudeAi": "claude.ai & Claude Desktop",
+      "claudeAiSub": "Aangepaste connector, inloggen met je Kiestoon-account",
+      "step1": "Open Instellingen → Connectors → Aangepaste connector toevoegen.",
+      "step2": "Plak dit adres:",
+      "step3": "Log in bij Kiestoon (met MFA of passkey) en kies wat Claude mag.",
+      "step4": "Klaar. De verbinding verschijnt onder Verbindingen.",
+      "internetWarn": "claude.ai maakt verbinding vanuit de cloud: Kiestoon moet via HTTPS met een eigen domein bereikbaar zijn (internetmodus).",
+      "code": "Claude Code",
+      "codeSub": "Eén commando, met een token",
+      "codeText": "Maak eerst een token aan onder Verbindingen. Dan in je terminal:",
+      "codeLan": "Werkt ook op je lokale netwerk, zonder internetmodus.",
+      "other": "Andere MCP-clients",
+      "otherSub": "JSON-configuratie, bijvoorbeeld n8n, Cursor of je eigen agent",
+      "copyCommand": "Commando kopiëren",
+      "copyJson": "JSON kopiëren",
+      "copied": "Gekopieerd",
+      "try": "Probeer bijvoorbeeld",
+      "examples": [
+        "Hoeveel gesprekken hebben we gisteren gemist en waarom?",
+        "Maak een toestel aan voor Lisa, nummer 214, en koppel de Yealink T54W",
+        "Welke trunk had deze week de slechtste gesprekskwaliteit?",
+        "Zet de nachtstand aan tot morgen 8:00",
+        "Bel 020 123 4567 vanaf mijn toestel",
+        "Maak een weekrapport van de klantenservice-wachtrij"
+      ]
+    },
+    "consent": {
+      "title": "{{client}} wil verbinden met Kiestoon",
+      "signedInAs": "Ingelogd als",
+      "via": "Gaat terug naar",
+      "may": "{{client}} mag",
+      "valid": "Geldig",
+      "note": "Je kunt dit altijd intrekken in Kiestoon. De assistent ziet nooit wachtwoorden of API-sleutels, en wijzigingen krijg je eerst als voorstel te zien.",
+      "deny": "Weigeren",
+      "allow": "Toestaan",
+      "invalid": "Dit aanmeldverzoek is ongeldig of verlopen. Verwijder de connector in je AI-assistent en voeg hem opnieuw toe.",
+      "redirecting": "Terug naar {{client}}…",
+      "unverifiedTitle": "Niet-geverifieerde app.",
+      "unverified": "\"{{client}}\" is de naam die de app zichzelf gaf; het is geen bekende AI-assistent en stuurt je terug naar {{host}}. Sta hem alleen toe als je hem zelf hebt ingesteld.",
+      "unverifiedConfirm": "Ik heb deze app zelf ingesteld en vertrouw {{host}}.",
+      "unverifiedAdminOnly": "Alleen een beheerder kan een niet-geverifieerde app koppelen.",
+      "pick": "Kies minstens één recht."
+    }
+  },
+  "dhcp": {
+    "tab": "DHCP-instellingen",
+    "cardLink": "Zo stel je DHCP-optie 66 in op je router",
+    "title": "Het provisioning-adres uitdelen met DHCP",
+    "intro": "Met een DHCP-optie vindt een nieuw of gereset toestel Kiestoon vanzelf zodra het wordt aangesloten. Vink aan welke toestellen in je netwerk zitten en volg de stappen voor je router of DHCP-server. Het adres en wachtwoord van deze server staan al in de waarden.",
+    "provOff": "Provisioning staat uit. Zet het aan onder Provisioning-instellingen op het tabblad Toestellen, anders krijgen toestellen geen configuratie.",
+    "hasPoly": "Poly-toestellen in dit netwerk",
+    "hasPolyHint": "Voegt optie 160 toe, die Poly VVX en Edge E vóór optie 66 bekijken.",
+    "hasGigaset": "Gigaset DECT-basis in dit netwerk",
+    "hasGigasetHint": "Voegt optie 114 toe, die de Gigaset N670 en N870 boven optie 66 verkiezen.",
+    "onlySnom": "Alleen Snom-toestellen in dit netwerk",
+    "onlySnomHint": "Snom heeft een eigen adres in optie 66 nodig. Met Snom en andere merken door elkaar: geef de Snom-toestellen een eigen netwerk of stel het adres op het toestel in.",
+    "option": "Optie",
+    "optionFor": "Gebruikt door",
+    "value": "Waarde",
+    "typeText": "Type: tekst (string)",
+    "valueFor": "Waarde voor optie {{code}}",
+    "why66": "Yealink, Grandstream, Fanvil, Htek, Akuvox, Cisco 8800 (3PCC) en Poly. De standaardoptie voor provisioning.",
+    "why66Snom": "Snom D7xx en D8xx. Het toestel vult {model} zelf in.",
+    "why160": "Poly VVX en Edge E (bekeken vóór optie 66).",
+    "why114": "Gigaset N670 / N870 IP PRO basisstation.",
+    "pickTitle": "Je router of DHCP-server",
+    "subnet": "Je telefoonnetwerk",
+    "subnetHint": "Het netwerk (subnet) waarin de toestellen zitten, bijvoorbeeld 192.168.10.0/24. De commando's gebruiken het.",
+    "checkTitle": "Controleer of het werkt",
+    "check": [
+      "Start een toestel opnieuw dat nog nooit is ingesteld, of zet het terug naar fabrieksinstellingen. Een toestel dat al eerder is ingesteld, houdt zijn oude provisioning-adres.",
+      "Binnen een minuut staat het toestel op het tabblad **Toestellen** onder **Wachten op een extensie**, met merk en model. Kies een extensie en klik op **Koppelen**.",
+      "Verschijnt er niets? Kijk op het toestel (status- of netwerkmenu) of het optie 66 heeft gekregen, en kijk in **Logboeken** of het Kiestoon om een bestand heeft gevraagd. Een toestel in een ander netwerk heeft een route naar deze server op poort 8080 nodig.",
+      "DHCP-opties komen pas mee met een nieuwe lease: start het toestel opnieuw of haal de netwerkkabel even los nadat je de router hebt aangepast."
+    ],
+    "security": "Het adres bevat het provisioning-wachtwoord, en DHCP geeft het aan elk apparaat in het netwerk. Het beste: zet de toestellen in een eigen netwerk (spraak-VLAN) en stel de optie alleen daar in.",
+    "docs": "Open deze uitleg in de handleiding",
+    "gw": {
+      "mikrotik": {
+        "intro": "Voor MikroTik-routers met RouterOS 7 (hEX, RB5009, CCR, CHR). De enkele aanhalingstekens in de waarde zijn belangrijk: `'...'` laat RouterOS de waarde als tekst versturen.",
+        "steps": [
+          "Open **WinBox** of de webinterface (WebFig) en klik op **New Terminal**. Via SSH kan ook.",
+          "Vul rechts je telefoonnetwerk in ({subnet}). De netwerken zie je met `/ip dhcp-server network print`.",
+          "Kopieer de commando's en plak ze in de terminal. Ze maken optie {codes} aan, zetten die in de option set **kiestoon** en geven die set aan je telefoonnetwerk.",
+          "Controleer onder **IP › DHCP Server › Options** dat de opties er staan, en onder **Networks** dat bij je netwerk **DHCP Option Set** op **kiestoon** staat."
+        ],
+        "notes": [
+          "Met de hand in WinBox: **IP › DHCP Server › Options › +**, naam `kiestoon-66`, code `66`, waarde het adres tussen enkele aanhalingstekens, bijvoorbeeld `'http://…/prov/'`. Daarna **Option Sets › +** en kies de set bij het netwerk.",
+          "Meerdere DHCP-netwerken? Herhaal het laatste commando voor elk netwerk met toestellen."
+        ]
+      },
+      "windows": {
+        "intro": "Voor de DHCP-rol op Windows Server 2016, 2019, 2022 en 2025. Optie 66 is ingebouwd; opties 160 en 114 moet je één keer aanmaken.",
+        "steps": [
+          "Open **DHCP** (Serverbeheer › Hulpprogramma's › DHCP) en klap je server › **IPv4** uit.",
+          "Alleen voor optie 160 of 114: klik met rechts op **IPv4 › Vooraf gedefinieerde opties instellen… › Toevoegen…** (*Set Predefined Options… › Add…*). Naam `Provisioning URL`, gegevenstype **Tekenreeks** (*String*), code `160` (of `114`). Klik op **OK**.",
+          "Open het bereik (*scope*) van je telefoonnetwerk › **Bereikopties** (*Scope Options*), klik met rechts › **Opties configureren…**.",
+          "Vink **066 Boot Server Host Name** aan en plak de waarde van optie 66 onder **Tekenreekswaarde** (*String value*). Doe hetzelfde voor de andere opties en klik op **OK**.",
+          "Of alles in één keer: vul rechts je telefoonnetwerk in en voer de commando's uit in PowerShell als administrator. `-ScopeId` is het netwerkadres van het bereik ({net})."
+        ],
+        "notes": [
+          "**Serveropties** in plaats van **Bereikopties** geeft de optie aan elk bereik op deze server.",
+          "DHCP-failover tussen twee servers? Maak opties 160 en 114 op beide servers aan."
+        ]
+      },
+      "unifi": {
+        "intro": "Voor UniFi-gateways (Cloud Gateway, Dream Machine, UXG, USG) in de UniFi Network-applicatie.",
+        "steps": [
+          "Open **UniFi Network › Settings › Networks** en klik op het netwerk van je toestellen (bijvoorbeeld **Default**, of je spraak-VLAN).",
+          "Ga naar het deel **DHCP**. Open **DHCP Service Management** of **Show options**; in oudere versies zet je eerst **Advanced** op **Manual**.",
+          "Vul **TFTP Server** (dat is optie 66) in met de waarde van optie 66.",
+          "Voor optie 160 of 114: voeg een eigen DHCP-optie (*custom DHCP option*) toe met code `160` (of `114`), type **Text**, en de waarde.",
+          "Klik op **Apply Changes**. Toestellen krijgen de optie bij hun volgende lease."
+        ],
+        "notes": [
+          "Weigert het veld TFTP Server het volledige adres? Voeg optie 66 dan toe als eigen DHCP-optie met type **Text**."
+        ]
+      },
+      "pfsense": {
+        "intro": "Voor pfSense CE en pfSense Plus.",
+        "steps": [
+          "Ga naar **Services › DHCP Server** en kies de interface van je toestellen (bijvoorbeeld **LAN**).",
+          "Klik onder **Other DHCP Options** op **Display Advanced** naast **TFTP Server** en vul de waarde van optie 66 in.",
+          "Voor optie 160 of 114: klik onder **Additional BOOTP/DHCP Options** op **Display Advanced** en **Add Option**: nummer `160` (of `114`), type **Text**, waarde zoals getoond.",
+          "Klik op **Save**. pfSense start de DHCP-dienst opnieuw."
+        ],
+        "notes": [
+          "Kies type **Text**, niet **String**: bij String moet je de aanhalingstekens zelf toevoegen.",
+          "Met de Kea-DHCP-backend (System › Advanced › Networking) bieden sommige versies geen extra opties. Het veld TFTP Server werkt dan wel, en Poly-toestellen lezen ook optie 66."
+        ]
+      },
+      "opnsense": {
+        "intro": "OPNsense heeft drie DHCP-diensten. Recente installaties gebruiken Dnsmasq, oudere ISC DHCP of Kea. Gebruik de dienst die in jouw netwerk adressen uitdeelt.",
+        "steps": [
+          "**Dnsmasq** (Services › Dnsmasq DNS & DHCP › **DHCP options**): klik op **+**, type **Set**, optie **tftp-server-name [66]**, de interface van je toestellen en de waarde van optie 66. Voor 160 of 114 kies je dat nummer in de lijst **Option**.",
+          "**ISC DHCPv4** (Services › ISC DHCPv4 › je interface): vul **TFTP server** in met de waarde van optie 66. Voeg onder **Additional Options** nummer `160` (of `114`) toe, type **Text**, met de waarde.",
+          "**Kea DHCPv4** (Services › Kea DHCP › Kea DHCPv4 › **Subnets**): bewerk je subnet en vul **TFTP server** in met de waarde van optie 66.",
+          "Klik op **Save** en daarna op **Apply**."
+        ]
+      },
+      "fortigate": {
+        "intro": "Voor FortiGate-firewalls met FortiOS 7.",
+        "steps": [
+          "In de GUI: **Network › Interfaces**, bewerk de interface (of VLAN) van je toestellen.",
+          "Open onder **DHCP Server** het deel **Advanced** en klik onder **Additional DHCP Options** op **Create New**.",
+          "Optiecode `66`, type **String**, waarde zoals getoond. Herhaal voor {codes} en klik op **OK**.",
+          "Of in de CLI: voer de commando's rechts uit. Vervang `<id>` door het nummer van de DHCP-server van je telefoonnetwerk (`show system dhcp server`)."
+        ],
+        "notes": [
+          "Het veld **TFTP server** van de DHCP-server neemt alleen een hostnaam, geen volledig adres. Gebruik de extra optie."
+        ]
+      },
+      "draytek": {
+        "intro": "Voor DrayTek Vigor-routers (2865, 2927, 3910 en andere).",
+        "steps": [
+          "Ga naar **LAN › General Setup** en klik op **Details Page** van het LAN (of VLAN) van je toestellen.",
+          "Vink onder **DHCP Server Option** het vakje **Enable** aan, kies optienummer `66`, datatype **ASCII Character** en plak de waarde.",
+          "Klik op **Add**, herhaal voor {codes} en klik op **OK**."
+        ]
+      },
+      "fritzbox": {
+        "intro": "Een FRITZ!Box kan geen eigen DHCP-opties versturen, dus optie 66 kun je er niet instellen. Kies een van deze manieren:",
+        "steps": [
+          "**Een andere DHCP-server**: zet de DHCP-server van de FRITZ!Box uit (**Thuisnetwerk › Netwerk › Netwerkinstellingen › IPv4-instellingen**, vink **DHCP-server inschakelen** uit) en laat een ander apparaat adressen uitdelen, zoals een Pi-hole, een Windows-server of een managed switch. Volg dan de uitleg voor dat apparaat.",
+          "**Toestellen in een eigen netwerk**: zet de toestellen achter een kleine router die wel opties kan versturen (bijvoorbeeld een MikroTik hEX) en volg de uitleg daarvan.",
+          "**Zonder DHCP**: vul het provisioning-adres in op de webinterface van het toestel (*Auto provisioning* of *Setting server*), of gebruik **Zero-touch** zodat nieuwe toestellen Kiestoon via de dienst van de fabrikant vinden."
+        ]
+      },
+      "linux": {
+        "intro": "Voor een DHCP-server op Linux: dnsmasq (ook in Pi-hole en OpenWrt), ISC dhcpd of Kea.",
+        "steps": [
+          "Vul rechts je telefoonnetwerk in; het dhcpd-voorbeeld gebruikt het.",
+          "**dnsmasq / Pi-hole**: zet de regels in `/etc/dnsmasq.d/kiestoon.conf` en herstart (`systemctl restart dnsmasq`, of `pihole reloaddns`).",
+          "**OpenWrt**: voer de uci-commando's uit via SSH, of voeg de opties in LuCI toe onder **Network › Interfaces › LAN › DHCP Server › Advanced Settings › DHCP-Options** als `66,<adres>`.",
+          "**ISC dhcpd**: zet de regels `option … code` bovenaan `dhcpd.conf` en de rest in je subnet, en daarna `systemctl restart isc-dhcp-server`.",
+          "**Kea**: voeg `option-def` en `option-data` samen met het deel `Dhcp4` (of je subnet) in `kea-dhcp4.conf` en herstart Kea."
+        ],
+        "notes": [
+          "Pi-hole v6 leest `/etc/dnsmasq.d` alleen met **misc.etc_dnsmasq_d** aan. Of zet de regels onder **Settings › All settings › misc.dnsmasq_lines**."
+        ]
+      }
+    }
   }
 }

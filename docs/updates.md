@@ -2,7 +2,7 @@
 
 Kiestoon updates itself from the portal. Every release is published on
 [GitHub](https://github.com/rhisijmuiden/Kiestoon/releases) with its `.deb` packages, LXC templates, the Windows
-softphone and a `SHA256SUMS` file.
+softphone, a `SHA256SUMS` file and its signature `SHA256SUMS.sig`.
 
 ## Info & updates
 
@@ -34,7 +34,8 @@ The menu always shows the channel with a coloured dot: green for production, ora
 
 The update runs as a separate system service (`kiestoon-updater`), so it survives the restart of the portal:
 
-1. It downloads the packages and `SHA256SUMS` from the GitHub release and checks the checksums.
+1. It downloads the packages, `SHA256SUMS` and `SHA256SUMS.sig` from the GitHub release. It checks the signature
+   with the release key built into Kiestoon, then the checksums. A release without a valid signature is not installed.
 2. It stops the portal and backs up the data directory to `/var/lib/kiestoon-backups` (the newest 5 are kept).
 3. It installs the packages, which restarts the portal and applies the new configuration.
 

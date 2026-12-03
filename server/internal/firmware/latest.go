@@ -14,6 +14,12 @@ import (
 	"time"
 )
 
+// Patterns compiled once instead of at every call.
+var (
+	reTokenSep  = regexp.MustCompile(`[_-]`)
+	reNonDigits = regexp.MustCompile(`[^0-9]+`)
+)
+
 // Release is the newest firmware a source knows for a group of models.
 type Release struct {
 	Vendor string `json:"vendor"`
@@ -130,7 +136,7 @@ func ParseGrandstream(page string) []Release {
 	var order []string
 	for _, m := range reGrandstream.FindAllStringSubmatch(page, -1) {
 		var models []string
-		for _, tok := range regexp.MustCompile(`[_-]`).Split(m[1], -1) {
+		for _, tok := range reTokenSep.Split(m[1], -1) {
 			if len(tok) >= 3 && tok[0] >= 'A' && tok[0] <= 'Z' {
 				models = append(models, tok)
 			}
@@ -218,7 +224,7 @@ func VersionFromUserAgent(ua string) string {
 func CompareVersions(a, b string) int {
 	split := func(s string) []int {
 		var out []int
-		for _, p := range regexp.MustCompile(`[^0-9]+`).Split(s, -1) {
+		for _, p := range reNonDigits.Split(s, -1) {
 			if p == "" {
 				continue
 			}

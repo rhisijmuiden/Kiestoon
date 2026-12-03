@@ -309,6 +309,13 @@ func (s *Service) RequireMFA(ctx context.Context, sess *Session) error {
 	return err
 }
 
+// EndOtherSessions signs the user out everywhere except in this session (after a password change,
+// so a session somebody else may have keeps no access).
+func (s *Service) EndOtherSessions(ctx context.Context, sess *Session) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, sess.User.ID, sess.tokenHash)
+	return err
+}
+
 // DeleteSession signs the browser out.
 func (s *Service) DeleteSession(ctx context.Context, sess *Session) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE token_hash = ?`, sess.tokenHash)

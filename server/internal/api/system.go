@@ -1058,9 +1058,17 @@ func (s *Server) ProvisioningHandler() http.Handler {
 			}
 			return
 		}
+		if s.provUnknown != nil && s.provUnknown.Blocked(ip) {
+			s.Log.Warn("provisioning: too many requests for unknown phones", "ip", ip)
+			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
 		phone, err := s.PBX.PhoneByMAC(r.Context(), req.MAC)
 		if errors.Is(err, pbx.ErrNotFound) || (err == nil && !req.Matches(phone.Vendor)) {
 			s.Log.Info("provisioning request for unknown phone", "mac", req.MAC, "ip", ip)
+			if s.provUnknown != nil {
+				s.provUnknown.Fail(ip)
+			}
 			if errors.Is(err, pbx.ErrNotFound) {
 				s.recordDiscovery(r.Context(), req, name, ip, r.UserAgent())
 			}

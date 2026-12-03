@@ -292,7 +292,7 @@ func matcher(p *ber.Packet) (func(map[string][]string) bool, error) {
 		}
 		return func(a map[string][]string) bool { return !m(a) }, nil
 	case ldap.FilterPresent:
-		name := string(p.Data.Bytes())
+		name := p.Data.String()
 		return func(a map[string][]string) bool {
 			return strings.EqualFold(name, "objectClass") || len(get(a, name)) > 0
 		}, nil
@@ -337,7 +337,7 @@ func matcher(p *ber.Packet) (func(map[string][]string) bool, error) {
 		for _, c := range p.Children[1].Children {
 			s, _ := c.Value.(string)
 			if s == "" {
-				s = string(c.Data.Bytes())
+				s = c.Data.String()
 			}
 			parts = append(parts, part{c.Tag, norm(name, s)})
 		}

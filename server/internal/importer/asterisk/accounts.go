@@ -275,7 +275,7 @@ func readSIP(c *Config, a *accounts) {
 				if t.Password == "" {
 					t.Password = m[3]
 				}
-				if m[7] != "" && reDigits.MatchString(m[7]) == false && len(m[7]) > 6 {
+				if m[7] != "" && !reDigits.MatchString(m[7]) && len(m[7]) > 6 {
 					t.Numbers = append(t.Numbers, m[7])
 				}
 			}

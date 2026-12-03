@@ -64,15 +64,19 @@ type Server struct {
 	loginLimit *auth.Limiter
 	// provLimit counts failed provisioning requests per IP.
 	provLimit *auth.Limiter
-	started   time.Time
-	backupMu  sync.Mutex
-	odMu      sync.Mutex
-	odLogins  map[int64]oneDriveLogin
-	ldapMu    sync.Mutex
-	ldap      *phonebook.Directory
-	ldapOn    bool
-	hooks     *webhookQueue
-	passkeys  passkeyStore
+	// provUnknown counts requests for phones that are not configured, per IP. With the shared
+	// provisioning password anyone could otherwise try MAC addresses until one answers with a
+	// configuration (and its SIP password). New phones ask only now and then, so the limit is wide.
+	provUnknown *auth.Limiter
+	started     time.Time
+	backupMu    sync.Mutex
+	odMu        sync.Mutex
+	odLogins    map[int64]oneDriveLogin
+	ldapMu      sync.Mutex
+	ldap        *phonebook.Directory
+	ldapOn      bool
+	hooks       *webhookQueue
+	passkeys    passkeyStore
 	// xfers are the attended transfers started from the portal, by transferer channel.
 	xfers    transfers
 	Firmware *firmware.Store
@@ -108,25 +112,26 @@ type Server struct {
 // New wires up a server.
 func New(cfg config.Config, db *sql.DB, log *slog.Logger) *Server {
 	s := &Server{
-		Cfg:        cfg,
-		DB:         db,
-		Auth:       auth.New(db),
-		Updates:    updates.NewChecker(cfg.Repo, cfg.DataDir),
-		Log:        log,
-		PBX:        &pbx.Repo{DB: db},
-		CDR:        &cdr.Store{DB: db},
-		Mail:       &mail.Service{DB: db, QueueDir: mail.QueueDir(cfg.DataDir)},
-		Helper:     &helper.Client{Socket: cfg.HelperSocket},
-		Spool:      &media.Spool{Dir: cfg.SpoolDir()},
-		SSO:        &sso.Store{DB: db},
-		SSOFlow:    sso.NewFlow(),
-		SAMLFlow:   sso.NewSAMLFlow(),
-		loginLimit: auth.NewLimiter(5, 10*time.Minute),
-		provLimit:  auth.NewLimiter(20, 10*time.Minute),
-		started:    time.Now(),
-		hooks:      &webhookQueue{},
-		Firmware:   &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
-		LangPacks:  &langpack.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "langpacks")},
+		Cfg:         cfg,
+		DB:          db,
+		Auth:        auth.New(db),
+		Updates:     updates.NewChecker(cfg.Repo, cfg.DataDir),
+		Log:         log,
+		PBX:         &pbx.Repo{DB: db},
+		CDR:         &cdr.Store{DB: db},
+		Mail:        &mail.Service{DB: db, QueueDir: mail.QueueDir(cfg.DataDir)},
+		Helper:      &helper.Client{Socket: cfg.HelperSocket},
+		Spool:       &media.Spool{Dir: cfg.SpoolDir()},
+		SSO:         &sso.Store{DB: db},
+		SSOFlow:     sso.NewFlow(),
+		SAMLFlow:    sso.NewSAMLFlow(),
+		loginLimit:  auth.NewLimiter(5, 10*time.Minute),
+		provLimit:   auth.NewLimiter(20, 10*time.Minute),
+		provUnknown: auth.NewLimiter(100, 10*time.Minute),
+		started:     time.Now(),
+		hooks:       &webhookQueue{},
+		Firmware:    &firmware.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "firmware")},
+		LangPacks:   &langpack.Store{DB: db, Dir: filepath.Join(cfg.DataDir, "langpacks")},
 	}
 	if cfg.PhoneWebListen != "" && cfg.PhoneWebListen != "off" {
 		s.PhoneWeb = phoneweb.New(log)
@@ -749,7 +754,8 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		writeBadBody(w, err)
 		return
 	}
-	u := sessionFrom(r).User
+	sess := sessionFrom(r)
+	u := sess.User
 	switch err := s.Auth.ChangePassword(r.Context(), u, req.Current, req.New); {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		writeErr(w, http.StatusBadRequest, "invalid_current_password")
@@ -758,6 +764,10 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		writeErr(w, http.StatusInternalServerError, "internal")
 	default:
+		// Other browsers and phones signed in with the old password are signed out.
+		if err := s.Auth.EndOtherSessions(r.Context(), sess); err != nil {
+			s.Log.Warn("end other sessions", "err", err)
+		}
 		store.Audit(r.Context(), s.DB, u.ID, "password.changed", "", clientIP(r))
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}

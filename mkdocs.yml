@@ -13,6 +13,9 @@ copyright: Kiestoon is open source (GPL-3.0)
 docs_dir: docs
 exclude_docs: |
   overrides/
+  security/
+|
+  overrides/
 
 theme:
   name: material

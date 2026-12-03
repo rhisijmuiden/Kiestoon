@@ -315,6 +315,9 @@ type Identity struct {
 	Username   string
 	Name       string
 	Groups     []string
+	// EmailUnverified is true when the provider says the e-mail address was not verified
+	// (email_verified: false). Such an address may belong to someone else and must not link accounts.
+	EmailUnverified bool
 }
 
 // PendingProvider returns the provider of a sign-in in progress.
@@ -365,6 +368,12 @@ func (f *Flow) Finish(ctx context.Context, p *Provider, state, code string) (*Id
 	id := &Identity{ProviderID: p.ID, Subject: idt.Subject}
 	str := func(k string) string { s, _ := claims[k].(string); return s }
 	id.Email = str("email")
+	switch v := claims["email_verified"].(type) {
+	case bool:
+		id.EmailUnverified = !v
+	case string:
+		id.EmailUnverified = strings.EqualFold(v, "false")
+	}
 	id.Name = str("name")
 	id.Username = str("preferred_username")
 	if id.Username == "" {

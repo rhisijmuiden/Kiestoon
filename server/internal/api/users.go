@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/crewjam/saml"
@@ -413,10 +412,12 @@ func (s *Server) ssoComplete(w http.ResponseWriter, r *http.Request, p *sso.Prov
 	}
 	ctx := r.Context()
 	u, err := s.Auth.UserBySSO(ctx, p.ID, id.Subject)
-	if err != nil && id.Email != "" {
-		// First SSO sign-in of an existing account: link it by e-mail address or username.
+	if err != nil && id.Email != "" && !id.EmailUnverified {
+		// First SSO sign-in of an existing account: link it by e-mail address or username. Never on
+		// an address the provider itself calls unverified: anyone could have typed it.
 		if u, err = s.Auth.UserByEmailOrName(ctx, id.Email); err == nil {
 			_ = s.Auth.LinkSSO(ctx, u.ID, p.ID, id.Subject)
+			store.Audit(ctx, s.DB, u.ID, "login.sso_linked", p.Name+" "+id.Email, ip)
 		}
 	}
 	if err != nil {
@@ -476,10 +477,5 @@ func (s *Server) ssoComplete(w http.ResponseWriter, r *http.Request, p *sso.Prov
 func (s *Server) superadmins(r *http.Request) int {
 	var n int
 	_ = s.DB.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users WHERE role = 'superadmin' AND enabled = 1`).Scan(&n)
-	return n
-}
-
-func atoi64(v string) int64 {
-	n, _ := strconv.ParseInt(v, 10, 64)
 	return n
 }

@@ -21,13 +21,14 @@ export const blankTeam = (): OnCallTeam => ({
   swapApproval: 'lead', reminders: true, forwardBlocked: false, forwardWho: 'admins', forwardUsers: [],
 })
 
-type Tab = 'overview' | 'schedule' | 'escalation' | 'changes' | 'external'
+const TABS = ['overview', 'schedule', 'escalation', 'changes', 'external'] as const
+type Tab = (typeof TABS)[number]
 
 export function OnCall() {
   const { t } = useTranslation()
   const teams = useApi<OnCallTeam[]>('/oncall/teams')
   const [sel, setSel] = useState(0)
-  const [tab, setTab] = useTab<Tab>(['overview', 'schedule', 'escalation', 'changes'])
+  const [tab, setTab] = useTab<Tab>(TABS)
   const [adding, setAdding] = useState(false)
   const team = teams.data?.find((x) => x.id === sel) ?? teams.data?.[0]
   useEffect(() => { if (team && team.id !== sel) setSel(team.id) }, [team, sel])
@@ -51,7 +52,7 @@ export function OnCall() {
       )}
       {team && (
         <>
-          <Tabs value={tab} onChange={setTab} tabs={(['overview', 'schedule', 'escalation', 'changes', 'external'] as const).map((k) => ({ key: k, label: t(`onCall.tabs.${k}`) }))} />
+          <Tabs value={tab} onChange={setTab} tabs={TABS.map((k) => ({ key: k, label: t(`onCall.tabs.${k}`) }))} />
           {tab === 'overview' && <Overview key={team.id} team={team} />}
           {(tab === 'schedule' || tab === 'escalation') && (
             <TeamEditor key={`${team.id}-${tab}`} value={team} part={tab}

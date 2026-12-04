@@ -38,10 +38,17 @@ func TestReports(t *testing.T) {
 	ctx := context.Background()
 	mustDo(t, c, "POST", "/api/pbx/queues", map[string]any{"number": "701", "name": "Support", "enabled": true}, 200)
 	// Two calls today: one answered by 201, one missed.
-	now := time.Now().UTC()
+	// Both calls fall today in local time, also when the test runs shortly after midnight.
+	now := time.Now()
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	t1, t2 := now.Add(-2*time.Hour), now.Add(-time.Hour)
+	if t1.Before(midnight) {
+		t1, t2 = midnight.Add(now.Sub(midnight)/3), midnight.Add(2*now.Sub(midnight)/3)
+	}
+	t1, t2 = t1.UTC(), t2.UTC()
 	for i, r := range [][]any{
-		{"a1", "a", now.Add(-2 * time.Hour), "0612345678", "0205551234", "PJSIP/trunk-1-00000001", "PJSIP/201-00000002", "ANSWERED", "inbound", 60},
-		{"b1", "b", now.Add(-time.Hour), "0687654321", "0205551234", "PJSIP/trunk-1-00000003", "PJSIP/201-00000004", "NO ANSWER", "inbound", 0},
+		{"a1", "a", t1, "0612345678", "0205551234", "PJSIP/trunk-1-00000001", "PJSIP/201-00000002", "ANSWERED", "inbound", 60},
+		{"b1", "b", t2, "0687654321", "0205551234", "PJSIP/trunk-1-00000003", "PJSIP/201-00000004", "NO ANSWER", "inbound", 0},
 	} {
 		at := r[2].(time.Time).Format(time.RFC3339)
 		ans := ""

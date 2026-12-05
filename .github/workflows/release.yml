@@ -201,7 +201,7 @@ jobs:
 
       - name: Windows softphone
         if: env.SKIP != '1'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: softphone
           path: build/softphone
@@ -221,7 +221,7 @@ jobs:
 
       - name: Asterisk packages
         if: env.SKIP != '1'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: asterisk-*
           path: dist
@@ -229,14 +229,14 @@ jobs:
 
       - name: Dutch voice prompts
         if: env.SKIP != '1'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: sounds-nl
           path: dist
 
       - name: Local speech packages
         if: env.SKIP != '1'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: speech-*
           path: dist
@@ -256,7 +256,7 @@ jobs:
 
       - name: Raspberry Pi image
         if: env.SKIP != '1'
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: edge-pi
           path: dist

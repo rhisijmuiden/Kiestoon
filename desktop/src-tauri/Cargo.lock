@@ -2135,7 +2135,7 @@ dependencies = [
 name = "kiestoon-softphone"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "futures-util",
  "hex",
  "hidapi",

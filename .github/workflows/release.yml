@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Cache the package
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dist-asterisk
           key: asterisk-${{ matrix.arch }}-${{ hashFiles('packaging/asterisk/**') }}
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Cache the package
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dist-sounds
           key: sounds-nl-${{ hashFiles('packaging/sounds-nl/**') }}
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Cache the package
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dist-speech
           key: speech-${{ matrix.arch }}-${{ hashFiles('packaging/speech/**') }}
@@ -107,7 +107,7 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then TAG="$GITHUB_REF_NAME"; else TAG="$(tr -d '[:space:]' < VERSION)"; fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Cache the base image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: pi-cache
           key: raspios-${{ hashFiles('packaging/edge/pi-image.sh') }}

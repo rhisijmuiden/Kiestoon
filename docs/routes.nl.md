@@ -36,6 +36,8 @@ kunt sturen. Bij het intypen van een telefoonnummer in een route worden de trunk
 
 ## Uitgaande routes
 
+![Uitgaande routes, van boven naar beneden geprobeerd](shot:outbound-routes)
+
 Uitgaande routes worden **van boven naar beneden** geprobeerd; de eerste route met een passend kiespatroon wordt
 gebruikt. Met de pijltjes verander je de volgorde.
 

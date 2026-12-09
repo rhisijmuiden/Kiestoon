@@ -35,6 +35,8 @@ somewhere else. When typing a phone number in a route, the trunk numbers are off
 
 ## Outbound routes
 
+![Outbound routes, tried from top to bottom](shot:outbound-routes)
+
 Outbound routes are tried **from top to bottom**; the first route with a matching dial pattern is used. Use the
 arrows to change the order.
 

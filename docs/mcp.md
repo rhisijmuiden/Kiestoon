@@ -46,6 +46,8 @@ no connection can use it.
 
 ## Connect Claude (claude.ai and Claude Desktop)
 
+![The Connect tab with the address for Claude](shot:mcp-connect)
+
 claude.ai and Claude Desktop connect with OAuth: you sign in to Kiestoon yourself and choose what Claude may do.
 No token has to be copied.
 

@@ -46,6 +46,8 @@ dan kan geen enkele verbinding hem gebruiken.
 
 ## Claude koppelen (claude.ai en Claude Desktop)
 
+![Het tabblad Koppelen met het adres voor Claude](shot:mcp-connect)
+
 claude.ai en Claude Desktop koppelen via OAuth: je logt zelf in bij Kiestoon en kiest wat Claude mag. Je hoeft geen
 token te kopiëren.
 

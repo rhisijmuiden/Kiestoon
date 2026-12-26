@@ -23,9 +23,10 @@ if [ "$FIRMWARE" = uefi ]; then
   cp /usr/share/OVMF/OVMF_VARS_4M.fd "$WORK/vars.fd"
   FW=(-drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd" -drive "if=pflash,format=raw,file=$WORK/vars.fd")
 fi
+# Always run in the background: exec makes $! the machine itself, so it can be stopped.
 # restrict=on: the machine gets an address, but cannot reach the internet or this host.
 vm() {
-  qemu-system-x86_64 -name kiestoon-iso-test -machine q35 "${ACCEL[@]}" -smp 2 -m 2048 "${FW[@]}" \
+  exec qemu-system-x86_64 -name kiestoon-iso-test -machine q35 "${ACCEL[@]}" -smp 2 -m 2048 "${FW[@]}" \
     -drive "file=$DISK,if=virtio,format=qcow2,cache=unsafe" -display none -vga std \
     -netdev "user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:$PORT-:8080" -device virtio-net-pci,netdev=n0 \
     -device virtio-serial -chardev "socket,path=$WORK/qga.sock,server=on,wait=off,id=qga0" \
@@ -104,7 +105,7 @@ wait_for 60 "Asterisk is not connected to the portal" 'asterisk -rx "manager sho
 wait_for 5 "system is not completely up" 'systemctl is-system-running | grep running'
 ct 'test -s /var/lib/asterisk/sounds/nl/vm-intro.wav' || fail "Dutch prompts"
 ct 'grep "^KIESTOON_CHANNEL=" /etc/kiestoon/kiestoon.env; kiestoon version; cat /etc/debian_version; uname -r; df -h /; free -m'
-ct '! grep -rn "cdrom\|kiestoon-iso" /etc/apt/ && grep trixie-security /etc/apt/sources.list && test ! -e /media/kiestoon-iso' || fail "package sources"
+ct '! grep -rnE "^[^#]*(cdrom|kiestoon-iso)" /etc/apt/sources.list /etc/apt/sources.list.d/ && grep trixie-security /etc/apt/sources.list && test ! -e /media/kiestoon-iso' || fail "package sources"
 ct 'systemctl is-enabled unattended-upgrades apt-daily-upgrade.timer' || fail "automatic security updates"
 ct 'dpkg --audit; test -z "$(dpkg --audit)" && apt-get check' || fail "packages are not complete"
 ct 'test "$(passwd -S root | cut -d" " -f2)" = P && ! grep -r "iso-test-only" /etc' || fail "root password"

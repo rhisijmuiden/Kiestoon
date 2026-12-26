@@ -7,4 +7,6 @@ part="$(basename "$(readlink -f "$dev")")"
 [ -e "/sys/class/block/$part/partition" ] || exit 0
 disk="$(basename "$(dirname "$(readlink -f "/sys/class/block/$part")")")"
 [ -b "/dev/$disk" ] || exit 0
-echo "d-i grub-installer/bootdev string /dev/$disk" | debconf-set-selections
+# debconf-set-selections in the installer only reads files.
+echo "d-i grub-installer/bootdev string /dev/$disk" >/tmp/kiestoon-bootdev.cfg
+debconf-set-selections /tmp/kiestoon-bootdev.cfg

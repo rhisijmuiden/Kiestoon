@@ -4,7 +4,7 @@
 #
 #   packaging/ci/iso-test.sh dist/kiestoon-*-appliance-amd64.iso [bios|uefi] [work-dir]
 #
-# Needs qemu-system-x86, qemu-utils, ovmf, xorriso, curl, jq and socat.
+# Needs qemu-system-x86, qemu-utils, ovmf, xorriso, curl, jq, python3 and socat.
 set -euo pipefail
 ISO="$(readlink -e "$1")"
 FIRMWARE="${2:-bios}"
@@ -38,6 +38,7 @@ screenshot() { echo "screendump $WORK/$1.ppm" | socat - "unix-connect:$WORK/moni
 fail() {
   echo "FAIL: $*"
   screenshot failed
+  sleep 2
   exit 1
 }
 
@@ -70,7 +71,14 @@ curl -fsS -m 10 "http://127.0.0.1:$PORT/api/health" || fail "portal does not ans
 echo
 
 # Runs a command as root in the machine through the QEMU guest agent, prints its output.
-qga() { printf '%s\n' "$1" | timeout 20 socat -t 10 - "unix-connect:$WORK/qga.sock" | head -n1; }
+# (Not with socat: QEMU drops the answer when the sending side closes first.)
+qga() {
+  timeout 20 python3 -c 'import socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+s.sendall(sys.argv[2].encode() + b"\n")
+print(s.makefile().readline(), end="")' "$WORK/qga.sock" "$1" || true
+}
 ct() {
   local pid r=""
   pid="$(qga "$(jq -nc --arg c "$1" '{execute:"guest-exec",arguments:{path:"/bin/bash",arg:["-c",$c],"capture-output":true}}')" | jq -r '.return.pid // empty')"
@@ -91,6 +99,7 @@ wait_for() { # <seconds> <what> <command>
 wait_for 60 "QEMU guest agent" true
 for unit in kiestoon kiestoon-helper asterisk fail2ban ssh; do wait_for 60 "$unit is not active" "systemctl is-active $unit"; done
 wait_for 60 "console shows the password" 'grep "Password:" /etc/issue.d/kiestoon.issue'
+wait_for 60 "the login screen does not show the password" 'grep -a "Password:" /dev/vcs1'
 wait_for 60 "Asterisk is not connected to the portal" 'asterisk -rx "manager show connected" | grep kiestoon'
 wait_for 5 "system is not completely up" 'systemctl is-system-running | grep running'
 ct 'test -s /var/lib/asterisk/sounds/nl/vm-intro.wav' || fail "Dutch prompts"

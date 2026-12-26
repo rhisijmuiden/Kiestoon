@@ -50,5 +50,8 @@ cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 CONF
+# systemd's SSH generator writes an error over the login screen in virtual machines without vsock.
+mkdir -p /etc/systemd/system-generators
+ln -sf /dev/null /etc/systemd/system-generators/systemd-ssh-generator
 apt-get clean
 rm -rf /var/lib/apt/lists/*

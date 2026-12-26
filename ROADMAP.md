@@ -1,7 +1,8 @@
 # Kiestoon roadmap
 
 Kiestoon is an open source, single-tenant VoIP phone system (PBX) for small businesses, built on
-Debian 13 "Trixie". It ships as a Proxmox LXC template and as an installer for a plain Debian 13 machine.
+Debian 13 "Trixie". It ships as a Proxmox LXC template, as an appliance ISO and as an
+installer for a plain Debian 13 machine.
 
 Every phase ends with a release on the **testing** channel. After it has been tested it is promoted
 to the **production** channel (`main`).
@@ -389,6 +390,9 @@ the testing channel.
 - [x] Extension groups (`v0.7.0-rc.35`): a group sends its own outbound number and route, enforces shared settings on
   its members and keeps their phone keys the same with key templates
 - [x] Import from other phone systems (`v0.7.0-rc.35`): UniFi Talk, Asterisk, FreePBX, FreeSWITCH/FusionPBX and 3CX
+- [x] Appliance ISO (`v0.7.0-rc.42`): the Debian 13 installer with Kiestoon and all packages on the disc, installs without
+  internet, boot menu in English and Dutch, BIOS, UEFI and Secure Boot; every release installs it in a virtual machine
+  before it is published
 
 Design rule from phase 0 on: all state lives in the data directory (`/var/lib/kiestoon`: database plus files),
 and every generated configuration (Asterisk, firewall, provisioning) can be rebuilt from the database.

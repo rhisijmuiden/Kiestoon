@@ -313,7 +313,7 @@ handleiding volgt je browser en toont de screenshots in het thema waarin je lees
 
 ## Klaar om te beginnen?
 
-Eén commando op Debian 13, of een kant-en-klare Proxmox-container. De eerste inrichting leidt je langs de beheerder,
+Een ISO voor een lege machine, een kant-en-klare Proxmox-container, of één commando op Debian 13. De eerste inrichting leidt je langs de beheerder,
 het nummerplan, de trunk, de toestellen en de telefoons.
 
 [Kiestoon installeren](install.md){ .md-button .md-button--primary }

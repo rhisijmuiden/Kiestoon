@@ -1,0 +1,10 @@
+#!/bin/sh
+# Puts the boot loader on the disk Kiestoon is installed on (BIOS machines), not on the first disk the
+# firmware reports. With RAID or anything else out of the ordinary, the installer asks.
+set -e
+dev="$(awk '$2=="/target/boot"{b=$1} $2=="/target"{r=$1} END{print (b ? b : r)}' /proc/mounts)"
+part="$(basename "$(readlink -f "$dev")")"
+[ -e "/sys/class/block/$part/partition" ] || exit 0
+disk="$(basename "$(dirname "$(readlink -f "/sys/class/block/$part")")")"
+[ -b "/dev/$disk" ] || exit 0
+echo "d-i grub-installer/bootdev string /dev/$disk" | debconf-set-selections

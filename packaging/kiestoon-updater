@@ -120,7 +120,7 @@ ls -1t "$BACKUP_DIR"/pre-update-*.tar.zst 2>/dev/null | tail -n +$((KEEP_BACKUPS
 log "installing $DEB"
 export DEBIAN_FRONTEND=noninteractive
 # --allow-downgrades: switching from testing back to production can mean an older version.
-apt-get install -y --allow-downgrades -o Dpkg::Options::=--force-confold "${PKGS[@]}" || fail "package installation failed (backup: $BACKUP)"
+apt-get install -y --allow-downgrades -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold "${PKGS[@]}" || fail "package installation failed (backup: $BACKUP)"
 
 systemctl start kiestoon.service || true
 status success "$VERSION" ""

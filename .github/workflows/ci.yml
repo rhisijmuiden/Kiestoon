@@ -152,7 +152,7 @@ jobs:
         run: |
           shellcheck -S warning install.sh proxmox/kiestoon-lxc.sh lxc/build-lxc.sh packaging/kiestoon-updater packaging/fix-permissions \
             packaging/scripts/*.sh packaging/asterisk/*.sh packaging/ci/*.sh packaging/sounds-nl/*.sh packaging/speech/*.sh \
-            packaging/edge/*.sh
+            packaging/edge/*.sh packaging/iso/*.sh packaging/iso/initrd/kiestoon/*.sh packaging/iso/initrd/usr/lib/*/*kiestoon
           packaging/ci/install-sh-test.sh
 
       - name: Debian package
@@ -225,3 +225,50 @@ jobs:
         run: packaging/ci/install-test.sh dist/kiestoon_*_amd64.deb dist/kiestoon-asterisk_*_amd64.deb dist/kiestoon-sounds-nl_*_all.deb dist/kiestoon-speech_*_amd64.deb
       - name: Pair a Kiestoon Edge and register a phone through it
         run: packaging/ci/edge-test.sh kt-install-test dist/kiestoon-edge_*_amd64.deb
+
+  # Building and installing the ISO takes a while, so only when a pull request touches what is on it.
+  # The release workflow always does this before it publishes.
+  iso:
+    name: Appliance ISO (install in a VM)
+    needs: [asterisk, sounds, speech, test]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Does this change touch the ISO?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE...HEAD" | grep -E '^(packaging/|VERSION$|\.github/workflows/(ci|release)\.yml$)'; then
+            echo "BUILD=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/download-artifact@v5
+        if: env.BUILD == '1'
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Cache the Debian installer image
+        if: env.BUILD == '1'
+        uses: actions/cache@v4
+        with:
+          path: iso-cache
+          key: debian-iso-${{ hashFiles('packaging/iso/VERSION') }}
+      - name: Build the ISO
+        if: env.BUILD == '1'
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e CACHE_DIR=/src/iso-cache debian:trixie packaging/iso/build.sh dist-iso \
+            dist/kiestoon_*_amd64.deb dist/kiestoon-asterisk_*_amd64.deb dist/kiestoon-sounds-nl_*_all.deb dist/kiestoon-speech_*_amd64.deb
+          sudo chown -R "$(id -u):$(id -g)" dist-iso iso-cache
+      - name: Install it in a virtual machine (BIOS and UEFI)
+        if: env.BUILD == '1'
+        run: packaging/ci/iso-test-ci.sh dist-iso/*.iso
+      - name: Screenshots
+        if: always() && env.BUILD == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-screenshots
+          path: iso-test/*/*.png
+          retention-days: 7

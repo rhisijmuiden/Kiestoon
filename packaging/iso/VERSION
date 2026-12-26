@@ -1,0 +1,4 @@
+# The Debian installer image the appliance ISO is made from. To move to a newer point release, change
+# both lines (the checksum is in SHA256SUMS next to the image on cdimage.debian.org).
+DEBIAN_VERSION=13.8.0
+DEBIAN_SHA256=3770c7a54890f7574a68a8b402e553806a81d6bccfb379554caad3a9a857931e

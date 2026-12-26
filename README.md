@@ -250,6 +250,13 @@ or `-- --edge` for Kiestoon Edge):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/rhisijmuiden/Kiestoon/testing/proxmox/kiestoon-lxc.sh)"
 ```
 
+### Appliance ISO (empty server, mini PC or VM)
+
+Download `kiestoon-<version>-appliance-amd64.iso` from the [releases](https://github.com/rhisijmuiden/Kiestoon/releases),
+start the machine from it (CD or USB stick, BIOS or UEFI) and choose **Install Kiestoon**. It is the official Debian 13
+installer with Kiestoon on it and needs no internet access. After the restart the screen shows the URL, user name and
+password. [Step by step](https://rhisijmuiden.github.io/Kiestoon/install/#option-2-appliance-iso)
+
 ### Debian 13 server or VM
 
 ```sh
@@ -301,6 +308,7 @@ check for updates and install one. The updater makes a backup of `/var/lib/kiest
 | `branding/` | House style: tokens, logos, usage rules |
 | `packaging/` | `.deb` (nfpm), systemd units, updater script, Asterisk build (`packaging/asterisk/`) |
 | `lxc/` | Proxmox LXC template build (Kiestoon and Kiestoon Edge) |
+| `packaging/iso/` | Appliance ISO: the Debian 13 installer with Kiestoon on it |
 | `packaging/edge/` | Kiestoon Edge package and Raspberry Pi image |
 | `install.sh` | Installer for Debian 13 |
 
@@ -333,7 +341,7 @@ make deb                 # .deb in dist/ (needs nfpm)
 Branches: work on a feature branch, open a pull request into `testing`.
 
 Releases: set the new version in the `VERSION` file (`vX.Y.Z-rc.N` on `testing`, `vX.Y.Z` on `main`) and merge.
-The release workflow then creates the tag and a GitHub release with the `.deb` packages, the LXC template and
+The release workflow then creates the tag and a GitHub release with the `.deb` packages, the LXC template, the appliance ISO and
 `SHA256SUMS`. Pushing a `v*` tag works too.
 
 ## Licence

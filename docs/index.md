@@ -310,7 +310,7 @@ follows your browser and shows the screenshots in the theme you read it in.
 
 ## Ready to start?
 
-One command on Debian 13, or a ready-made Proxmox container. The first setup walks you through the administrator,
+An ISO for an empty machine, a ready-made Proxmox container, or one command on Debian 13. The first setup walks you through the administrator,
 number plan, trunk, extensions and phones.
 
 [Install Kiestoon](install.md){ .md-button .md-button--primary }

@@ -110,7 +110,7 @@ installatie heeft **geen internet** nodig en werkt met BIOS en UEFI, ook met Sec
 
     !!! danger "De gekozen schijf wordt gewist"
         Het installatieprogramma gebruikt de hele schijf. Het toont welke en vraagt om bevestiging voordat er iets
-        wordt geschreven.
+        wordt geschreven. Staat er al een systeem met LVM of RAID op de schijf, dan vraagt het eerst of dat weg mag.
 
 4. De rest gaat vanzelf. Haal de cd of USB-stick eruit als het installatieprogramma dat vraagt, en laat de machine
    herstarten.

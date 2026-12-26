@@ -106,6 +106,7 @@ a mini PC or a virtual machine (Proxmox VM, VMware, Hyper-V, VirtualBox) that ha
 
     !!! danger "The chosen disk is erased"
         The installer uses the whole disk. It shows which one and asks for confirmation before it writes anything.
+        If the disk already has a system with LVM or RAID on it, it asks first whether that may be removed.
 
 4. Everything else goes by itself. Remove the disc or USB stick when the installer says so, and let the machine restart.
 5. The screen shows the address, user name and password of the portal above the login prompt. Open the address,

@@ -47,8 +47,11 @@ xorriso -osirrox on -indev "$ISO" -extract /install.amd/vmlinuz "$WORK/vmlinuz" 
   -extract /install.amd/gtk/initrd.gz "$WORK/initrd.gz" >/dev/null 2>&1
 ENTRY="$(xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$WORK/grub.cfg" >/dev/null 2>&1; sed -n 's|^ *linux /install.amd/vmlinuz \(.*\) ---.*|\1|p' "$WORK/grub.cfg" | head -n1)"
 [ -n "$ENTRY" ] || fail "no entry in the boot menu"
-vm -cdrom "$ISO" -no-reboot -kernel "$WORK/vmlinuz" -initrd "$WORK/initrd.gz" \
-  -append "$ENTRY country=NL locale=en_US.UTF-8 keymap=us passwd/root-password=iso-test-only passwd/root-password-again=iso-test-only partman-lvm/confirm=true partman-lvm/confirm_nooverwrite=true finish-install/reboot_in_progress=note --- quiet" &
+installer() {
+  vm -cdrom "$ISO" -no-reboot -kernel "$WORK/vmlinuz" -initrd "$WORK/initrd.gz" -append "$ENTRY $ANSWERS --- quiet"
+}
+ANSWERS="country=NL locale=en_US.UTF-8 keymap=us passwd/root-password=iso-test-only passwd/root-password-again=iso-test-only partman-lvm/confirm=true partman-lvm/confirm_nooverwrite=true finish-install/reboot_in_progress=note"
+installer &
 PID=$!
 for i in $(seq 1 $((120 * SLOW))); do
   kill -0 "$PID" 2>/dev/null || break
@@ -98,4 +101,26 @@ ct 'test "$(passwd -S root | cut -d" " -f2)" = P && ! grep -r "iso-test-only" /e
 [ "$FIRMWARE" != uefi ] || ct 'test -d /sys/firmware/efi && ls /boot/efi/EFI/debian/shimx64.efi' || fail "UEFI boot"
 sleep 5
 screenshot console
+
+if [ "$FIRMWARE" = bios ]; then
+  echo "==> starting the installer again must not touch the installed system before somebody says so"
+  ct 'sync; systemctl poweroff' >/dev/null 2>&1 || true
+  for _ in $(seq 1 $((12 * SLOW))); do kill -0 "$PID" 2>/dev/null || break; sleep 5; done
+  kill "$PID" 2>/dev/null || true
+  wait "$PID" 2>/dev/null || true
+  # No answer to the question about the existing LVM volumes: the installer has to wait there.
+  installer &
+  PID=$!
+  sleep $((150 * (SLOW > 1 ? 4 : 1)))
+  kill -0 "$PID" 2>/dev/null || fail "the installer did not wait for an answer"
+  screenshot existing-system
+  sleep 2
+  kill "$PID"
+  wait "$PID" 2>/dev/null || true
+  vm &
+  PID=$!
+  for _ in $(seq 1 $((60 * SLOW))); do curl -fsS -m 5 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 5; done
+  curl -fsS -m 10 "http://127.0.0.1:$PORT/api/health" || fail "the installer damaged the existing system without asking"
+  echo
+fi
 echo "iso test passed ($FIRMWARE)"

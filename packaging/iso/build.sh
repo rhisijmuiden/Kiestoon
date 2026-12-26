@@ -71,7 +71,8 @@ mkdir -p "$WORK/state/lists/partial"
 APT=(-o "Dir::State=$WORK/state" -o "Dir::State::status=$WORK/status" -o "Dir::Etc::sourcelist=$WORK/sources.list"
   -o Dir::Etc::sourceparts=- -o "Dir::Cache::archives=$POOL" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache="
   -o APT::Sandbox::User=root)
-apt-get "${APT[@]}" update -qq
+# --error-on=any: without the security repository there must be no disc (apt only warns by default).
+apt-get "${APT[@]}" update -qq --error-on=any
 mapfile -t EXTRA < <(sed 's/#.*//' "$HERE/packages" | xargs -n1)
 apt-get "${APT[@]}" install -y -qq --download-only "${DEBS[@]}" "${EXTRA[@]}" >/dev/null
 

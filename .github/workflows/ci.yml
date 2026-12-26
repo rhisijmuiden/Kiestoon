@@ -215,7 +215,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -245,7 +245,7 @@ jobs:
           if git diff --name-only "$BASE...HEAD" | grep -E '^(packaging/|VERSION$|\.github/workflows/(ci|release)\.yml$)'; then
             echo "BUILD=1" >> "$GITHUB_ENV"
           fi
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         if: env.BUILD == '1'
         with:
           path: dist

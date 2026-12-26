@@ -1,0 +1,15 @@
+# Packages on the appliance ISO besides Kiestoon itself (with everything they depend on).
+systemd-sysv
+linux-image-amd64
+openssh-server
+unattended-upgrades
+# Same tools as in the Proxmox LXC template.
+less
+nano
+jq
+zstd
+logrotate
+# Tools for the virtual machine host; target-install.sh installs the one that fits.
+qemu-guest-agent
+open-vm-tools
+hyperv-daemons

@@ -1,7 +1,7 @@
 # Install
 
-Kiestoon runs on **Debian 13 "Trixie"** (amd64 or arm64). Pick one of two ways: the ready-made Proxmox LXC
-template, or the installer on a Debian 13 server or virtual machine. Both end with the same result: a running
+Kiestoon runs on **Debian 13 "Trixie"** (amd64 or arm64). Pick one of three ways: the ready-made Proxmox LXC
+template, the appliance ISO for an empty server or virtual machine, or the installer on an existing Debian 13. All end with the same result: a running
 portal, and the address, user name and password to sign in with. Everything else you set up in the portal.
 
 ## What you need
@@ -90,7 +90,40 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/rhisijmuiden/Kiestoon/te
     Release candidates (`vX.Y.Z-rc.N`) come with a template too. A container made from an rc template follows the
     **testing** channel; a stable template follows **production**. You can switch later, see [Updates](updates.md).
 
-## Option 2: Debian 13 server or VM
+## Option 2: appliance ISO
+
+The ISO is the official Debian 13 installer with Kiestoon and everything it needs already on it. Use it for a server,
+a mini PC or a virtual machine (Proxmox VM, VMware, Hyper-V, VirtualBox) that has no Debian yet. The installation needs
+**no internet access** and works with BIOS and UEFI, with Secure Boot on. It is for amd64 (64-bit Intel and AMD).
+
+1. Download `kiestoon-<version>-appliance-amd64.iso` (about 1.2 GB) from the
+   [releases](https://github.com/rhisijmuiden/Kiestoon/releases) and connect it to the virtual machine as CD, or write
+   it to a USB stick with [balenaEtcher](https://etcher.balena.io/) or Rufus (choose *DD image* mode).
+2. Start the machine from it and choose **Install Kiestoon**. For a phone system a fixed IP address is best: choose
+   **Install Kiestoon, fixed IP address** to type it in, or make a DHCP reservation in your router.
+3. Answer the questions: your location and keyboard, a password for `root` (the administrator of the machine itself,
+   not of the portal), and the disk when there is more than one.
+
+    !!! danger "The chosen disk is erased"
+        The installer uses the whole disk. It shows which one and asks for confirmation before it writes anything.
+        If the disk already has a system with LVM or RAID on it, it asks first whether that may be removed.
+
+4. Everything else goes by itself. Remove the disc or USB stick when the installer says so, and let the machine restart.
+5. The screen shows the address, user name and password of the portal above the login prompt. Open the address,
+   sign in, and [continue in the portal](first-setup.md).
+
+*More options* in the boot menu has an installation with your own partitions, for RAID or disk encryption, and a rescue
+mode.
+
+Good to know:
+
+- To check the download, compare its SHA-256 checksum with the one in `SHA256SUMS` on the same release page.
+- Debian's security updates install themselves every day; the machine does not restart by itself. Kiestoon is updated from the portal, see [Updates](updates.md).
+- SSH is on, but `root` cannot sign in over SSH with a password. Sign in on the screen of the machine and put your key in
+  `/root/.ssh/authorized_keys`.
+- An ISO of a release candidate follows the **testing** channel.
+
+## Option 3: Debian 13 server or VM
 
 Run the installer as root on a clean Debian 13 machine:
 

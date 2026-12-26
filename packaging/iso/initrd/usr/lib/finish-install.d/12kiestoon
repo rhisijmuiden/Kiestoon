@@ -1,0 +1,17 @@
+#!/bin/sh
+# Installs Kiestoon from the disc into the new system. Runs before the installer ejects the disc.
+. /usr/share/debconf/confmodule
+MNT=/media/kiestoon-iso
+
+mkdir -p "/target$MNT"
+mount -o bind /cdrom "/target$MNT"
+rc=0
+in-target sh "$MNT/kiestoon/target-install.sh" "$MNT" || rc=$?
+umount "/target$MNT" && rmdir "/target$MNT"
+if [ "$rc" != 0 ]; then
+  logger -t kiestoon "installing Kiestoon failed ($rc)"
+  db_fset kiestoon/install-failed seen false
+  db_input critical kiestoon/install-failed || true
+  db_go || true
+  exit 10 # back to the installer menu, where "Finish the installation" tries again
+fi

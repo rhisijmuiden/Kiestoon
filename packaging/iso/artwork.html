@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8">
+<!-- Source of boot/splash.png, boot/grub-background.png and the banner of the installer.
+     Rendered by artwork.js; house style from branding/tokens.json. -->
+<style>
+  *{margin:0;box-sizing:border-box}
+  body{background:#070B14;color:#E2E8F0;font-family:"Space Grotesk","Inter Display",Inter,sans-serif}
+  #boot{position:relative;width:100vw;height:100vh;overflow:hidden;
+    background:radial-gradient(60% 55% at 88% 0%,rgba(34,211,238,.20),transparent 70%),radial-gradient(50% 50% at 0% 100%,rgba(129,140,248,.14),transparent 70%),#070B14}
+  .head{position:absolute;left:12%;top:11%;display:flex;align-items:center;gap:3.2vw}
+  .head svg{width:12.5vw;height:12.5vw}
+  h1{font-weight:600;font-size:7.4vw;letter-spacing:-.03em;line-height:1}
+  p{color:#94A3B8;font:500 2.5vw Inter,sans-serif;margin-top:1.4vw}
+  .rhis{position:absolute;right:4%;bottom:4%;display:flex;align-items:center;gap:1.2vw;color:#7C8AA3;font:500 1.8vw Inter,sans-serif}
+  .rhis img{height:3.4vw}
+  .wave{position:absolute;left:0;right:0;top:30%;width:100%;opacity:.35}
+  #banner{display:none;width:800px;height:75px;align-items:center;gap:14px;padding:0 18px;
+    background:radial-gradient(420px 120px at 100% 0,rgba(34,211,238,.28),transparent),#070B14}
+  #banner svg{width:44px;height:44px}#banner b{font-weight:600;font-size:28px;letter-spacing:-.02em}
+  .b #boot{display:none}.b #banner{display:flex}
+</style>
+<div id="boot">
+  <svg class="wave" viewBox="0 0 1000 80" fill="none" stroke="#22D3EE" stroke-width="1.6"><path d="M0 44h560l14-30 22 58 20-44 12 16h372"/></svg>
+  <div class="head"><svg viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="10" fill="#0B1120"/><rect x="1" y="1" width="32" height="32" rx="10" fill="#0E7490" fill-opacity=".25" stroke="#22D3EE"/><path d="M9 17h3l2-6 4 12 2-6h5" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><h1>Kiestoon</h1><p>Phone system for Debian 13</p></div></div>
+  <div class="rhis">Powered by <img src="../../branding/rhis-logo-wit.svg" alt="RHIS"></div>
+</div>
+<div id="banner"><svg viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="10" fill="#0E7490" fill-opacity=".25" stroke="#22D3EE"/><path d="M9 17h3l2-6 4 12 2-6h5" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Kiestoon</b></div>

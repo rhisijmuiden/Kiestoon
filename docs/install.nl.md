@@ -1,7 +1,7 @@
 # Installeren
 
-Kiestoon draait op **Debian 13 "Trixie"** (amd64 of arm64). Kies een van twee manieren: het kant-en-klare
-Proxmox LXC-template, of het installatiescript op een Debian 13-server of virtuele machine. Beide eindigen op
+Kiestoon draait op **Debian 13 "Trixie"** (amd64 of arm64). Kies een van drie manieren: het kant-en-klare
+Proxmox LXC-template, de appliance-ISO voor een lege server of virtuele machine, of het installatiescript op een bestaande Debian 13. Ze eindigen allemaal op
 hetzelfde: een draaiend portaal, en het adres, de gebruikersnaam en het wachtwoord om mee in te loggen. De rest richt je in het portaal in.
 
 ## Wat heb je nodig
@@ -92,7 +92,43 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/rhisijmuiden/Kiestoon/te
     Release candidates (`vX.Y.Z-rc.N`) hebben ook een template. Een container van een rc-template volgt het
     **testkanaal**; een stabiel template volgt **productie**. Je kunt later wisselen, zie [Updates](updates.md).
 
-## Optie 2: Debian 13-server of VM
+## Optie 2: appliance-ISO
+
+De ISO is het officiële Debian 13-installatieprogramma met Kiestoon en alles wat daarvoor nodig is er al op. Gebruik hem
+voor een server, mini-pc of virtuele machine (Proxmox-VM, VMware, Hyper-V, VirtualBox) waar nog geen Debian op staat. De
+installatie heeft **geen internet** nodig en werkt met BIOS en UEFI, ook met Secure Boot aan. De ISO is voor amd64
+(64-bits Intel en AMD).
+
+1. Download `kiestoon-<versie>-appliance-amd64.iso` (ongeveer 1,2 GB) bij de
+   [releases](https://github.com/rhisijmuiden/Kiestoon/releases) en koppel hem als cd aan de virtuele machine, of schrijf
+   hem op een USB-stick met [balenaEtcher](https://etcher.balena.io/) of Rufus (kies de modus *DD-image*).
+2. Start de machine ervan op en kies **Kiestoon installeren (Nederlands)**. Voor een telefooncentrale is een vast IP-adres
+   het beste: kies **Kiestoon installeren, vast IP-adres (Nederlands)** om het in te vullen, of maak een DHCP-reservering
+   in je router.
+3. Beantwoord de vragen: een wachtwoord voor `root` (de beheerder van de machine zelf, niet van het portaal), en de
+   schijf als er meer dan één is.
+
+    !!! danger "De gekozen schijf wordt gewist"
+        Het installatieprogramma gebruikt de hele schijf. Het toont welke en vraagt om bevestiging voordat er iets
+        wordt geschreven. Staat er al een systeem met LVM of RAID op de schijf, dan vraagt het eerst of dat weg mag.
+
+4. De rest gaat vanzelf. Haal de cd of USB-stick eruit als het installatieprogramma dat vraagt, en laat de machine
+   herstarten.
+5. Het scherm toont het adres, de gebruikersnaam en het wachtwoord van het portaal boven de inlogregel. Open het adres,
+   log in en [ga verder in het portaal](first-setup.md).
+
+Onder *Meer opties* in het opstartmenu staan een installatie met eigen partities, voor RAID of schijfversleuteling, en een
+herstelmodus.
+
+Goed om te weten:
+
+- Controleer de download door de SHA-256-controlesom te vergelijken met die in `SHA256SUMS` op dezelfde releasepagina.
+- Beveiligingsupdates van Debian installeren zichzelf elke dag; de machine herstart niet vanzelf. Kiestoon werk je bij vanuit het portaal, zie [Updates](updates.md).
+- SSH staat aan, maar `root` kan niet met een wachtwoord inloggen via SSH. Log in op het scherm van de machine en zet je
+  sleutel in `/root/.ssh/authorized_keys`.
+- Een ISO van een release candidate volgt het **testkanaal**.
+
+## Optie 3: Debian 13-server of VM
 
 Start het installatiescript als root op een schone Debian 13-machine:
 

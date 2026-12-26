@@ -254,6 +254,28 @@ jobs:
           sudo ./lxc/build-lxc.sh "dist/kiestoon-edge_${VERSION#v}_amd64.deb" dist/
           sudo chown -R "$(id -u):$(id -g)" dist
 
+      - name: Cache the Debian installer image
+        if: env.SKIP != '1'
+        uses: actions/cache@v4
+        with:
+          path: iso-cache
+          key: debian-iso-${{ hashFiles('packaging/iso/VERSION') }}
+
+      - name: Build the appliance ISO (amd64)
+        if: env.SKIP != '1'
+        env:
+          VERSION: ${{ env.TAG }}
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e CACHE_DIR=/src/iso-cache debian:trixie packaging/iso/build.sh dist \
+            "dist/kiestoon_${VERSION#v}_amd64.deb" dist/kiestoon-asterisk_*_amd64.deb dist/kiestoon-sounds-nl_*_all.deb \
+            dist/kiestoon-speech_*_amd64.deb
+          sudo chown -R "$(id -u):$(id -g)" dist iso-cache
+
+      - name: Install the ISO in a virtual machine (BIOS and UEFI)
+        if: env.SKIP != '1'
+        timeout-minutes: 60
+        run: packaging/ci/iso-test-ci.sh dist/kiestoon-*-appliance-amd64.iso
+
       - name: Raspberry Pi image
         if: env.SKIP != '1'
         uses: actions/download-artifact@v5
@@ -271,7 +293,7 @@ jobs:
           for f in kiestoon-*-debian-13-amd64.tar.zst; do
             ln "$f" "$(sed -E 's/-[0-9][^-]*(-rc\.[0-9]+)?-debian-13/-debian-13/' <<<"$f")"
           done
-          sha256sum -- *.deb *.tar.zst *.img.xz *.msi > SHA256SUMS
+          sha256sum -- *.deb *.tar.zst *.iso *.img.xz *.msi > SHA256SUMS
           cat SHA256SUMS
 
       # The updater only trusts SHA256SUMS with a valid signature (server/internal/updates/signature.go).
@@ -306,5 +328,5 @@ jobs:
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); else flags+=(--latest); fi
           sig=()
           if [ -f dist/SHA256SUMS.sig ]; then sig=(dist/SHA256SUMS.sig); fi
-          gh release create "$TAG" dist/*.deb dist/*.tar.zst dist/*.img.xz dist/*.msi dist/SHA256SUMS "${sig[@]}" \
+          gh release create "$TAG" dist/*.deb dist/*.tar.zst dist/*.iso dist/*.img.xz dist/*.msi dist/SHA256SUMS "${sig[@]}" \
             --target "$GITHUB_SHA" --title "Kiestoon $TAG" --generate-notes "${flags[@]}"

@@ -251,6 +251,13 @@ downloaden, of `-- --edge` voor Kiestoon Edge):
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/rhisijmuiden/Kiestoon/testing/proxmox/kiestoon-lxc.sh)"
 ```
 
+### Appliance-ISO (lege server, mini-pc of VM)
+
+Download `kiestoon-<versie>-appliance-amd64.iso` bij de [releases](https://github.com/rhisijmuiden/Kiestoon/releases),
+start de machine ervan op (cd of USB-stick, BIOS of UEFI) en kies **Kiestoon installeren (Nederlands)**. Het is het
+officiële Debian 13-installatieprogramma met Kiestoon erop, en heeft geen internet nodig. Na de herstart toont het scherm
+de URL, gebruikersnaam en het wachtwoord. [Stap voor stap](https://rhisijmuiden.github.io/Kiestoon/nl/install/#optie-2-appliance-iso)
+
 ### Debian 13-server of VM
 
 ```sh

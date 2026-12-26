@@ -667,7 +667,13 @@ func (s *Server) consoleIssue() error {
 		}
 	}
 	b.WriteString("\n")
-	return os.WriteFile(path, []byte(b.String()), 0o644)
+	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	// The login prompt is usually on the screen before the portal has made the first administrator.
+	// Without this it would only show the new text after somebody presses Enter.
+	_ = exec.Command("agetty", "--reload").Run()
+	return nil
 }
 
 // ---- logs ---------------------------------------------------------------------

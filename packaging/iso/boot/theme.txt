@@ -1,0 +1,25 @@
+title-text: ""
+desktop-color: "#070B14"
+desktop-image: "/boot/grub/grub-background.png"
+message-color: "#94A3B8"
+message-bg-color: "#070B14"
+terminal-font: "Sans Regular 12"
+
++ label { left = 12% top = 41% width = 76% text = "Kiestoon @VERSION@" font = "Sans Regular 12" color = "#94A3B8" align = "left" }
+
++ boot_menu {
+  left = 11%
+  top = 46%
+  width = 78%
+  height = 36%
+  item_font = "Sans Regular 16"
+  item_color = "#E2E8F0"
+  selected_item_color = "#070B14"
+  selected_item_pixmap_style = "kt_*.png"
+  item_height = 34
+  item_padding = 14
+  item_spacing = 8
+  scrollbar = false
+}
+
++ label { left = 12% top = 100%-60 width = 76% text = "ENTER: start    E: edit    ESC: back" font = "Sans Regular 12" color = "#7C8AA3" align = "left" }

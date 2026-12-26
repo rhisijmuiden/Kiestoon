@@ -1,0 +1,19 @@
+Template: finish-install/progress/kiestoon
+Type: text
+Description: Installing the Kiestoon phone system (takes a few minutes)...
+Description-nl.UTF-8: Kiestoon-telefooncentrale installeren (duurt enkele minuten)...
+
+Template: kiestoon/install-failed
+Type: error
+Description: Kiestoon could not be installed
+ Debian is installed, but installing Kiestoon from the disc failed. The disc or USB stick may be damaged:
+ check its SHA-256 checksum and write it again.
+ .
+ Choose "Finish the installation" in the menu to try once more. The details are on the fourth virtual
+ console (Alt+F4) and in /var/log/syslog.
+Description-nl.UTF-8: Kiestoon kon niet worden geïnstalleerd
+ Debian is geïnstalleerd, maar Kiestoon installeren vanaf de schijf is mislukt. De schijf of USB-stick is
+ mogelijk beschadigd: controleer de SHA-256-controlesom en schrijf hem opnieuw.
+ .
+ Kies "Installatie afronden" in het menu om het nog eens te proberen. De details staan op de vierde virtuele
+ console (Alt+F4) en in /var/log/syslog.

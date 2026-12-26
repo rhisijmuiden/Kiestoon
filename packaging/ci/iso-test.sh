@@ -50,7 +50,8 @@ ENTRY="$(xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$WORK/g
 installer() {
   vm -cdrom "$ISO" -no-reboot -kernel "$WORK/vmlinuz" -initrd "$WORK/initrd.gz" -append "$ENTRY $ANSWERS --- quiet"
 }
-ANSWERS="country=NL locale=en_US.UTF-8 keymap=us passwd/root-password=iso-test-only passwd/root-password-again=iso-test-only partman-lvm/confirm=true partman-lvm/confirm_nooverwrite=true finish-install/reboot_in_progress=note"
+# QEMU gives no name server when the internet is blocked, so that needs an answer here as well.
+ANSWERS="netcfg/get_nameservers=10.0.2.3 country=NL locale=en_US.UTF-8 keymap=us passwd/root-password=iso-test-only passwd/root-password-again=iso-test-only partman-lvm/confirm=true partman-lvm/confirm_nooverwrite=true finish-install/reboot_in_progress=note"
 installer &
 PID=$!
 for i in $(seq 1 $((120 * SLOW))); do

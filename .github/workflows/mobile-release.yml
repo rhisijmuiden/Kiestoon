@@ -158,7 +158,7 @@ jobs:
           for lang in en-US nl-NL; do
             sed "s/{version}/${{ steps.version.outputs.name }}/" "store/android/$lang/changelogs/default.txt" > "$RUNNER_TEMP/whatsnew/whatsnew-$lang"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:
           name: kiestoon-${{ steps.version.outputs.name }}-play

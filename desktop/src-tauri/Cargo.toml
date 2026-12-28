@@ -42,7 +42,7 @@ log = "0.4"
 hidapi = { version = "2", default-features = false, features = ["windows-native"] }
 # Same versions as Tauri's WebView2 binding (wry), so the COM types match.
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation"] }
+windows = { version = "0.101", features = ["Win32_Foundation"] }
 windows-core = "0.62"
 
 [profile.release]

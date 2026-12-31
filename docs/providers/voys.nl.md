@@ -61,9 +61,17 @@ toe als je dat wilt.
 |---|---|
 | Status **Geweigerd** | Verkeerd Account ID of wachtwoord. Kopieer het wachtwoord opnieuw uit Freedom |
 | Status blijft **Niet aangemeld** | Je netwerk blokkeert misschien DNS SRV of poort 6060. Zet host `sipproxy.voipgrid.nl` en poort `5060` |
+| Offline na een internetonderbreking tot de router opnieuw start | De router houdt een dode UDP-verbinding vast. Kiestoon [herstelt dat](../trunks.md#meldingen-en-herstel); voorkomen doe je met TCP (hieronder) |
 | Inkomende gesprekken komen op de verkeerde route | Zet **Gebeld nummer komt uit** op **To-header** |
 | Eenzijdig of geen geluid | NAT: controleer het publieke adres en het doorsturen van de RTP-poorten |
 | Verkeerd nummer zichtbaar | Zet "Caller ID van de trunk gebruiken" aan in Freedom; het nummer moet van jou zijn |
+
+### TCP in plaats van UDP
+
+Voys accepteert ook TCP, op poort 5060. Achter een router die na een internetonderbreking dode UDP-verbindingen vasthoudt
+is TCP de betere keuze: een dode TCP-verbinding wordt vanzelf gesloten en opnieuw opgebouwd, meestal binnen een kwartier. Zet in de trunk **Transport**
+op **TCP** en **Poort** op `5060`, sla op en controleer of de status **Aangemeld** wordt. Gebeurt dat niet, ga dan terug
+naar UDP en poort `0`.
 
 ## Voorwaarden van Voys voor een eigen centrale
 

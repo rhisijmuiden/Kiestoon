@@ -1,6 +1,6 @@
 # Mail server
 
-Kiestoon sends e-mail for voicemail, faxes, welcome mails, fraud alerts and failed backups. It uses
+Kiestoon sends e-mail for voicemail, faxes, welcome mails, fraud alerts, trunks that are down and failed backups. It uses
 your own SMTP server, so the mail comes from your own domain.
 
 ![Mail server](shot:mail)
@@ -25,7 +25,7 @@ your own SMTP server, so the mail comes from your own domain.
       (scope `https://mail.google.com/`).
     - **None**: for a relay that accepts mail from this server's address.
 4. Fill in the **From address** and **From name**, for example `pbx@example.com` and "Kiestoon".
-5. **Send alerts to**: the address for failed backups, fraud alerts and other problems.
+5. **Send alerts to**: the address for failed backups, fraud alerts, trunks that are down and other problems.
 6. Switch **Sending on** and save.
 7. Under **Send a test**, fill in a recipient and click **Send test**.
 
@@ -45,4 +45,5 @@ waiting.
 | Received faxes as PDF | [Fax](fax.md) |
 | Welcome mail with a set-password link | [Users](users.md#add-employees) |
 | Fraud alerts | [Fraud protection](firewall.md#fraud-protection) |
+| Trunk down, and working again | [Trunks](trunks.md#alerts-and-recovery) |
 | Failed backups | [Backups](backups.md) |

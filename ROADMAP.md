@@ -393,6 +393,9 @@ the testing channel.
 - [x] Appliance ISO (`v0.7.0-rc.42`): the Debian 13 installer with Kiestoon and all packages on the disc, installs without
   internet, boot menu in English and Dutch, BIOS, UEFI and Secure Boot; every release installs it in a virtual machine
   before it is published
+- [x] Trunk alerts and recovery (`v0.7.0-rc.43`): a mail when a trunk is down and when it works again; a UDP trunk whose
+  provider is silent is paused for a few minutes, so the router forgets a dead connection; calls that never reached a
+  trunk show as failed in the call history
 
 Design rule from phase 0 on: all state lives in the data directory (`/var/lib/kiestoon`: database plus files),
 and every generated configuration (Asterisk, firewall, provisioning) can be rebuilt from the database.

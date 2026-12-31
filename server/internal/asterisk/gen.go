@@ -7,6 +7,7 @@ package asterisk
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -37,6 +38,9 @@ type Options struct {
 	SpeechDir string
 	// AGIAddr is the server's FastAGI listener (host:port): speech steps and hot desk logins.
 	AGIAddr string
+	// PausedTrunks are left without registration and contact, so Asterisk sends nothing to their
+	// provider and the router can forget a dead connection (see package trunkwatch).
+	PausedTrunks map[int64]bool
 }
 
 // Files maps a file name in the pbx directory to its contents.
@@ -202,10 +206,8 @@ func genPJSIP(s *pbx.Snapshot, o Options) string {
 		}
 		ep := t.Endpoint()
 		transport := "transport-" + t.Transport
-		hostport := fmt.Sprintf("%s:%d", t.Host, t.Port)
-		if t.Port == 0 {
-			hostport = t.Host // no port: PJSIP follows the DNS SRV records of the host
-		}
+		hostport := trunkHostPort(t)
+		paused := o.PausedTrunks[t.ID]
 		uriSuffix := ""
 		if t.Transport != "udp" {
 			uriSuffix = ";transport=" + t.Transport
@@ -222,6 +224,8 @@ func genPJSIP(s *pbx.Snapshot, o Options) string {
 			x.f("username=%s", esc(authUser))
 			x.f("password=%s", esc(t.Secret))
 			x.nl()
+		}
+		if t.AuthMode == "register" && !paused {
 			x.f("[%s]", ep)
 			x.f("type=registration")
 			x.f("transport=%s", transport)
@@ -240,8 +244,10 @@ func genPJSIP(s *pbx.Snapshot, o Options) string {
 		}
 		x.f("[%s]", ep)
 		x.f("type=aor")
-		x.f("contact=sip:%s%s", hostport, uriSuffix)
-		x.f("qualify_frequency=60")
+		if !paused {
+			x.f("contact=sip:%s%s", hostport, uriSuffix)
+			x.f("qualify_frequency=60")
+		}
 		x.nl()
 		x.f("[%s]", ep)
 		x.f("type=endpoint")
@@ -309,6 +315,15 @@ func genPJSIP(s *pbx.Snapshot, o Options) string {
 	genFederationPJSIP(&x, s)
 	genTeamsPJSIP(&x, s, o)
 	return x.b.String()
+}
+
+// trunkHostPort is the provider's address in a SIP URI. Without a port PJSIP follows the DNS SRV
+// records of the host.
+func trunkHostPort(t pbx.Trunk) string {
+	if t.Port == 0 {
+		return t.Host
+	}
+	return fmt.Sprintf("%s:%d", t.Host, t.Port)
 }
 
 func genRTP(s *pbx.Snapshot) string {
@@ -445,6 +460,10 @@ func genDialplan(s *pbx.Snapshot, o Options) string {
 	} else {
 		order = enabled
 	}
+	// The provider of a paused trunk was silent, so a call over it can hang for half a minute: only
+	// after every other trunk.
+	order = slices.Clone(order)
+	slices.SortStableFunc(order, func(a, b pbx.Trunk) int { return b2i(o.PausedTrunks[a.ID]) - b2i(o.PausedTrunks[b.ID]) })
 	for _, num := range pbx.Reserved {
 		x.f("exten => %s,1,NoOp(Emergency call from ${CALLERID(num)})", num)
 		x.f(" same => n,Set(CDR(kt_emergency)=1)")
@@ -456,7 +475,12 @@ func genDialplan(s *pbx.Snapshot, o Options) string {
 			if cid != "" {
 				x.f(" same => n,Set(CALLERID(num)=%s)", cid)
 			}
-			x.f(" same => n,Dial(PJSIP/112@%s,,T)", t.Endpoint())
+			if o.PausedTrunks[t.ID] {
+				// A paused trunk has no contact, but an emergency call is always tried.
+				x.f(" same => n,Dial(PJSIP/%s/sip:112@%s,,T)", t.Endpoint(), trunkHostPort(t))
+			} else {
+				x.f(" same => n,Dial(PJSIP/112@%s,,T)", t.Endpoint())
+			}
 			x.f(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)`)
 		}
 		x.f(" same => n,Playback(ss-noservice)")

@@ -563,6 +563,31 @@ func (m *Service) SendText(ctx context.Context, kind, to, subject, body string, 
 	return err
 }
 
+// SendTextOrQueue sends a plain text e-mail. When the mail server cannot be reached now, the message
+// waits in the queue: a warning about a trunk often comes at the moment the internet is down too.
+func (m *Service) SendTextOrQueue(ctx context.Context, kind, to, subject, body string) error {
+	s, err := Load(ctx, m.DB)
+	if err != nil {
+		return err
+	}
+	if !s.Enabled {
+		return ErrDisabled
+	}
+	msg := Compose(s, to, subject, body)
+	err = Send(ctx, s, s.FromAddress, []string{to}, msg)
+	m.log(context.WithoutCancel(ctx), to, subject, kind, err)
+	if err == nil {
+		return nil
+	}
+	if err := os.MkdirAll(m.QueueDir, 0o750); err != nil {
+		return err
+	}
+	return Enqueue(m.QueueDir, append([]byte(kindHeader+": "+kind+"\r\n"), msg...))
+}
+
+// kindHeader keeps the kind of a queued message for the mail log. It is not sent along.
+const kindHeader = "X-Kiestoon-Kind"
+
 // SendHTML composes and sends an e-mail with a text and an HTML version.
 func (m *Service) SendHTML(ctx context.Context, kind, to, subject, text, html string, atts ...Attachment) error {
 	s, err := Load(ctx, m.DB)
@@ -642,7 +667,11 @@ func (m *Service) flush(ctx context.Context) {
 		if err == nil {
 			err = Send(ctx, s, s.FromAddress, rcpts, msg)
 		}
-		m.log(ctx, strings.Join(rcpts, ", "), subject, "voicemail", err)
+		kind := "voicemail"
+		if pm, perr := mail.ReadMessage(bytes.NewReader(raw)); perr == nil && pm.Header.Get(kindHeader) != "" {
+			kind = pm.Header.Get(kindHeader)
+		}
+		m.log(ctx, strings.Join(rcpts, ", "), subject, kind, err)
 		m.mu.Lock()
 		if err == nil {
 			delete(m.attempts, name)
@@ -717,7 +746,7 @@ func prepareQueued(raw []byte, s Settings) ([]byte, []string, string, error) {
 		}
 		k, _, _ := strings.Cut(l, ":")
 		k = strings.ToLower(strings.TrimSpace(k))
-		skip = k == "from" || k == "sender" || k == "bcc" || k == "return-path"
+		skip = k == "from" || k == "sender" || k == "bcc" || k == "return-path" || k == strings.ToLower(kindHeader)
 		if !skip {
 			out.WriteString(l + "\r\n")
 		}

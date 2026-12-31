@@ -103,7 +103,7 @@ func (s *Server) plan(ctx context.Context) pbx.NumberPlan {
 
 func (s *Server) asteriskOptions(ctx context.Context) asterisk.Options {
 	o := asterisk.Options{AMIUser: "kiestoon", AMISecret: s.AMI.Secret, MailCmd: "/usr/bin/kiestoon sendmail -t", PromptDir: s.promptDir(), FaxDir: s.faxSpool(),
-		SpeechDir: s.speechSpool(), AGIAddr: s.agiAddr()}
+		SpeechDir: s.speechSpool(), AGIAddr: s.agiAddr(), PausedTrunks: s.pausedTrunks()}
 	if cert, key, public, err := certs.Current(s.Cfg.PBXDir()); err == nil {
 		o.TLSCert, o.TLSKey = cert, key
 		if public {
@@ -376,6 +376,7 @@ func (s *Server) saveTrunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, "trunk.saved", t.Name)
+	s.resetTrunkWatch(r.Context(), t.ID)
 	s.Ast.Changed()
 	s.firewallChanged(r.Context())
 	t.Secret = ""
@@ -388,6 +389,7 @@ func (s *Server) deleteTrunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, "trunk.deleted", r.PathValue("id"))
+	s.resetTrunkWatch(r.Context(), pathID(r))
 	s.Ast.Changed()
 	s.firewallChanged(r.Context())
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -412,6 +414,9 @@ func (s *Server) reregisterTrunk(w http.ResponseWriter, r *http.Request) {
 	if !s.AMI.Connected() {
 		writeErr(w, http.StatusBadGateway, "asterisk_unavailable")
 		return
+	}
+	if _, paused := s.trunkPaused(t.ID); paused {
+		s.resetTrunkWatch(r.Context(), t.ID)
 	}
 	reg := t.Endpoint()
 	before, _ := s.AMI.RegistrationStatus(r.Context(), reg)
@@ -572,6 +577,8 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 		Name   string `json:"name"`
 		Mode   string `json:"mode"`
 		Status string `json:"status"`
+		// Until is when a paused trunk ("recovering") is switched on again.
+		Until string `json:"until,omitempty"`
 	}
 	ts := []trunkState{}
 	for _, t := range trunks {
@@ -590,6 +597,9 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 					st.Status = strings.ToLower(c.Status)
 				}
 			}
+		}
+		if until, paused := s.trunkPaused(t.ID); paused {
+			st.Status, st.Until = "recovering", until.UTC().Format(time.RFC3339)
 		}
 		ts = append(ts, st)
 	}

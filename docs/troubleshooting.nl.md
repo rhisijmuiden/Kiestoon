@@ -39,6 +39,14 @@ in de trunklijst.
     - Heeft de fraudebescherming uitgaand bellen geblokkeerd? Dan tonen het dashboard en **Belfuncties & fraude** dat,
       met een knop **Deblokkeren**.
 
+??? question "Een trunk blijft offline na een internetonderbreking"
+    Waarschijnlijk houdt de router een dode verbinding met de provider vast. Kiestoon [herstelt dit
+    zelf](trunks.md#een-vastgelopen-verbinding-in-de-router) binnen ongeveer 12 minuten bij UDP-trunks, als
+    **Vastgelopen verbinding automatisch herstellen** aan staat. De status is dan *Herstellen*.
+
+    - Daarna nog steeds offline: start de router opnieuw, en kijk of de provider een storing heeft.
+    - Gebeurt het vaak: zet het **Transport** van de trunk op **TCP** als de provider dat ondersteunt.
+
 ??? question "Inkomende gesprekken komen niet aan"
     - Heeft de [inkomende route](routes.md) het nummer precies zoals de provider het stuurt? De trunkinstelling
       **Gebeld nummer komt uit** bepaalt waar Kiestoon het nummer leest.

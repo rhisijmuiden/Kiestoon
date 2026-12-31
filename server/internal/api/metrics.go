@@ -201,7 +201,8 @@ func (s *Server) metricsText(ctx context.Context) string {
 				continue
 			}
 			st, has := state[t.Endpoint()]
-			up := !has || strings.EqualFold(st, "Registered")
+			_, paused := s.trunkPaused(t.ID)
+			up := !paused && (!has || strings.EqualFold(st, "Registered"))
 			p.metric("kiestoon_trunk_up", "gauge", "1 when a trunk is registered (or uses IP authentication).", b2f(up), "trunk", t.Name)
 		}
 	}

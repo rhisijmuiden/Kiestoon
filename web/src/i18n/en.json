@@ -387,7 +387,8 @@
       "rejected": "Rejected",
       "unreachable": "Unreachable",
       "unknown": "Unknown",
-      "failed": "Failed"
+      "failed": "Failed",
+      "recovering": "Recovering"
     }
   },
   "soon": {
@@ -656,7 +657,8 @@
     "extensions": "Employees",
     "subject": "Subject",
     "attachPdf": "Attachments",
-    "logo": "Company logo"
+    "logo": "Company logo",
+    "minutes": "Minutes"
   },
   "extensions": {
     "title": "Extensions",
@@ -813,7 +815,8 @@
           "Status stays Not registered: your network may block DNS SRV or port 6060. Set host sipproxy.voipgrid.nl and port 5060.",
           "Incoming calls end up in the wrong route: set \"Called number comes from\" to To header.",
           "The other side hears nothing or you hear nothing: almost always NAT. Check the public address and the RTP port forward.",
-          "A different number is shown: turn on \"Use the caller ID of the trunk\" in Freedom and check that the number is yours."
+          "A different number is shown: turn on \"Use the caller ID of the trunk\" in Freedom and check that the number is yours.",
+          "The trunk stays offline after an internet interruption, until the router is restarted: the router keeps a dead UDP connection. Set the transport to TCP and the port to 5060."
         ],
         "terms": "Voys supports connecting your own phone system with a VoIP trunk, but does not help with setting up the phone system itself. Voys' fraud detection blocks a trunk when it sees suspicious calls."
       },
@@ -953,7 +956,8 @@
       "unreachable": "Unreachable",
       "unknown": "Unknown",
       "nonqualified": "Not checked",
-      "pending": "Waiting"
+      "pending": "Waiting",
+      "recovering": "Recovering"
     },
     "why": {
       "auth_failed": "Sign-in refused{{code}}: the user name or password is wrong.",
@@ -980,7 +984,20 @@
     "whyShowLog_one": "Show {{count}} log line",
     "whyShowLog_other": "Show {{count}} log lines",
     "whyTitle": "Why {{name}} does not work",
-    "whyOpenLogs": "Open in logs"
+    "whyOpenLogs": "Open in logs",
+    "recoveringHint": "The provider does not answer. Kiestoon pauses this trunk until about {{time}}, so the router forgets the stuck connection. Refresh registration ends the pause.",
+    "watch": {
+      "title": "Alerts and recovery",
+      "alert": "Send an e-mail when a trunk is down",
+      "alertHint": "One mail when a trunk has been down for the time below, and one when it works again.",
+      "email": "Alert email",
+      "emailHint": "Empty: the notification address under Mail server.",
+      "minutes": "Minutes down before the mail",
+      "minutesHint": "Shorter interruptions give no mail.",
+      "noRecipient": "Nobody gets these alerts now. Fill in an address here or a notification address under Mail server, and check that sending is on.",
+      "recover": "Recover a stuck connection automatically",
+      "recoverHint": "For UDP trunks: when the provider has been silent for 5 minutes, Kiestoon pauses the trunk for about 6 minutes, so the router forgets the dead connection. Never during a call. Tried again after 30 minutes and then every hour."
+    }
   },
   "routes": {
     "addInbound": "Add inbound route",

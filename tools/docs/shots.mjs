@@ -35,6 +35,7 @@ export const shots = [
   { name: 'on-call-external', path: '/on-call', run: (p) => tab(p, 'External numbers', 'Externe nummers'), full: true, wait: 600 },
   { name: 'on-call-escalation', path: '/on-call', run: (p) => tab(p, 'Escalation', 'Escalatie'), full: true, wait: 600 },
   { name: 'trunks', path: '/trunks' },
+  { name: 'trunk-watch', path: '/trunks', run: async (p) => { await p.getByText(/^(Recover a stuck connection automatically|Vastgelopen verbinding automatisch herstellen)$/).first().evaluate((e) => e.scrollIntoView({ block: 'center' })) }, wait: 400 },
   { name: 'trunk-edit', path: '/trunks', run: (p) => editRow(p, 'Voys'), selector: dialog },
   { name: 'trunk-numbers', path: '/trunks', run: async (p) => { await editRow(p, 'Voys'); await p.waitForTimeout(400); await p.getByText(/^(Phone numbers|Telefoonnummers)$/).first().scrollIntoViewIfNeeded() }, selector: dialog },
   { name: 'trunk-refresh', path: '/trunks', run: async (p) => { await p.getByRole('row').filter({ hasText: 'Voys' }).first().getByRole('button', { name: /^(Refresh registration|Registratie vernieuwen)$/ }).click(); await p.waitForTimeout(1500) } },

@@ -12,6 +12,7 @@ import { expandBlock, formatNumber, MAX_BLOCK, parseNumbers } from '../lib/numbe
 import { localDocsUrl } from '../components/help'
 import { Link } from 'react-router'
 import { LogLines, type LogEntry } from './Logs'
+import { TrunkWatch } from './TrunkWatch'
 
 type Tab = 'trunks' | 'inbound' | 'outbound'
 
@@ -26,7 +27,7 @@ export function Trunks() {
         { key: 'inbound', label: t('trunks.tabInbound') },
         { key: 'outbound', label: t('trunks.tabOutbound') },
       ]} />
-      {tab === 'trunks' && <TrunkList />}
+      {tab === 'trunks' && <><TrunkList /><TrunkWatch /></>}
       {tab === 'inbound' && <InboundList />}
       {tab === 'outbound' && <OutboundList />}
     </>
@@ -44,6 +45,7 @@ function IconBtn({ label, onClick, danger, children }: { label: string; onClick:
 
 function statusTone(s: string): 'ok' | 'warn' | 'danger' | 'muted' {
   if (s === 'registered' || s === 'reachable') return 'ok'
+  if (s === 'recovering') return 'warn'
   if (s === 'rejected' || s === 'unreachable' || s === 'unregistered') return 'danger'
   return 'muted'
 }
@@ -57,13 +59,14 @@ const blankTrunk: Trunk = {
 }
 
 function TrunkList() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const list = useApi<Trunk[]>('/pbx/trunks')
   const live = useApi<Live>('/live', 5000)
   const [edit, setEdit] = useState<Trunk | null>(null)
   useOpenParam(list.data, setEdit)
   const [refreshing, setRefreshing] = useState<Record<number, boolean>>({})
   const [result, setResult] = useState<Record<number, { status?: string; error?: unknown }>>({})
+  const until = (id: number) => live.data?.trunks.find((x) => x.id === id)?.until
   const state = (id: number) => live.data?.trunks.find((x) => x.id === id)?.status ?? 'unknown'
   async function refresh(x: Trunk) {
     setRefreshing((o) => ({ ...o, [x.id]: true }))
@@ -101,6 +104,7 @@ function TrunkList() {
             <td className={td}>{t(`trunks.mode.${x.authMode}`)}</td>
             <td className={td}>
               <Badge tone={statusTone(state(x.id))} dot>{t(`trunks.state.${state(x.id)}`, { defaultValue: state(x.id) })}</Badge>
+              {until(x.id) && <p className="mt-1 max-w-xs text-xs text-muted">{t('trunks.recoveringHint', { time: new Date(until(x.id)!).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })}</p>}
               <RefreshResult value={result[x.id]} busy={refreshing[x.id]} />
               {x.enabled && <TrunkWhy trunk={x} status={result[x.id]?.status ?? state(x.id)} busy={refreshing[x.id]} />}
             </td>

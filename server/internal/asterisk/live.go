@@ -60,6 +60,9 @@ type Live struct {
 	Contacts      []Contact      `json:"contacts"`
 	Registrations []Registration `json:"registrations"`
 	At            time.Time      `json:"at"`
+	// Complete is false when Asterisk did not answer one of the questions, so an empty list may
+	// mean "not known" instead of "none".
+	Complete bool `json:"-"`
 }
 
 // LiveCache asks Asterisk for the live state at most once a second.
@@ -101,7 +104,9 @@ func (c *LiveCache) Get(ctx context.Context) *Live {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
+	answers := 0
 	if evs, err := c.AMI.List(ctx, Message{{"Action", "CoreShowChannels"}}); err == nil {
+		answers++
 		byID := map[string]*Call{}
 		order := []string{}
 		for _, e := range evs {
@@ -160,6 +165,7 @@ func (c *LiveCache) Get(ctx context.Context) *Live {
 		}
 	}
 	if evs, err := c.AMI.List(ctx, Message{{"Action", "PJSIPShowContacts"}}); err == nil {
+		answers++
 		for _, e := range evs {
 			if e.Get("Event") != "ContactList" {
 				continue
@@ -171,6 +177,7 @@ func (c *LiveCache) Get(ctx context.Context) *Live {
 		}
 	}
 	if evs, err := c.AMI.List(ctx, Message{{"Action", "PJSIPShowRegistrationsOutbound"}}); err == nil {
+		answers++
 		for _, e := range evs {
 			if e.Get("Event") != "OutboundRegistrationDetail" {
 				continue
@@ -178,6 +185,7 @@ func (c *LiveCache) Get(ctx context.Context) *Live {
 			l.Registrations = append(l.Registrations, Registration{Endpoint: e.Get("ObjectName"), Status: e.Get("Status")})
 		}
 	}
+	l.Complete = answers == 3
 	c.last = l
 	return l
 }

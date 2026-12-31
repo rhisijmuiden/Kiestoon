@@ -50,7 +50,8 @@ telefoonnummers ontvangt. Je kunt meerdere trunks hebben, bijvoorbeeld een hoofd
 ## Status
 
 De trunklijst en het dashboard tonen de status van elke trunk: *Aangemeld*, *Bereikbaar*, *Niet aangemeld*,
-*Geweigerd* (verkeerde gebruikersnaam of wachtwoord) of *Onbereikbaar*. Een trunk die offline is geeft een
+*Geweigerd* (verkeerde gebruikersnaam of wachtwoord, of geen antwoord), *Onbereikbaar* of *Herstellen* (zie
+[Meldingen en herstel](#meldingen-en-herstel)). Een trunk die offline is geeft een
 waarschuwing bovenaan het dashboard.
 
 Is een trunk niet aangemeld of niet bereikbaar, dan staat de reden uit het logboek van de telefooncentrale onder de
@@ -77,6 +78,44 @@ dat onder de status:
 ![Registratie vernieuwen](shot:trunk-refresh)
 
 De knop staat er niet bij een trunk met IP-authenticatie (daar valt niets aan te melden) of een trunk die uit staat.
+
+## Meldingen en herstel
+
+Onder **Trunks & routes › Trunks**, onder de lijst, stel je in wat Kiestoon doet als een trunk niet meer werkt. Het
+controleert elke trunk die aan staat om de 30 seconden.
+
+![Meldingen en herstel](shot:trunk-watch)
+
+| Instelling | Wat | Standaard |
+| --- | --- | --- |
+| **E-mail sturen als een trunk niet werkt** | Eén mail als een trunk niet werkt, en één als hij weer werkt, met hoe lang het duurde | Aan |
+| **E-mail voor meldingen** | Wie de mail krijgt. Leeg: het adres onder **Meldingen sturen naar** in [Mailserver](mail.md) | Leeg |
+| **Minuten offline voor de mail** | Kortere onderbrekingen geven geen mail (1 tot 1440) | 5 |
+| **Vastgelopen verbinding automatisch herstellen** | Zie hieronder | Aan |
+
+Ligt het internet er ook uit, dan wacht de mail en gaat hij weg zodra de mailserver bereikbaar is. Uitval, herstel en
+elke automatische reset staan in het [auditlog](users.md#auditlog).
+
+### Een vastgelopen verbinding in de router
+
+Na een korte internetonderbreking kan een router een dode UDP-verbinding met de provider vasthouden. Kiestoon blijft
+proberen zich aan te melden, steeds vanaf dezelfde poort, en juist die pogingen houden de dode verbinding in de router in
+leven. De trunk blijft dan offline tot iemand de router opnieuw start.
+
+Kiestoon herstelt dit zelf bij trunks met transport **UDP**. Heeft de provider 5 minuten helemaal niet geantwoord, dan
+stuurt Kiestoon bijna 6 minuten niets naar die provider. De router vergeet de verbinding, en Kiestoon meldt zich opnieuw
+aan over een verse. De status is dan *Herstellen*, met de tijd waarop de trunk terugkomt.
+
+- Kiestoon doet dit niet als de provider de trunk *weigert*, tijdens een gesprek via de trunk, of als een andere UDP-trunk
+  naar dezelfde host nog werkt.
+- Helpt het niet, dan probeert Kiestoon het na 30 minuten opnieuw en daarna elk uur.
+- Tijdens een pauze gaan gesprekken naar de volgende trunk van de [uitgaande route](routes.md). Noodoproepen (112) gaan
+  eerst via de andere trunks en worden daarna nog wel via de gepauzeerde trunk geprobeerd. Komt het internet tijdens een pauze terug, dan werkt de trunk weer als de
+  pauze voorbij is.
+- **Registratie vernieuwen**, of de trunk aanpassen of uitzetten, beëindigt de pauze.
+
+Trunks met transport TCP of TLS hebben dit niet nodig: het systeem sluit een dode verbinding zelf. Ondersteunt je provider
+TCP en heeft je router hier vaak last van, kies dan **TCP** als transport, bijvoorbeeld bij [Voys](providers/voys.md).
 
 ## Telefoonnummers
 

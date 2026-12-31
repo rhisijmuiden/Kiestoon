@@ -75,6 +75,12 @@ func FromEvent(get func(string) string, loc *time.Location) Record {
 	default:
 		r.Direction = "internal"
 	}
+	// Dial could not even make a channel to the trunk (trunk offline). The dialplan then plays "all
+	// circuits are busy", which answers the caller, so Asterisk calls the record answered. A call
+	// that reached the provider always has a destination channel.
+	if r.Direction == "outbound" && r.LastApp == "Dial" && r.DstChannel == "" && r.Disposition == "ANSWERED" {
+		r.Disposition, r.BillSec, r.Answer = "FAILED", 0, ""
+	}
 	return r
 }
 

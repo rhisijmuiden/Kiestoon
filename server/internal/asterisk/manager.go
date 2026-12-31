@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"sync"
@@ -39,6 +40,8 @@ type Manager struct {
 	// unloaded are the files Asterisk has not loaded yet, because it could not be reached.
 	unloaded map[string]bool
 	lastLoad time.Time
+	// paused are the paused trunks in the configuration Asterisk runs with, nil when not known (yet).
+	paused map[int64]bool
 }
 
 // Status is shown in the UI.
@@ -184,7 +187,8 @@ func (m *Manager) Apply(ctx context.Context) error {
 	if err != nil {
 		return m.fail(err)
 	}
-	files := Generate(snap, m.Options(ctx))
+	opts := m.Options(ctx)
+	files := Generate(snap, opts)
 	if err := os.MkdirAll(m.Dir, 0o750); err != nil {
 		return m.fail(err)
 	}
@@ -220,6 +224,7 @@ func (m *Manager) Apply(ctx context.Context) error {
 		m.restartSince = time.Now()
 	}
 	connected := m.AMI.Connected()
+	pjsipFirst := pauseEnds(m.paused, opts.PausedTrunks)
 	load := make([]string, 0, len(m.unloaded))
 	for f := range m.unloaded {
 		load = append(load, f)
@@ -231,7 +236,10 @@ func (m *Manager) Apply(ctx context.Context) error {
 	if len(load) == 0 || !connected {
 		return nil
 	}
-	sort.Strings(load)
+	sort.Strings(load) // extensions.conf before pjsip.conf
+	if i := slices.Index(load, "pjsip.conf"); i > 0 && pjsipFirst {
+		load = slices.Insert(slices.Delete(load, i, i+1), 0, "pjsip.conf")
+	}
 	for _, f := range load {
 		for _, cmd := range ChangedModules([]string{f}) {
 			cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -248,8 +256,27 @@ func (m *Manager) Apply(ctx context.Context) error {
 			}
 		}
 	}
+	m.mu.Lock()
+	m.paused = map[int64]bool{}
+	for id := range opts.PausedTrunks {
+		m.paused[id] = true
+	}
+	m.mu.Unlock()
 	m.Log.Info("asterisk configuration applied", "files", load)
 	return nil
+}
+
+// pauseEnds reports whether pjsip.conf has to be loaded before extensions.conf. The dialplan calls
+// 112 over a paused trunk by its address and over any other trunk by its contact, so the contact
+// must be there before the dialplan uses it, and may go only after the dialplan stopped using it.
+// Without a known previous state (the portal just started) a pause may have been left behind.
+func pauseEnds(before, now map[int64]bool) bool {
+	for id := range now {
+		if !before[id] {
+			return false
+		}
+	}
+	return before == nil || len(before) > len(now)
 }
 
 // notDelivered reports whether a command may not have reached Asterisk, as opposed to one that

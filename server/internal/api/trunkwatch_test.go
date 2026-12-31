@@ -1,10 +1,14 @@
 package api
 
 import (
+	"bufio"
 	"context"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -239,5 +243,74 @@ func TestTrunkWatchMailIsQueued(t *testing.T) {
 	defer s.trunks.mails.Unlock()
 	if n := s.Mail.Pending(); n != 1 {
 		t.Fatalf("%d mails in the queue, want 1", n)
+	}
+}
+
+// When the portal stops during a pause, Asterisk gets the trunk back before the portal is gone.
+func TestTrunkPauseEndsAtShutdown(t *testing.T) {
+	c, s := adminClient(t)
+	addWatchedTrunk(t, c)
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	var reloads atomic.Int32
+	go func() {
+		conn, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		fmt.Fprint(conn, "Asterisk Call Manager/11.0.0\r\n")
+		id := ""
+		for sc := bufio.NewScanner(conn); sc.Scan(); {
+			switch k, v, _ := strings.Cut(sc.Text(), ": "); k {
+			case "Command":
+				if v == "module reload res_pjsip.so" {
+					reloads.Add(1)
+				}
+			case "ActionID":
+				id = v
+			case "":
+				fmt.Fprintf(conn, "Response: Success\r\nActionID: %s\r\n\r\n", id)
+			}
+		}
+	}()
+	amiCtx, stopAMI := context.WithCancel(context.Background())
+	defer stopAMI()
+	s.AMI.Addr = l.Addr().String()
+	go s.AMI.Run(amiCtx)
+	for deadline := time.Now().Add(5 * time.Second); !s.AMI.Connected(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("not connected")
+		}
+	}
+
+	ctx, stop := context.WithCancel(context.Background())
+	now := time.Now()
+	for range 12 {
+		now = now.Add(trunkWatchEvery)
+		s.trunkWatchStep(ctx, liveTrunk("Rejected", "Unreachable"), now)
+	}
+	if len(s.pausedTrunks()) != 1 || strings.Contains(pjsipConf(t, s), "type=registration") {
+		t.Fatal("not paused")
+	}
+	before := reloads.Load()
+	stop()
+	end, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	s.EndTrunkPauses(end)
+	if !strings.Contains(pjsipConf(t, s), "type=registration") || reloads.Load() != before+1 {
+		t.Fatalf("trunk still paused, %d reloads", reloads.Load()-before)
+	}
+	st := trunkwatch.State{}
+	if err := store.GetJSON(end, s.DB, trunkwatch.StateKey, &st); err != nil || len(st.Held) != 0 || len(st.Down) != 1 {
+		t.Fatalf("stored state: %v %+v", err, st)
+	}
+	// A look at the trunks that was still going on does not start a pause again.
+	s.trunkWatchStep(end, liveTrunk("Rejected", "Unreachable"), now.Add(2*time.Hour))
+	if len(s.pausedTrunks()) != 0 {
+		t.Fatal("paused again while stopping")
 	}
 }

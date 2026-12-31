@@ -28,6 +28,8 @@ type trunkWatch struct {
 	saved string
 	// mails keeps the mails in order: down before recovered.
 	mails sync.Mutex
+	// closed stops new pauses while the portal shuts down.
+	closed bool
 }
 
 const trunkWatchEvery = 30 * time.Second
@@ -114,6 +116,10 @@ func (s *Server) trunkWatchStep(ctx context.Context, l *asterisk.Live, now time.
 	to := s.trunkAlertAddress(ctx, set)
 
 	s.trunks.mu.Lock()
+	if s.trunks.closed {
+		s.trunks.mu.Unlock()
+		return
+	}
 	events := s.trunks.state.Step(now, watchedTrunks(all, l), set, set.Alert && to != "")
 	changed := false
 	for _, e := range events {
@@ -129,14 +135,39 @@ func (s *Server) trunkWatchStep(ctx context.Context, l *asterisk.Live, now time.
 	if changed {
 		s.applyTrunkPauses(ctx)
 	}
+	s.clearHeldTrunks(ctx)
+	s.reportTrunks(ctx, events, set, to)
+}
+
+// clearHeldTrunks removes the note that Asterisk may run without some trunks, once it has loaded a
+// configuration with all of them.
+func (s *Server) clearHeldTrunks(ctx context.Context) {
 	s.trunks.mu.Lock()
+	defer s.trunks.mu.Unlock()
 	if len(s.trunks.state.Held) > 0 && len(s.trunks.state.PausedIDs()) == 0 && s.Ast.Loaded("pjsip.conf") {
 		s.trunks.state.Held = nil
 		s.saveTrunkWatch(ctx)
 	}
-	s.trunks.mu.Unlock()
+}
 
-	s.reportTrunks(ctx, events, set, to)
+// EndTrunkPauses switches paused trunks on again when the portal stops: Asterisk keeps running, and
+// nobody else would end the pause. It needs a working AMI connection, and a ctx that outlives the
+// one the portal ran with. What fails is repaired at the next start (see loadTrunkWatch).
+func (s *Server) EndTrunkPauses(ctx context.Context) {
+	s.trunks.mu.Lock()
+	s.trunks.closed = true
+	held := len(s.trunks.state.Held) > 0
+	if held {
+		s.trunks.state.Clear()
+		s.Ast.NeedsLoad("pjsip.conf", "extensions.conf")
+	}
+	s.trunks.mu.Unlock()
+	if !held {
+		return
+	}
+	s.applyTrunkPauses(ctx)
+	s.clearHeldTrunks(ctx)
+	store.Audit(ctx, s.DB, 0, "trunk.resumed", "the portal stops", "")
 }
 
 // expireTrunkPauses ends pauses whose time is up while Asterisk cannot be asked anything.

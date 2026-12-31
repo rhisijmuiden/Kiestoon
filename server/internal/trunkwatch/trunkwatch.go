@@ -221,6 +221,9 @@ func (s *State) Expire(now time.Time) bool {
 	return len(s.holds) != n
 }
 
+// Clear ends all pauses.
+func (s *State) Clear() { s.holds = nil }
+
 // Reset ends the pause a trunk is in (together with the trunks paused with it) and starts the wait
 // for a next one over, because the administrator changed or refreshed the trunk.
 func (s *State) Reset(id int64, now time.Time) bool {

@@ -107,8 +107,9 @@ over a fresh one. The status is then *Recovering*, with the time the trunk comes
 - Kiestoon does not do this when the provider *refuses* the trunk, during a call over the trunk, or when another UDP trunk
   to the same host still works.
 - When it does not help, Kiestoon tries again after 30 minutes and then every hour.
-- During a pause calls go to the next trunk of the [outbound route](routes.md). Emergency calls (112) are still tried
-  over the paused trunk. If the internet comes back during a pause, the trunk works again when the pause ends.
+- During a pause calls go to the next trunk of the [outbound route](routes.md). Emergency calls (112) go over
+  the other trunks first and are then still tried over the paused trunk. If the internet comes back during a pause, the
+  trunk works again when the pause ends.
 - **Refresh registration**, or changing or switching off the trunk, ends the pause.
 
 Trunks with transport TCP or TLS do not need this: the system closes a dead connection by itself. If your provider

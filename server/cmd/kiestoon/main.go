@@ -120,7 +120,10 @@ func serve(log *slog.Logger) error {
 	srv.LoadProxySettings(ctx)
 	srv.LoadTrustedNetworks(ctx)
 
-	go srv.AMI.Run(ctx)
+	// The connection to Asterisk outlives ctx: paused trunks are switched on again at the very end.
+	amiCtx, stopAMI := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopAMI()
+	go srv.AMI.Run(amiCtx)
 	go srv.Ast.Run(ctx)
 	go srv.Mail.Run(ctx)
 	go srv.RunScheduler(ctx)
@@ -160,7 +163,11 @@ func serve(log *slog.Logger) error {
 	if srv.PhoneWeb != nil {
 		go servePhoneWeb(ctx, cfg, log, srv.PhoneWeb)
 	}
-	return listen(ctx, cfg, log, mux)
+	err = listen(ctx, cfg, log, mux)
+	endCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	srv.EndTrunkPauses(endCtx)
+	return err
 }
 
 // servePhoneWeb runs the gateway to the phones' own web interfaces, on HTTP and HTTPS (with the

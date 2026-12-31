@@ -7,6 +7,7 @@ package asterisk
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -459,6 +460,10 @@ func genDialplan(s *pbx.Snapshot, o Options) string {
 	} else {
 		order = enabled
 	}
+	// The provider of a paused trunk was silent, so a call over it can hang for half a minute: only
+	// after every other trunk.
+	order = slices.Clone(order)
+	slices.SortStableFunc(order, func(a, b pbx.Trunk) int { return b2i(o.PausedTrunks[a.ID]) - b2i(o.PausedTrunks[b.ID]) })
 	for _, num := range pbx.Reserved {
 		x.f("exten => %s,1,NoOp(Emergency call from ${CALLERID(num)})", num)
 		x.f(" same => n,Set(CDR(kt_emergency)=1)")

@@ -387,7 +387,8 @@
       "rejected": "Geweigerd",
       "unreachable": "Onbereikbaar",
       "unknown": "Onbekend",
-      "failed": "Mislukt"
+      "failed": "Mislukt",
+      "recovering": "Herstellen"
     }
   },
   "soon": {
@@ -656,7 +657,8 @@
     "extensions": "Medewerkers",
     "subject": "Onderwerp",
     "attachPdf": "Bijlagen",
-    "logo": "Bedrijfslogo"
+    "logo": "Bedrijfslogo",
+    "minutes": "Minuten"
   },
   "extensions": {
     "title": "Toestelnummers",
@@ -813,7 +815,8 @@
           "Status blijft Niet aangemeld: je netwerk blokkeert misschien DNS SRV of poort 6060. Vul host sipproxy.voipgrid.nl en poort 5060 in.",
           "Inkomende gesprekken komen in de verkeerde route: zet \"Gebeld nummer komt uit\" op To-header.",
           "De andere kant hoort niets of jij hoort niets: bijna altijd NAT. Controleer het publieke adres en het doorsturen van de RTP-poorten.",
-          "Er wordt een ander nummer getoond: zet \"Caller ID van de trunk gebruiken\" aan in Freedom en controleer of het nummer van jou is."
+          "Er wordt een ander nummer getoond: zet \"Caller ID van de trunk gebruiken\" aan in Freedom en controleer of het nummer van jou is.",
+          "De trunk blijft na een internetonderbreking offline tot de router opnieuw start: de router houdt een dode UDP-verbinding vast. Zet het transport op TCP en de poort op 5060."
         ],
         "terms": "Voys ondersteunt het koppelen van je eigen telefooncentrale via een VoIP-trunk, maar helpt niet bij het instellen van de centrale zelf. De fraudedetectie van Voys blokkeert een trunk bij verdacht belverkeer."
       },
@@ -953,7 +956,8 @@
       "unreachable": "Onbereikbaar",
       "unknown": "Onbekend",
       "nonqualified": "Niet gecontroleerd",
-      "pending": "Wachten"
+      "pending": "Wachten",
+      "recovering": "Herstellen"
     },
     "why": {
       "auth_failed": "Aanmelden geweigerd{{code}}: de gebruikersnaam of het wachtwoord klopt niet.",
@@ -980,7 +984,20 @@
     "whyShowLog_one": "{{count}} logregel tonen",
     "whyShowLog_other": "{{count}} logregels tonen",
     "whyTitle": "Waarom {{name}} niet werkt",
-    "whyOpenLogs": "Openen in logboeken"
+    "whyOpenLogs": "Openen in logboeken",
+    "recoveringHint": "De provider antwoordt niet. Kiestoon pauzeert deze trunk tot ongeveer {{time}}, zodat de router de vastgelopen verbinding vergeet. Registratie vernieuwen beëindigt de pauze.",
+    "watch": {
+      "title": "Meldingen en herstel",
+      "alert": "E-mail sturen als een trunk niet werkt",
+      "alertHint": "Eén mail als een trunk zo lang niet werkt als hieronder staat, en één als hij weer werkt.",
+      "email": "E-mail voor meldingen",
+      "emailHint": "Leeg: het meldingsadres onder Mailserver.",
+      "minutes": "Minuten offline voor de mail",
+      "minutesHint": "Kortere onderbrekingen geven geen mail.",
+      "noRecipient": "Niemand krijgt deze meldingen nu. Vul hier een adres in of een meldingsadres onder Mailserver, en controleer of versturen aan staat.",
+      "recover": "Vastgelopen verbinding automatisch herstellen",
+      "recoverHint": "Voor UDP-trunks: als de provider 5 minuten zwijgt, pauzeert Kiestoon de trunk ongeveer 6 minuten, zodat de router de dode verbinding vergeet. Nooit tijdens een gesprek. Daarna opnieuw na 30 minuten en vervolgens elk uur."
+    }
   },
   "routes": {
     "addInbound": "Inkomende route toevoegen",

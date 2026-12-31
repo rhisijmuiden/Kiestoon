@@ -275,6 +275,17 @@ De reden uit het Asterisk-logboek naast de trunk, en een knop om de registratie 
 
 <div class="kt-feature" markdown>
 
+### [Trunkmeldingen en herstel](trunks.md#meldingen-en-herstel)
+
+Een mail als een trunk niet werkt en als hij weer werkt, en automatisch herstel van een verbinding die in de router
+vastzit.
+
+![Trunkmeldingen en herstel](shot:trunk-watch)
+
+</div>
+
+<div class="kt-feature" markdown>
+
 ### [Microsoft Teams Direct Routing](teams.md)
 
 Teams-gebruikers bellen en worden gebeld via Kiestoon, als toestel zoals elk ander.

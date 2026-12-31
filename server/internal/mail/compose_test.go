@@ -37,3 +37,16 @@ func TestComposeHTMLWithAttachment(t *testing.T) {
 		t.Fatalf("plain: %s", mt)
 	}
 }
+
+// A mail that could not be sent keeps its kind in the queue; the recipient does not see it.
+func TestQueuedKindIsNotSent(t *testing.T) {
+	s := Settings{FromAddress: "pbx@example.com", FromName: "Kiestoon"}
+	raw := append([]byte(kindHeader+": trunk\r\n"), Compose(s, "it@example.com", "Trunk down: Provider", "Hello")...)
+	msg, rcpts, subject, err := prepareQueued(raw, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(msg), kindHeader) || len(rcpts) != 1 || rcpts[0] != "it@example.com" || subject != "Trunk down: Provider" {
+		t.Fatalf("%v %q\n%s", rcpts, subject, msg)
+	}
+}

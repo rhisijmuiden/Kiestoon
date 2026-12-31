@@ -50,7 +50,8 @@ numbers. You can have several trunks, for example a main provider and a backup.
 ## Status
 
 The trunk list and the dashboard show the status of every trunk: *Registered*, *Reachable*, *Not registered*,
-*Rejected* (wrong username or password) or *Unreachable*. A trunk that is offline shows a warning at the top of the
+*Rejected* (wrong username or password, or no answer), *Unreachable* or *Recovering* (see
+[Alerts and recovery](#alerts-and-recovery)). A trunk that is offline shows a warning at the top of the
 dashboard.
 
 When a trunk is not registered or not reachable, the reason from the phone system log is shown under the status,
@@ -75,6 +76,43 @@ registered*. Kiestoon waits a few seconds for the provider's answer and shows it
 ![Refresh registration](shot:trunk-refresh)
 
 The button is not there for a trunk with IP authentication (there is nothing to sign in) or a trunk that is turned off.
+
+## Alerts and recovery
+
+Under **Trunks & routes › Trunks**, below the list, you set what Kiestoon does when a trunk stops working. It checks
+every enabled trunk every 30 seconds.
+
+![Alerts and recovery](shot:trunk-watch)
+
+| Setting | What | Default |
+| --- | --- | --- |
+| **Send an e-mail when a trunk is down** | One mail when a trunk is down, and one when it works again, with how long it lasted | On |
+| **Alert email** | Who gets the mail. Empty: the address under **Send alerts to** in [Mail server](mail.md) | Empty |
+| **Minutes down before the mail** | Shorter interruptions give no mail (1 to 1440) | 5 |
+| **Recover a stuck connection automatically** | See below | On |
+
+When the internet is down as well, the mail waits and is sent as soon as the mail server can be reached. Down,
+recovery and every automatic reset are in the [audit log](users.md#audit-log).
+
+### A stuck connection in the router
+
+After a short internet interruption a router can keep a dead UDP connection to the provider. Kiestoon keeps trying to
+sign in, always from the same port, and exactly those attempts keep the dead connection in the router alive. The trunk
+then stays offline until somebody restarts the router.
+
+Kiestoon repairs this itself for trunks with transport **UDP**. When the provider has not answered at all for 5 minutes,
+it sends nothing to that provider for almost 6 minutes. The router forgets the connection, and Kiestoon signs in again
+over a fresh one. The status is then *Recovering*, with the time the trunk comes back.
+
+- Kiestoon does not do this when the provider *refuses* the trunk, during a call over the trunk, or when another UDP trunk
+  to the same host still works.
+- When it does not help, Kiestoon tries again after 30 minutes and then every hour.
+- During a pause calls go to the next trunk of the [outbound route](routes.md). Emergency calls (112) are still tried
+  over the paused trunk. If the internet comes back during a pause, the trunk works again when the pause ends.
+- **Refresh registration**, or changing or switching off the trunk, ends the pause.
+
+Trunks with transport TCP or TLS do not need this: the system closes a dead connection by itself. If your provider
+supports TCP and your router causes this often, choose **TCP** as transport, for example for [Voys](providers/voys.md).
 
 ## Phone numbers
 

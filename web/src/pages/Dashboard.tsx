@@ -82,7 +82,7 @@ export function Dashboard() {
             {l?.trunks.map((tr) => (
               <li key={tr.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/60 px-4 py-2.5">
                 <span className="text-sm text-ink">{tr.name}</span>
-                <Badge tone={okTrunk.has(tr.status) ? 'ok' : tr.status === 'unknown' ? 'muted' : 'danger'} dot>{t(`dashboard.trunkStatus.${tr.status}`, { defaultValue: tr.status })}</Badge>
+                <Badge tone={okTrunk.has(tr.status) ? 'ok' : tr.status === 'unknown' ? 'muted' : tr.status === 'recovering' ? 'warn' : 'danger'} dot>{t(`dashboard.trunkStatus.${tr.status}`, { defaultValue: tr.status })}</Badge>
               </li>
             ))}
           </ul>

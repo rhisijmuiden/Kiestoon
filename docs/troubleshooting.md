@@ -35,6 +35,14 @@ or why a call fails. A trunk that does not work shows the reason from the log in
     - Did fraud protection block outbound calls? Then the dashboard and **Call features & fraud** show it, with an
       **Unblock** button.
 
+??? question "A trunk stays offline after an internet interruption"
+    The router probably keeps a dead connection to the provider. Kiestoon [recovers from this by
+    itself](trunks.md#a-stuck-connection-in-the-router) within about 12 minutes for UDP trunks, when **Recover a stuck
+    connection automatically** is on. The status is then *Recovering*.
+
+    - Still offline after that: restart the router, and check whether the provider has an outage.
+    - It happens often: set the **Transport** of the trunk to **TCP** when the provider supports it.
+
 ??? question "Incoming calls do not arrive"
     - Does the [inbound route](routes.md) have the number exactly as the provider sends it? The trunk setting **Called
       number comes from** decides where Kiestoon reads the number.

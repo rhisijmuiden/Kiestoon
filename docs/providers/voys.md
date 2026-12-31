@@ -65,9 +65,17 @@ pattern with that prefix if you want this.
 |---|---|
 | Status **Rejected** | Wrong Account ID or password. Copy the password again from Freedom |
 | Status stays **Not registered** | Your network may block DNS SRV or port 6060. Set host `sipproxy.voipgrid.nl` and port `5060` |
+| Offline after an internet interruption until the router restarts | The router keeps a dead UDP connection. Kiestoon [recovers from it](../trunks.md#alerts-and-recovery); to avoid it, use TCP (below) |
 | Incoming calls reach the wrong route | Set **Called number comes from** to **To header** |
 | One-way or no audio | NAT: check the public address and the RTP port forward |
 | Wrong number shown | Turn on "Use the caller ID of the trunk" in Freedom; the number must be yours |
+
+### TCP instead of UDP
+
+Voys also accepts TCP, on port 5060. Behind a router that keeps dead UDP connections after an internet interruption,
+TCP is the better choice: a dead TCP connection is closed and set up again by itself. In the trunk, set **Transport** to
+**TCP** and **Port** to `5060`, save and check that the status becomes **Registered**. If it does not, go back to UDP
+and port `0`.
 
 ## Voys terms for your own PBX
 

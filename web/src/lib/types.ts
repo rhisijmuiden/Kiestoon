@@ -60,6 +60,8 @@ export type Trunk = {
   numbers: string[]
 }
 
+export type TrunkWatchSettings = { alert: boolean; email: string; minutes: number; recover: boolean; /** Where alerts go now; empty: nowhere. */ recipient: string }
+
 /** A trunk number with the inbound route that answers it. */
 export type NumberInfo = {
   number: string
@@ -111,7 +113,7 @@ export type Live = {
   connected: boolean
   calls: LiveCall[]
   contacts: LiveContact[]
-  trunks: { id: number; name: string; mode: string; status: string }[]
+  trunks: { id: number; name: string; mode: string; status: string; /** End of the pause of a trunk that is recovering. */ until?: string }[]
   extensions: number
   registered: number
   stats: { today: number; answered: number; missed: number; inbound: number; outbound: number }

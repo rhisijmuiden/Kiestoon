@@ -1005,6 +1005,10 @@ var migrations = []string{
 	CREATE TRIGGER oncall_shifts_contact_gone AFTER DELETE ON oncall_contacts BEGIN
 		DELETE FROM oncall_shifts WHERE user_id = -OLD.id;
 	END;`,
+
+	// Outbound calls that never reached the trunk were stored as answered (see cdr.FromEvent).
+	`UPDATE cdr SET disposition = 'FAILED', billsec = 0, answer_at = ''
+		WHERE direction = 'outbound' AND last_app = 'Dial' AND dst_channel = '' AND disposition = 'ANSWERED';`,
 }
 
 // fkOff marks a migration that rebuilds tables: it runs with foreign key enforcement off, so

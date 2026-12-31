@@ -108,6 +108,8 @@ type Server struct {
 	crmLive *crmState
 	// quality follows the RTCP reports of the calls going on.
 	quality qualityState
+	// trunks watches the trunks: mails when one is down and pauses one with a dead connection.
+	trunks trunkWatch
 	// imports are the uploads of other phone systems being imported.
 	imports importSessions
 	// mcp is the MCP server for AI assistants: proposals, OAuth codes and rate limits.
@@ -247,6 +249,7 @@ func (s *Server) Routes() http.Handler {
 	s.mobileRoutes(mux, admin, full)
 	s.crmRoutes(mux, admin, recep, full)
 	s.qualityRoutes(mux, admin)
+	s.trunkWatchRoutes(mux, admin)
 	s.onCallRoutes(mux, admin, full)
 	s.importRoutes(mux, admin)
 	s.mcpRoutes(mux, admin, full)

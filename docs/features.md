@@ -275,6 +275,16 @@ The reason from the Asterisk log next to the trunk, and a refresh button.
 
 <div class="kt-feature" markdown>
 
+### [Trunk alerts and recovery](trunks.md#alerts-and-recovery)
+
+A mail when a trunk is down and when it works again, and automatic recovery of a connection that got stuck in the router.
+
+![Trunk alerts and recovery](shot:trunk-watch)
+
+</div>
+
+<div class="kt-feature" markdown>
+
 ### [Microsoft Teams Direct Routing](teams.md)
 
 Teams users call and are called through Kiestoon, as an extension like any other.

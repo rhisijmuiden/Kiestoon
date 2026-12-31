@@ -1,7 +1,7 @@
 # Mailserver
 
-Kiestoon stuurt e-mail voor voicemail, faxen, welkomstmails, meldingen bij fraude en mislukte back-ups. Het gebruikt
-je eigen SMTP-server, dus de mail komt van je eigen domein.
+Kiestoon stuurt e-mail voor voicemail, faxen, welkomstmails, meldingen bij fraude, trunks die niet werken en mislukte
+back-ups. Het gebruikt je eigen SMTP-server, dus de mail komt van je eigen domein.
 
 ![Mailserver](shot:mail)
 
@@ -26,7 +26,8 @@ je eigen SMTP-server, dus de mail komt van je eigen domein.
       (scope `https://mail.google.com/`).
     - **Geen**: voor een relay die mail van het adres van deze server accepteert.
 4. Vul het **Afzenderadres** en de **Afzendernaam** in, bijvoorbeeld `pbx@example.com` en "Kiestoon".
-5. **Meldingen sturen naar**: het adres voor mislukte back-ups, fraudemeldingen en andere problemen.
+5. **Meldingen sturen naar**: het adres voor mislukte back-ups, fraudemeldingen, trunks die niet werken en andere
+   problemen.
 6. Zet **Versturen aan** en sla op.
 7. Vul onder **Test versturen** een ontvanger in en klik op **Test versturen**.
 
@@ -46,4 +47,5 @@ wachten.
 | Ontvangen faxen als PDF | [Fax](fax.md) |
 | Welkomstmail met link om een wachtwoord te kiezen | [Gebruikers](users.md#medewerkers-toevoegen) |
 | Fraudemeldingen | [Fraudebescherming](firewall.md#fraudebescherming) |
+| Trunk werkt niet, en werkt weer | [Trunks](trunks.md#meldingen-en-herstel) |
 | Mislukte back-ups | [Back-ups](backups.md) |

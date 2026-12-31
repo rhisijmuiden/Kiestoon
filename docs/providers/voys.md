@@ -73,7 +73,7 @@ pattern with that prefix if you want this.
 ### TCP instead of UDP
 
 Voys also accepts TCP, on port 5060. Behind a router that keeps dead UDP connections after an internet interruption,
-TCP is the better choice: a dead TCP connection is closed and set up again by itself. In the trunk, set **Transport** to
+TCP is the better choice: a dead TCP connection is closed and set up again by itself, usually within a quarter of an hour. In the trunk, set **Transport** to
 **TCP** and **Port** to `5060`, save and check that the status becomes **Registered**. If it does not, go back to UDP
 and port `0`.
 

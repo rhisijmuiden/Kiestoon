@@ -69,7 +69,7 @@ toe als je dat wilt.
 ### TCP in plaats van UDP
 
 Voys accepteert ook TCP, op poort 5060. Achter een router die na een internetonderbreking dode UDP-verbindingen vasthoudt
-is TCP de betere keuze: een dode TCP-verbinding wordt vanzelf gesloten en opnieuw opgebouwd. Zet in de trunk **Transport**
+is TCP de betere keuze: een dode TCP-verbinding wordt vanzelf gesloten en opnieuw opgebouwd, meestal binnen een kwartier. Zet in de trunk **Transport**
 op **TCP** en **Poort** op `5060`, sla op en controleer of de status **Aangemeld** wordt. Gebeurt dat niet, ga dan terug
 naar UDP en poort `0`.
 

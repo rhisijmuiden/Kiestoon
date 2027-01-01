@@ -592,7 +592,7 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if t.AuthMode == "ip" {
-			for _, c := range l.Contacts {
+			for _, c := range l.Fixed {
 				if c.Endpoint == t.Endpoint() {
 					st.Status = strings.ToLower(c.Status)
 				}

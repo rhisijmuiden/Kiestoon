@@ -72,7 +72,7 @@ func (s *Server) teamsStatus(ctx context.Context, t pbx.TeamsSettings) teamsStat
 	st.Connected = l.Connected
 	for _, h := range pbx.TeamsHubs {
 		hub := teamsHub{Host: h, Status: "unknown"}
-		for _, c := range l.Contacts {
+		for _, c := range l.Fixed {
 			if c.Endpoint == asterisk.TeamsEndpoint && strings.Contains(c.URI, "@"+h+":") || c.Endpoint == asterisk.TeamsEndpoint && strings.Contains(c.URI, ":"+h+":") {
 				hub.Status, hub.RTTMs = strings.ToLower(c.Status), c.RTTMs
 			}

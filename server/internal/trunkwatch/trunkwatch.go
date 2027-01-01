@@ -113,7 +113,7 @@ func Classify(authMode, registration string, contacts []string) Health {
 	}
 	if authMode == "ip" {
 		switch {
-		case has("Reachable"), has("NonQualified"):
+		case has("Reachable"):
 			return Up
 		case has("Unreachable"):
 			return Silent
@@ -137,7 +137,9 @@ type Trunk struct {
 	Name string
 	Host string
 	// UDP trunks are the only ones that are paused: the system ends a dead TCP connection itself.
-	UDP    bool
+	UDP bool
+	// IP trunks do not register: whether they work shows only from the answers to OPTIONS.
+	IP     bool
 	Health Health
 	// Busy is a call that the provider takes part in.
 	Busy bool
@@ -169,8 +171,11 @@ type State struct {
 	Down map[int64]*Outage `json:"down"`
 	// Held are the trunks Asterisk may be running without. It is stored before a pause starts and
 	// cleared by the caller when Asterisk has loaded a configuration with all trunks again.
-	Held  []int64 `json:"held"`
-	holds []hold
+	Held []int64 `json:"held"`
+	// Answers has the IP trunks that ever answered OPTIONS, with their host. Some providers never do
+	// while calls work, so silence of any other IP trunk says nothing.
+	Answers map[int64]string `json:"answers,omitempty"`
+	holds   []hold
 }
 
 // Kinds of Event.
@@ -257,6 +262,22 @@ func (s *State) Step(now time.Time, trunks []Trunk, set Settings, canMail bool) 
 	for id := range s.Down {
 		if _, ok := byID[id]; !ok {
 			delete(s.Down, id) // deleted or switched off
+		}
+	}
+	trunks = slices.Clone(trunks)
+	for i, t := range trunks {
+		if !t.IP {
+			continue
+		}
+		if t.Health == Up {
+			if s.Answers == nil {
+				s.Answers = map[int64]string{}
+			}
+			s.Answers[t.ID] = hostKey(t)
+		} else if s.Answers[t.ID] != hostKey(t) {
+			trunks[i].Health = Unknown
+			byID[t.ID] = trunks[i]
+			delete(s.Down, t.ID) // another host since the outage began
 		}
 	}
 	for _, t := range trunks {

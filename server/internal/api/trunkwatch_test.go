@@ -24,7 +24,7 @@ func liveTrunk(reg, contact string) *asterisk.Live {
 		l.Registrations = []asterisk.Registration{{Endpoint: "trunk-1", Status: reg}}
 	}
 	if contact != "" {
-		l.Contacts = []asterisk.Contact{{Endpoint: "trunk-1", Status: contact}}
+		l.Fixed = []asterisk.Contact{{Endpoint: "trunk-1", Status: contact}}
 	}
 	return l
 }

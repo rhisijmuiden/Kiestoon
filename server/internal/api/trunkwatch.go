@@ -207,13 +207,31 @@ func (s *Server) applyTrunkPauses(ctx context.Context) {
 	s.Live.Invalidate()
 }
 
+// fixedEndpoints are the endpoints with an address from the configuration: the enabled trunks and Teams.
+func (s *Server) fixedEndpoints(ctx context.Context) ([]string, error) {
+	all, err := s.PBX.Trunks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, t := range all {
+		if t.Enabled {
+			out = append(out, t.Endpoint())
+		}
+	}
+	if t, err := pbx.LoadTeams(ctx, s.DB); err == nil && t.Enabled {
+		out = append(out, asterisk.TeamsEndpoint)
+	}
+	return out, nil
+}
+
 // watchedTrunks combines the enabled trunks with what Asterisk says about them.
 func watchedTrunks(all []pbx.Trunk, l *asterisk.Live) []trunkwatch.Trunk {
 	regs, contacts, busy := map[string]string{}, map[string][]string{}, map[string]bool{}
 	for _, r := range l.Registrations {
 		regs[r.Endpoint] = r.Status
 	}
-	for _, c := range l.Contacts {
+	for _, c := range l.Fixed {
 		contacts[c.Endpoint] = append(contacts[c.Endpoint], c.Status)
 	}
 	for _, c := range l.Calls {
@@ -231,7 +249,7 @@ func watchedTrunks(all []pbx.Trunk, l *asterisk.Live) []trunkwatch.Trunk {
 			continue
 		}
 		ep := t.Endpoint()
-		out = append(out, trunkwatch.Trunk{ID: t.ID, Name: t.Name, Host: t.Host, UDP: t.Transport == "udp",
+		out = append(out, trunkwatch.Trunk{ID: t.ID, Name: t.Name, Host: t.Host, UDP: t.Transport == "udp", IP: t.AuthMode == "ip",
 			Health: trunkwatch.Classify(t.AuthMode, regs[ep], contacts[ep]), Busy: busy[ep]})
 	}
 	return out

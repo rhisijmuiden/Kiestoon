@@ -72,7 +72,7 @@ func TestClassify(t *testing.T) {
 		{"register", "Rejected", nil, Refused},
 		{"register", "", nil, Unknown},
 		{"ip", "", []string{"Reachable"}, Up},
-		{"ip", "", []string{"NonQualified"}, Up},
+		{"ip", "", []string{"NonQualified"}, Unknown},
 		{"ip", "", []string{"Unreachable"}, Silent},
 		{"ip", "", []string{"Unknown"}, Unknown},
 		{"ip", "", nil, Unknown},
@@ -124,6 +124,27 @@ func TestRefusedIsNeverPaused(t *testing.T) {
 	x := newSim(t)
 	x.run(6*time.Hour, tr(1, Refused))
 	x.want("down+mail")
+}
+
+// A provider that never answers OPTIONS can work fine, so its IP trunk is left alone.
+func TestIPTrunk(t *testing.T) {
+	ip := func(h Health, host string) Trunk {
+		x := tr(1, h)
+		x.IP, x.Host = true, host
+		return x
+	}
+	x := newSim(t)
+	x.run(2*time.Hour, ip(Silent, "a.example.net"))
+	x.want("")
+	x.step(ip(Up, "a.example.net"))
+	x.run(6*time.Minute, ip(Silent, "a.example.net"))
+	x.want("down+mail hold")
+	x.run(HoldFor, ip(Silent, "a.example.net"))
+	x.step(ip(Up, "a.example.net"))
+	x.want("release recovered+mail")
+	// The address was changed: nothing is known about the new one.
+	x.run(2*time.Hour, ip(Silent, "b.example.net"))
+	x.want("")
 }
 
 func TestTCPIsNeverPaused(t *testing.T) {

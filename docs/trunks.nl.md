@@ -108,6 +108,8 @@ aan over een verse. De status is dan *Herstellen*, met de tijd waarop de trunk t
 
 - Kiestoon doet dit niet als de provider de trunk *weigert*, tijdens een gesprek via de trunk, of als een andere UDP-trunk
   naar dezelfde host nog werkt.
+- Een trunk met IP-authenticatie telt alleen als uitgevallen als de provider eerder wel antwoordde op de controles van
+  Kiestoon (SIP OPTIONS). Sommige providers doen dat nooit, terwijl bellen gewoon werkt.
 - Helpt het niet, dan probeert Kiestoon het na 30 minuten opnieuw en daarna elk uur.
 - Tijdens een pauze gaan gesprekken naar de volgende trunk van de [uitgaande route](routes.md). Noodoproepen (112) gaan
   eerst via de andere trunks en worden daarna nog wel via de gepauzeerde trunk geprobeerd. Komt het internet tijdens een pauze terug, dan werkt de trunk weer als de

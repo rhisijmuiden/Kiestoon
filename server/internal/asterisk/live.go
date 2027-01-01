@@ -59,7 +59,10 @@ type Live struct {
 	Calls         []Call         `json:"calls"`
 	Contacts      []Contact      `json:"contacts"`
 	Registrations []Registration `json:"registrations"`
-	At            time.Time      `json:"at"`
+	// Fixed are the contacts with an address from the configuration (trunks, Teams). Asterisk leaves
+	// them out of its list of contacts, so Contacts never has them.
+	Fixed []Contact `json:"-"`
+	At    time.Time `json:"at"`
 	// Complete is false when Asterisk did not answer one of the questions, so an empty list may
 	// mean "not known" instead of "none".
 	Complete bool `json:"-"`
@@ -67,9 +70,11 @@ type Live struct {
 
 // LiveCache asks Asterisk for the live state at most once a second.
 type LiveCache struct {
-	AMI  *AMI
-	mu   sync.Mutex
-	last *Live
+	AMI *AMI
+	// FixedEndpoints returns the endpoints to ask for Live.Fixed.
+	FixedEndpoints func(ctx context.Context) ([]string, error)
+	mu             sync.Mutex
+	last           *Live
 }
 
 func endpointOf(channel string) string {
@@ -185,9 +190,35 @@ func (c *LiveCache) Get(ctx context.Context) *Live {
 			l.Registrations = append(l.Registrations, Registration{Endpoint: e.Get("ObjectName"), Status: e.Get("Status")})
 		}
 	}
-	l.Complete = answers == 3
+	l.Complete = answers == 3 && c.addFixed(ctx, l)
 	c.last = l
 	return l
+}
+
+// addFixed fills l.Fixed and reports whether Asterisk answered everything. PJSIPShowContacts only
+// gives registered contacts; the state of a configured one is in the details of its endpoint.
+func (c *LiveCache) addFixed(ctx context.Context, l *Live) bool {
+	if c.FixedEndpoints == nil {
+		return true
+	}
+	names, err := c.FixedEndpoints(ctx)
+	if err != nil {
+		return false
+	}
+	for _, name := range names {
+		evs, err := c.AMI.List(ctx, Message{{"Action", "PJSIPShowEndpoint"}, {"Endpoint", name}})
+		if err != nil {
+			return false
+		}
+		for _, e := range evs {
+			if e.Get("Event") != "ContactStatusDetail" {
+				continue
+			}
+			rtt, _ := strconv.ParseFloat(e.Get("RoundtripUsec"), 64)
+			l.Fixed = append(l.Fixed, Contact{Endpoint: name, URI: e.Get("URI"), Status: e.Get("Status"), RTTMs: rtt / 1000})
+		}
+	}
+	return true
 }
 
 func parseDuration(s string) int {

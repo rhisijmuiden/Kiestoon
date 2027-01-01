@@ -159,7 +159,7 @@ func New(cfg config.Config, db *sql.DB, log *slog.Logger) *Server {
 	}
 	s.AMI = &asterisk.AMI{Addr: cfg.AMIAddr, User: "kiestoon", Secret: secret, Log: log, OnEvent: s.onAMIEvent}
 	s.Mail.Prepare = s.prepareMail
-	s.Live = &asterisk.LiveCache{AMI: s.AMI}
+	s.Live = &asterisk.LiveCache{AMI: s.AMI, FixedEndpoints: s.fixedEndpoints}
 	s.States = &asterisk.StateCache{AMI: s.AMI}
 	s.Ast = &asterisk.Manager{Dir: cfg.PBXDir(), Repo: s.PBX, AMI: s.AMI, Log: log, Options: s.asteriskOptions}
 	s.Ast.Applied = s.syncDeviceStates
